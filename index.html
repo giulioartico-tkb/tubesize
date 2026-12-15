@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tubesize – dimensionamento reti idroniche</title>
 <meta name="claude:search" content="tubesize: web app per disegnare e dimensionare reti idroniche di riscaldamento e raffrescamento su piantine di edificio a più piani. Si caricano le piante, si imposta la scala, si tracciano i tubi e si inseriscono centrale, sottocentrali, valvole, radiatori, fancoil e satelliti. Calcola portate, velocità, perdite di carico e prevalenza con il metodo Caleffi, sceglie i diametri commerciali e genera la distinta materiali. Simile a un CAD impiantistico per termotecnici.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23140B0F'/%3E%3Cg fill='none' stroke='%233BFEBA' stroke-width='2.6'%3E%3Ccircle cx='11' cy='14' r='6.6'/%3E%3Ccircle cx='22' cy='17.2' r='4'/%3E%3Ccircle cx='27.6' cy='19.2' r='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23140B0F'/%3E%3Cg fill='none' stroke='%233BFEBA' stroke-linejoin='round'%3E%3Cpath d='M23.5 7.5H13.25a4.25 4.25 0 0 0 0 8.5H14.6' stroke-width='4.4'/%3E%3Cpath d='M17.6 16h1.65a4.25 4.25 0 0 1 0 8.5H8.5' stroke-width='2.6'/%3E%3C/g%3E%3Cg fill='%233BFEBA'%3E%3Ccircle cx='23.5' cy='7.5' r='2.2'/%3E%3Ccircle cx='8.5' cy='24.5' r='1.3'/%3E%3Cpath d='M14.5 13.8 17.7 14.7v2.6L14.5 18.2z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 /* barra degli strumenti (stile toolbar macOS) */
 header{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--sep);background:rgba(20,11,15,.6);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
 .brand{display:flex;align-items:center;gap:9px;flex:none}
-.brand svg{width:36px;height:24px;display:block}
+.brand svg{width:30px;height:30px;display:block;margin:0 -4px 0 -6px}
 .brand h1{font-family:Inter,var(--font);font-size:19px;font-weight:600;letter-spacing:-.045em;color:var(--mint);white-space:nowrap}
 #pname{max-width:230px;font-weight:600;background:transparent;border-color:transparent;color:var(--mute)}
 #pname:hover{background:var(--field)}#pname:focus{color:var(--ink);background:var(--field)}
@@ -165,7 +165,7 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
 </style>
 <header>
  <div class="brand" aria-label="tubesize">
-  <svg viewBox="0 0 36 24" aria-hidden="true"><g fill="none" stroke="#3BFEBA" stroke-width="2.4"><circle cx="9.5" cy="12" r="7.8"/><circle cx="22.6" cy="14.6" r="5.2"/><circle cx="31.6" cy="16.6" r="3.2"/></g></svg>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#3BFEBA" stroke-linejoin="round"><path d="M23.5 7.5H13.25a4.25 4.25 0 0 0 0 8.5H14.6" stroke-width="4.4"/><path d="M17.6 16h1.65a4.25 4.25 0 0 1 0 8.5H8.5" stroke-width="2.6"/></g><g fill="#3BFEBA"><circle cx="23.5" cy="7.5" r="2.2"/><circle cx="8.5" cy="24.5" r="1.3"/><path d="M14.5 13.8 17.7 14.7v2.6L14.5 18.2z"/></g></svg>
   <h1>tubesize</h1>
  </div>
  <input id="pname" aria-label="Nome progetto">
