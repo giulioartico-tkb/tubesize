@@ -287,9 +287,9 @@ const GUIDE={
  caldaia:'Generatore di calore da cui parte la rete. Ha un solo attacco impianto (mandata e ritorno). Inserisci il Δp interno del generatore dal catalogo: entra nella prevalenza richiesta.',
  pdc:'Pompa di calore: come la caldaia, ma con Δp interno tipicamente più alto (scambiatore a piastre). Per il raffrescamento imposta ΔT e temperatura del circuito freddo.',
  generatore:'Centrale termica generica: punto di partenza della rete quando non vuoi modellare il generatore. Ha Δp interno 0, quindi la prevalenza calcolata è solo quella della rete a valle.',
- separatore:'Disaccoppia due circuiti. Attacco Primario verso la centrale, attacco Secondario verso la nuova rete. Il primario vede il separatore come un carico; il secondario riparte con la sua prevalenza.',
- sottocentrale:'Sottocentrale con scambio o miscelazione. Primario verso la rete a monte, Secondario verso le utenze servite. Imposta ΔT e temperature del secondario.',
- scambiatore:'Scambiatore a piastre: due attacchi sul lato Primario e due sul Secondario (in linea unica ognuno vale come coppia mandata/ritorno). Inserisci i Δp di catalogo dei due lati.',
+ separatore:'Disaccoppia due circuiti. I due lati sono uguali: quello collegato alla centrale diventa il Primario, l’altro il Secondario. Il primario vede il separatore come un carico; il secondario riparte con la sua prevalenza.',
+ sottocentrale:'Sottocentrale con scambio o miscelazione. Il lato collegato alla rete a monte diventa il Primario, l’altro il Secondario verso le utenze. Imposta ΔT e temperature del secondario.',
+ scambiatore:'Scambiatore a piastre: due attacchi per lato (in linea unica ognuno vale come coppia mandata/ritorno). Il lato collegato alla centrale diventa il Primario, l’altro il Secondario: puoi collegarlo da qualsiasi parte. Inserisci i Δp di catalogo dei due lati.',
  pompa:'Circolatore in linea: si posa cliccando su un tubo. L\'app ne calcola portata e prevalenza di progetto del circuito in cui si trova.',
  collettore:'Collettore di distribuzione: un ingresso e più uscite. Non introduce perdite; ogni uscita è una diramazione verso un gruppo di utenze.',
  vaso:'Vaso d\'espansione: accessorio, non entra nel calcolo idraulico. Si collega con un solo attacco.',
@@ -314,7 +314,9 @@ const GUIDE={
  link:'Colonna montante: collega due piani. La lunghezza è la differenza di quota tra i piani.'
 };
 /* pin: x,y in coordinate dell'icona, g = gruppo (coppia mandata/ritorno in linea unica) */
-function pinsOf(n){const b=pinsBase(n);if(!(P&&P.settings&&P.settings.lines==='dual'))return b;const out=[],GL={a:'',p:' pr.',s:' sec.',h:' c.',c:' f.'};
+let DECIN={};
+function sideL(n,g,short){const k=DECIN[n.id];if(!k)return short?(g==='p'?' 1':' 2'):(g==='p'?'Lato 1':'Lato 2');const pri=g===k;return short?(pri?' pr.':' sec.'):(pri?'Prim.':'Sec.')}
+function pinsOf(n){const b=pinsBase(n);if(!(P&&P.settings&&P.settings.lines==='dual'))return b;const out=[],GL={a:'',p:sideL(n,'p',1),s:sideL(n,'s',1),h:' c.',c:' f.'};
  for(const q of b){if(q.g==='x'){out.push(q);continue}const side=Math.abs(q.x)>Math.abs(q.y),d=5;
   out.push({id:q.id+'M',x:side?q.x:q.x-d,y:side?q.y-d:q.y,g:q.g,line:'M',l:'M'+(GL[q.g]??'')});out.push({id:q.id+'R',x:side?q.x:q.x+d,y:side?q.y+d:q.y,g:q.g,line:'R',l:'R'+(GL[q.g]??'')})}
  return out}
@@ -322,9 +324,9 @@ function pinsBase(n){const t=n.t,tu=+(n.pr?.tubi||2);
  switch(t){
   case 'caldaia':case 'generatore':return [{id:'a',x:17,y:0,g:'a',l:'M/R'}];
   case 'pdc':return [{id:'a',x:18,y:0,g:'a',l:'M/R'}];
-  case 'separatore':return [{id:'p',x:-9,y:0,g:'p',l:'Prim.'},{id:'s',x:9,y:0,g:'s',l:'Sec.'}];
-  case 'sottocentrale':return [{id:'p',x:-18,y:0,g:'p',l:'Prim.'},{id:'s',x:18,y:0,g:'s',l:'Sec.'}];
-  case 'scambiatore':return [{id:'p',x:-12,y:0,g:'p',l:'Prim.'},{id:'s',x:12,y:0,g:'s',l:'Sec.'}];
+  case 'separatore':return [{id:'p',x:-9,y:0,g:'p',l:sideL(n,'p')},{id:'s',x:9,y:0,g:'s',l:sideL(n,'s')}];
+  case 'sottocentrale':return [{id:'p',x:-18,y:0,g:'p',l:sideL(n,'p')},{id:'s',x:18,y:0,g:'s',l:sideL(n,'s')}];
+  case 'scambiatore':return [{id:'p',x:-12,y:0,g:'p',l:sideL(n,'p')},{id:'s',x:12,y:0,g:'s',l:sideL(n,'s')}];
   case 'collettore':return [{id:'i',x:-21,y:0,g:'x',l:'In'},{id:'o1',x:-10,y:12,g:'x'},{id:'o2',x:-2,y:12,g:'x'},{id:'o3',x:6,y:12,g:'x'},{id:'o4',x:14,y:12,g:'x'}];
   case 'vaso':return [{id:'a',x:0,y:12,g:'a'}];
   case 'radiatore':return [{id:'a',x:0,y:10,g:'a',l:'M/R'}];
@@ -401,7 +403,7 @@ function calc(){
  for(const p of P.pipes){if(NM.has(p.a)&&NM.has(p.b)&&p.a!==p.b){adj.get(p.a).push({p,o:p.b});adj.get(p.b).push({p,o:p.a})}}
  const srcs=P.nodes.filter(n=>role(n)==='src');
  if(!srcs.length&&P.pipes.length)R.warn.push('Nessuna centrale: inserisci una caldaia, una pompa di calore o una centrale termica da cui parte la rete.');
- const assigned=new Set(),queued=new Set(),circs=[],queue=[];
+ DECIN={};const assigned=new Set(),queued=new Set(),circs=[],queue=[];
  srcs.forEach(n=>{queued.add(n.id);queue.push(n.id)});
  const decs=P.nodes.filter(n=>role(n)==='dec');
  for(;;){
@@ -412,13 +414,13 @@ function calc(){
     const u=st.pop(),nu=NM.get(u);c.order.push(u);c.ch[u]=[];if(R.nodeCirc[u]==null||role(nu)!=='term')R.nodeCirc[u]=c.idx;
     const gin=u===root?null:pinG(nu,pEnd(c.pp[u],u));c.ing[u]=gin;
     if(u!==root){const r=role(nu);
-     if(r==='dec'){if(gin==='s')R.warn.push(`${nu.pr.name||CAT[nu.t].l}: la rete a monte arriva sull'attacco Secondario. Collega la centrale al Primario.`);if(!queued.has(u)){queued.add(u);queue.push(u)}continue}
+     if(r==='dec'){if(gin&&!DECIN[u])DECIN[u]=gin;if(!queued.has(u)){queued.add(u);queue.push(u)}continue}
      if(r==='src'){R.warn.push(`${nu.pr.name||'Generatore'} è collegato alla rete di un'altra centrale: considerato senza carico.`);continue}}
     const pass=['j','in','pump','col','acc'].includes(role(nu));
     for(const {p,o} of adj.get(u)){
      if(assigned.has(p.id))continue;
      const g=pinG(nu,pEnd(p,u));
-     if(u===root&&role(nu)==='dec'&&g==='p')continue;
+     if(u===root&&role(nu)==='dec'&&g===(DECIN[root]||'p'))continue;
      if(u!==root&&!pass&&gin&&g&&g!==gin)continue;
      assigned.add(p.id);
      if(seen.has(o)){R.warn.push('Anello chiuso nella rete: il calcolo considera reti ad albero, il tratto che chiude l\'anello è escluso.');R.pipe[p.id]={loop:true};continue}
@@ -503,7 +505,7 @@ function calcDual(){
  const nm=n=>n.pr.name||CAT[n.t].l,LEAF=n=>['term','dec','src'].includes(role(n)),pinQ=(n,pk)=>pk?pinsOf(n).find(q=>q.id===pk)||null:null;
  const srcs=P.nodes.filter(n=>role(n)==='src');
  if(!srcs.length&&P.pipes.length)R.warn.push('Nessuna centrale: inserisci una caldaia, una pompa di calore o una centrale termica da cui parte la rete.');
- const assigned=new Set(),queued=new Set(srcs.map(n=>n.id)),queue=srcs.map(n=>n.id),decs=P.nodes.filter(n=>role(n)==='dec');
+ DECIN={};const assigned=new Set(),queued=new Set(srcs.map(n=>n.id)),queue=srcs.map(n=>n.id),decs=P.nodes.filter(n=>role(n)==='dec');
  const grow=(root,line,grp,pair)=>{const t={idx:R.trees.length,pair:pair.idx,line,root,par:{[root]:null},pp:{},ch:{},order:[],ing:{}};R.trees.push(t);
   const st=[root],seen=new Set([root]);
   while(st.length){const u=st.pop(),nu=NM.get(u);t.order.push(u);t.ch[u]=[];R.nodeCirc[u]=pair.idx;
@@ -511,7 +513,7 @@ function calcDual(){
     if(LEAF(nu)){
      if(!q)R.warn.push(`${nm(nu)}: un tubo non è agganciato a un attacco (pin).`);
      else if(q.line&&q.line!==line)R.warn.push(`${nm(nu)}: la ${line==='M'?'mandata':'linea di ritorno'} arriva sull'attacco ${q.label||q.l}. Scambia i collegamenti.`);
-     if(role(nu)==='dec'){if(q&&q.g==='s')R.warn.push(`${nm(nu)}: la rete a monte arriva sul lato Secondario. Collega la centrale al Primario.`);if(!queued.has(u)){queued.add(u);queue.push(u)}}
+     if(role(nu)==='dec'){if(q&&!DECIN[u])DECIN[u]=q.g;if(!queued.has(u)){queued.add(u);queue.push(u)}}
      if(role(nu)==='src')R.warn.push(`${nm(nu)} è collegato alla rete di un'altra centrale: considerato senza carico.`);
      continue}}
    for(const {p,o} of adj.get(u)){if(assigned.has(p.id))continue;
@@ -522,7 +524,7 @@ function calcDual(){
   return t};
  const pairs=[];
  for(;;){
-  while(queue.length){const root=queue.shift(),rn=NM.get(root),grp=role(rn)==='dec'?'s':'a',pair={idx:pairs.length,root};pairs.push(pair);
+  while(queue.length){const root=queue.shift(),rn=NM.get(root),grp=role(rn)==='dec'?(DECIN[root]==='s'?'p':'s'):'a',pair={idx:pairs.length,root};pairs.push(pair);
    pair.M=grow(root,'M',grp,pair);pair.R=grow(root,'R',grp,pair)}
   const d=decs.find(n=>!queued.has(n.id));if(!d)break;queued.add(d.id);queue.push(d.id)}
  const free=P.pipes.filter(p=>!assigned.has(p.id)).length;
