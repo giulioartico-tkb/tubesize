@@ -224,6 +224,7 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
   <button class="ib" id="bOpen" title="Apri progetto da file (Ctrl/⌘ O)" aria-label="Apri progetto"><svg class="i" viewBox="0 0 20 20"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 16 16.5H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button>
   <button class="ib" id="bSave" title="Salva (Ctrl/⌘ S)" aria-label="Salva"><svg class="i" viewBox="0 0 20 20"><path d="M4 3.5h9.5L16.5 6.5v10h-12.5z"/><path d="M7 3.5v4h6v-4M7 16.5v-5h6v5"/></svg></button>
   <button class="ib" id="bSaveAs" title="Salva con nome (Ctrl/⌘ ⇧ S)" aria-label="Salva con nome"><svg class="i" viewBox="0 0 20 20"><path d="M4 3.5h9.5L16.5 6.5v4"/><path d="M4 3.5v13h6"/><path d="M7 3.5v4h6v-4"/><path d="M13.5 17.5l4-4-1.5-1.5-4 4v1.5z"/></svg></button>
+  <button class="ib" id="bDxf" title="Esporta DXF per AutoCAD: architettonico, tubi, componenti ed etichette su layer separati" aria-label="Esporta DXF"><svg class="i" viewBox="0 0 20 20"><path d="M11.5 2.5H5.5A1.5 1.5 0 0 0 4 4v12a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16V7z"/><path d="M11.5 2.5V7H16"/><path d="M7 14.5l2-3 2 2 2-3"/></svg></button>
   <button class="ib" id="bDemo" title="Carica esempio" aria-label="Carica esempio"><svg class="i" viewBox="0 0 20 20"><path d="M3 17V8l7-5 7 5v9"/><path d="M8 17v-5h4v5M2 17h16"/></svg></button>
  </div>
  <input type="file" id="fOpen" accept=".json,application/json" hidden>
@@ -837,7 +838,7 @@ async function importIfc(f){busy('Lettura IFC…');try{
  renderSheets();cur.ptab='proj';renderTabs();renderPanel();
  dialog(`<h2>IFC importato</h2><p class="note">${M.storeys.length} piani · ${M.spaces.length} locali${withGeo<M.spaces.length?` (${M.spaces.length-withGeo} senza contorno in pianta)`:''}.</p>
  <p class="note">${withLoad?`Fabbisogni trovati in ${withLoad} locali (${esc([...new Set(M.spaces.flatMap(s=>s.src))].slice(0,4).join('; '))}).`:`Nel file <b>non ci sono fabbisogni</b> dei locali: inseriscili in <b>Progetto › Locali</b> o cliccando su un locale. Molti programmi (anche Edilclima) importano l'IFC ma non riscrivono le potenze nel file.`}</p>
- <p class="note">I terminali posati dentro un locale prendono la sua potenza (divisa tra i terminali del locale). Se hai anche la piantina, allinea i locali in Progetto › Piani e piantine (Sposta locali X/Y).</p><div class="row"><button data-x class="on">OK</button></div>`)
+ <p class="note">I terminali posati dentro un locale prendono la sua potenza (divisa tra i terminali del locale). Per associare l’architettonico, carica su ogni piano il PDF o il DWG con <b>Carica piantina</b>: si allinea da solo ai locali, oppure a mano con due punti.</p><div class="row"><button data-x class="on">OK</button></div>`)
  }catch(e){busy(null);console.error(e);dialog(`<h2>IFC non leggibile</h2><p class="note">${esc(e.message||String(e))}</p><div class="row"><button data-x class="on">OK</button></div>`)}}
 
 /* ================= Storia, salvataggio ================= */
@@ -872,11 +873,11 @@ function riserWarn(R){if(!R||P.sheets.length<2)return;const seen=new Set();for(c
  R.warn.push(`Colonna ${n.pr.name||'senza nome'}${DUAL()&&linkLine(n)?(linkLine(n)==='M'?' (mandata)':' (ritorno)'):''}: c’è solo su ${SM.get(n.s)?.name||'un piano'}. Inserisci una colonna con lo stesso nome sugli altri piani per collegarla.`)}}
 function changed(){reindex();syncRisers();indexRooms();try{R=calc();riserWarn(R)}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
 let asT=0;function autosave(){clearTimeout(asT);asT=setTimeout(()=>{try{localStorage.setItem(LSK,serialize(true))}catch(e){try{localStorage.setItem(LSK,serialize(false))}catch(_){}}},600)}
-function serialize(img=true){const o=JSON.parse(snap());if(img){o.images={};for(const s of P.sheets)if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src}return JSON.stringify(o)}
+function serialize(img=true){const o=JSON.parse(snap());if(img){o.images={};o.vectors={};for(const s of P.sheets){if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src;if(VECS[s.id]&&IMGS[s.id])o.vectors[s.id]=VECS[s.id]}}return JSON.stringify(o)}
 function load(o){
  try{FH=null;fileUI()}catch(e){}
  const b=blank();P=Object.assign(b,o);P.settings=Object.assign(defSettings(),o.settings||{});P.settings.xi=Object.assign(defSettings().xi,(o.settings||{}).xi||{});
- const imgs=P.images||{};delete P.images;IMGS={};
+ const imgs=P.images||{};delete P.images;IMGS={};for(const k in VECS)delete VECS[k];Object.assign(VECS,P.vectors||{});delete P.vectors;
  for(const [k,src] of Object.entries(imgs))setImg(k,src);
  if(!P.sheets.length)P.sheets=blank().sheets;
  cur.sheet=P.sheets[0].id;cur.sel=null;cur.multi=null;views={};draw.last=null;undo=[];redo=[];
@@ -916,7 +917,7 @@ const s2w=(x,y)=>{const v=V();return [(x-v.ox)/v.z,(y-v.oy)/v.z]};
 function fit(){
  const s=sheet();if(!s)return;const r=cv.getBoundingClientRect();if(!r.width)return;
  let b=null;const add=(x,y)=>{b=b?[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]:[x,y,x,y]};
- const im=IMGS[s.id];if(im&&im.el.naturalWidth){add(0,0);add(im.el.naturalWidth,im.el.naturalHeight)}
+ const im=IMGS[s.id];if(im&&im.el.naturalWidth){const W=im.el.naturalWidth,H=im.el.naturalHeight;for(const [x,y] of [[0,0],[W,0],[0,H],[W,H]])add(...img2w(s,x,y))}
  for(const n of P.nodes)if(n.s===s.id)add(n.x,n.y);
  for(const rm of (P.rooms||[]))if(rm.s===s.id){const pl=roomPoly(rm);if(pl)pl.forEach(q=>add(q[0],q[1]))}
  if(!b)b=[0,0,800,500];const w=Math.max(200,b[2]-b[0]),h=Math.max(200,b[3]-b[1]);
@@ -1010,7 +1011,7 @@ function render(){
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  const g=ctx;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);
  const s=sheet();if(!s)return;const v=V();
- const im=IMGS[s.id];if(im&&im.el.complete&&im.el.naturalWidth){g.globalAlpha=s.op??.85;g.imageSmoothingQuality='high';g.drawImage(s.light?lightImg(im):im.el,v.ox,v.oy,im.el.naturalWidth*v.z,im.el.naturalHeight*v.z);g.globalAlpha=1}else grid(g,s,W,H);
+ const im=IMGS[s.id];if(im&&im.el.complete&&im.el.naturalWidth){g.globalAlpha=s.op??.85;g.imageSmoothingQuality='high';drawBg(g,s,v,s.light?lightImg(im):im.el);g.globalAlpha=1}else grid(g,s,W,H);
  // locali (da IFC)
  if(P.rooms&&P.rooms.length){g.save();for(const rm of P.rooms){if(rm.s!==s.id)continue;const pl=roomPoly(rm);if(!pl)continue;const sel=cur.sel&&cur.sel.k==='r'&&cur.sel.id===rm.id;
   g.beginPath();pl.forEach((q,i)=>{const [x,y]=w2s(q[0],q[1]);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();
@@ -1088,6 +1089,7 @@ function render(){
  if(mouse&&cur.tool==='pipe'&&draw.last){const a=NM.get(draw.last);const sn=draw.snap;if(a&&a.s===s.id){const q=sn?(sn.k==='free'||sn.k==='pipe'?sn.q:[sn.n.x,sn.n.y]):orthoPt(a,mouse.w,mouse.shift),[ax,ay]=draw.lastPin?pinXY(a,draw.lastPin):w2s(a.x,a.y),[bx,by]=w2s(q[0],q[1]);
   g.strokeStyle='#256652';g.lineWidth=2;g.setLineDash([7,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   const L=Math.hypot(q[0]-a.x,q[1]-a.y)/s.ppm;g.font='700 12px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#140B0F';g.fillText(`${nf(L,2)} m`,bx+10,by+8)}}
+ drawAlign(g);
  if(cur.tool==='cal'&&draw.cal){const [ax,ay]=w2s(...draw.cal);g.strokeStyle='#256652';g.lineWidth=2;g.beginPath();g.arc(ax,ay,5,0,7);g.stroke();if(mouse){const [bx,by]=w2s(...mouse.w);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}}
  if(drag&&drag.k==='box'){g.fillStyle='rgba(59,254,186,.12)';g.strokeStyle='#256652';g.lineWidth=1;g.setLineDash([5,4]);const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.setLineDash([])}
  if(mouse&&(cur.tool==='comp')){g.globalAlpha=.55;icon(g,cur.comp,mouse.x,mouse.y,zs,0);g.globalAlpha=1}
@@ -1096,7 +1098,7 @@ function orthoPt(a,w,shift){if(!P.settings.ortho||shift)return w;const dx=w[0]-a
 function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
-const HINTS={area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
+const HINTS={align:'Allinea la piantina: clicca un angolo sulla piantina (aggancio alle linee del DWG/PDF), poi lo stesso angolo sui locali IFC (aggancio ai vertici). Ripeti con un secondo angolo lontano. Esc annulla.',area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
 function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=HINTS[t];cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1117,6 +1119,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
  if(cur.tool==='comp')return compClick(m);
  if(cur.tool==='cal')return calClick(m);
  if(cur.tool==='area')return areaClick(m);
+ if(cur.tool==='align')return alignClick(m);
 });
 cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;draw.snap=cur.tool==='pipe'&&P?snapAt(m):null;
  if(drag&&drag.k==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const v=V();v.ox=drag.ox+dx;v.oy=drag.oy+dy}
@@ -1195,7 +1198,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
  if(e.key==='Enter'&&cur.tool==='area'){finishArea();return}
- if(e.key==='Escape'){draw.area=null;if(cur.multi){cur.multi=null;renderPanel()}draw.last=null;draw.cal=null;if(cur.tool!=='pipe')setTool('select');dirty=true}
+ if(e.key==='Escape'){draw.area=null;AL=null;if(cur.multi){cur.multi=null;renderPanel()}draw.last=null;draw.cal=null;if(cur.tool!=='pipe')setTool('select');dirty=true}
  if(e.key==='Delete'||e.key==='Backspace'){cur.multi?delMulti():delSel()}
  const k=e.key.toLowerCase();if(k==='v')setTool('select');if(k==='t')setTool('pipe');if(k==='h')setTool('pan');if(k==='f')fit();
  if(k==='o'){P.settings.ortho=!P.settings.ortho;$('#bOrtho').classList.toggle('on',P.settings.ortho)}});
@@ -1251,7 +1254,7 @@ function setSide(k,closed){const a=$('.app');a.classList.toggle(k==='l'?'lc':'rc
 $('#bLib').onclick=()=>setSide('l',!$('.app').classList.contains('lc'));$('#bAside').onclick=()=>setSide('r',!$('.app').classList.contains('rc'));
 document.querySelectorAll('.rail').forEach(x=>x.onclick=()=>setSide(x.dataset.open,false));
 try{if(localStorage.getItem('ts-side-l')==='1')setSide('l',true);if(localStorage.getItem('ts-side-r')==='1')setSide('r',true)}catch(e){}
-$('#bPlan').onclick=()=>pickPlan();$('#bTrace').onclick=()=>traceRadiant();$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
+$('#bPlan').onclick=()=>pickPlan();$('#bDxf').onclick=()=>dxfDialog();document.addEventListener('click',e=>{if(e.target&&e.target.id==='bomDxf')dxfDialog()});$('#bTrace').onclick=()=>traceRadiant();$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
 $('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
 async function addSheet(){const last=P.sheets[P.sheets.length-1];const r=await ask('Nuovo piano o tavola',[{l:'Nome',v:`Piano ${P.sheets.length}`},{l:'Quota del piano (m)',v:String((last?last.elev:0)+3.2)},{l:'Tipo',opts:[['pianta','Pianta di piano'],['sezione','Sezione / altimetrico']]}]);
  if(!r)return;commit(()=>{const s={id:sid(),name:r[0]||'Piano',elev:num(r[1],0),ppm:last?last.ppm:40,bg:false,op:.85,kind:r[2]};P.sheets.push(s);cur.sheet=s.id});renderSheets();fit()}
@@ -1421,10 +1424,10 @@ function panelProj(b){const S=P.settings;
  <p class="note">Valori di default dalle tabelle Caleffi; curve e componenti variano con il diametro. Per valvole termostatiche, caldaie, scambiatori e satelliti inserisci i dati di catalogo.</p>
  <h3>Etichette e distinta</h3><div class="f" data-obj="set">${fld('lp','Etichette tubi',S.lp?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('ln','Etichette terminali e centrali',S.ln?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('lt','Δp ai nodi di stacco',S.lt?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('coil','Serpentine dei pannelli',S.coil===false?0:1,{opts:[[1,'Visibili'],[0,'Nascoste']]})}${fld('waste','Sfrido tubazioni (%)',S.waste)}${fld('posaDef','Posa dei nuovi tubi',S.posaDef||'',{opts:POSA})}</div>
  <h3>Piani e piantine</h3>${P.sheets.map(s=>`<div class="sheet"><div class="f" data-obj="sheet" data-id="${s.id}">${fld('sn'+s.id,'Nome',s.name,{k:'name'})}${fld('se'+s.id,'Quota (m)',s.elev,{k:'elev'})}${fld('sp'+s.id,'Scala (px/m)',+s.ppm.toFixed(3),{k:'ppm'})}${fld('so'+s.id,'Opacità piantina',s.op??.85,{k:'op'})}${fld('sl'+s.id,'Sfondo',s.light?1:0,{k:'light',opts:[[0,'Originale'],[1,'Grigio chiaro (la rete risalta)']]})}${(P.rooms||[]).some(x=>x.s===s.id)?fld('sx'+s.id,'Sposta locali X (m)',s.rdx??0,{k:'rdx'})+fld('sy'+s.id,'Sposta locali Y (m)',s.rdy??0,{k:'rdy'}):''}</div>
- <div class="row"><button data-act="img" data-id="${s.id}">${IMGS[s.id]?'Sostituisci':'Carica'} piantina</button>${IMGS[s.id]?`<button data-act="rmimg" data-id="${s.id}">Rimuovi</button>`:''}<button data-act="go" data-id="${s.id}">Apri</button>${P.sheets.length>1?`<button data-act="rms" data-id="${s.id}">Elimina piano</button>`:''}</div></div>`).join('')}
+ <div class="row"><button data-act="img" data-id="${s.id}">${IMGS[s.id]?'Sostituisci':'Carica'} piantina</button>${IMGS[s.id]?`<button data-act="rmimg" data-id="${s.id}">Rimuovi</button>`:''}<button data-act="go" data-id="${s.id}">Apri</button>${IMGS[s.id]&&sheetRooms(s.id).length?`<button data-act="alA" data-id="${s.id}">Allinea ai locali</button><button data-act="alM" data-id="${s.id}">Allinea a mano</button>${s.bgT?`<button data-act="alR" data-id="${s.id}">Posizione originale</button>`:''}`:''}${P.sheets.length>1?`<button data-act="rms" data-id="${s.id}">Elimina piano</button>`:''}</div></div>`).join('')}
  <div class="row"><button id="addS2" data-act="adds">+ Aggiungi piano o sezione</button></div>
  <h3>Locali${(P.rooms||[]).length?` (${P.rooms.length})`:''}</h3>${roomsTable()}<div class="row"><button data-act="ifc" class="on">Importa IFC (piani e locali)</button>${(P.rooms||[]).length?'<button data-act="rmrooms">Elimina tutti i locali</button>':''}</div>
- <p class="note">Piantine in PNG, JPG o PDF (prima pagina o pagina a scelta). Per DWG esporta prima in PDF. Le piantine restano nel file di progetto salvato.</p>`}
+ <p class="note">Piantine in PDF, DWG, DXF, PNG o JPG. Su un piano con i locali IFC la piantina si allinea da sola ai locali (scala, posizione e rotazione); se serve, allineala a mano con due punti. Le linee del DWG e del PDF restano nel progetto e finiscono nell’export DXF.</p><h3>Export per AutoCAD</h3><div class="row"><button data-act="dxf" class="on">Esporta DXF</button></div>`}
 $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[data-obj]');
  if(el.dataset.vm!=null){const i=+el.dataset.vm;commit(()=>{P.settings.vmax[i][1]=num(el.value,P.settings.vmax[i][1])});return}
  if(!box)return;const k=el.dataset.k,v=el.value;
@@ -1437,7 +1440,11 @@ async function projAct(a,id){
  if(a==='rmrooms'){commit(()=>{P.rooms=[];for(const n of P.nodes)delete n.pr.dalLocale});return}
  if(a==='room'){const rm=(P.rooms||[]).find(x=>x.id===id);if(rm){cur.sheet=rm.s;cur.sel={k:'r',id:rm.id};cur.multi=null;cur.ptab='prop';if(!views[rm.s])fit();renderSheets();renderTabs();renderPanel();dirty=true}return}
  if(a==='img')pickPlan(id)
- if(a==='rmimg'){commit(()=>{delete IMGS[id];SM.get(id).bg=false});renderSheets();emptyUI()}
+ if(a==='alA')alignPlan(id,null,VECS[id]?.src||'pdf');
+ if(a==='alM')startAlign(id);
+ if(a==='alR'){commit(()=>{delete SM.get(id).bgT});setTimeout(fit,30)}
+ if(a==='dxf')dxfDialog();
+ if(a==='rmimg'){commit(()=>{delete IMGS[id];delete VECS[id];const s=SM.get(id);s.bg=false;delete s.bgT});renderSheets();emptyUI()}
  if(a==='go'){cur.sheet=id;if(!views[id])fit();renderSheets();dirty=true}
  if(a==='adds')addSheet();
  if(a==='rms'){const r=await ask('Eliminare il piano?',[{l:'Verranno eliminati anche i suoi tubi e componenti.',opts:[['no','No, annulla'],['si','Sì, elimina']]}]);if(!r||r[0]!=='si')return;
@@ -1445,13 +1452,14 @@ async function projAct(a,id){
 $('#fImg').addEventListener('change',async e=>{const f=e.target.files[0],id=e.target.dataset.sheet||cur.sheet;e.target.value='';if(!f)return;await loadPlan(f,id)});
 async function loadPlan(f,id){
  if(/\.ifc$/i.test(f.name))return importIfc(f);
- let src,cad=null;try{
+ let src,cad=null;LASTVEC=null;try{
  busy('Lettura della piantina…');
  if(/\.(dwg|dxf)$/i.test(f.name)){cad=await cadToImg(f);src=cad&&cad.src}
  else if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){src=await pdfToImg(f)}
  else src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
  }catch(err){busy();dialog(`<h2>Piantina non letta</h2><p class="note">${esc(err.message||err)}</p><div class="row"><button data-x>Chiudi</button></div>`);return}
- busy();if(!src)return;commit(()=>{const s=SM.get(id);s.bg=true;if(cad&&cad.ppm)s.ppm=cad.ppm});setImg(id,src);cur.sheet=id;views[id]=null;delete views[id];renderSheets();setTimeout(fit,60);emptyUI();
+ busy();if(!src)return;const hasR=sheetRooms(id).length>0,vec=LASTVEC;LASTVEC=null;commit(()=>{const s=SM.get(id);s.bg=true;delete s.bgT;if(cad&&cad.ppm&&!hasR)s.ppm=cad.ppm});setImg(id,src);if(vec)VECS[id]=vec;else delete VECS[id];cur.sheet=id;views[id]=null;delete views[id];renderSheets();setTimeout(fit,60);emptyUI();
+ if(hasR){const el=IMGS[id].el;await new Promise(r=>{if(el.complete&&el.naturalWidth)r();else{el.addEventListener('load',r,{once:true});el.addEventListener('error',r,{once:true})}});setTool('select');await alignPlan(id,cad&&cad.ppm?SM.get(id).ppm/cad.ppm:null,cad?'cad':'pdf');return}
  if(cad&&cad.ppm){setTool('select');$('#hint').textContent=`Scala impostata dalle unità del disegno (${cad.unit}). Controllala misurando una parete con lo strumento Scala.`+(cad.skipped?` ${cad.skipped} elementi non supportati (es. tabelle) sono stati tralasciati.`:'');scaleInfo()}
  else{setTool('cal');$('#hint').textContent='Piantina caricata. Ora imposta la scala: clicca i due estremi di una parete nota.'}
 }
@@ -1492,6 +1500,7 @@ async function cadToImg(f){
  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Disegno troppo complesso da convertire: esportalo in PDF.'));i.src=url});
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(img,0,0,W,H);
+  try{LASTVEC=cadVectors(db,(x,y)=>[(x-vb[0])*k,(-y-vb[1])*k]);LASTVEC.src='cad';LASTVEC.dw={vb0:vb[0],vb1:vb[1],k,um,uname}}catch(e){LASTVEC=null}
   return {src:c.toDataURL('image/png'),ppm:k/um,unit:uname,skipped}}finally{URL.revokeObjectURL(url)}
 }
 function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('Libreria PDF non raggiungibile'));document.head.appendChild(s)})}
@@ -1501,7 +1510,247 @@ async function pdfToImg(f){
  if(doc.numPages>1){const r=await ask('Pagina del PDF',[{l:`Pagina da usare (1–${doc.numPages})`,v:'1'}]);if(!r)return null;pg=clamp(Math.round(num(r[0],1)),1,doc.numPages)}
  const page=await doc.getPage(pg),v0=page.getViewport({scale:1}),sc=clamp(3200/Math.max(v0.width,v0.height),1,6),vp=page.getViewport({scale:sc});
  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
- await page.render({canvasContext:g,viewport:vp}).promise;return c.toDataURL('image/jpeg',.88)}
+ await page.render({canvasContext:g,viewport:vp}).promise;try{busy('Leggo le linee del PDF…');LASTVEC=await pdfVectors(page,vp);if(!LASTVEC.p.length&&!LASTVEC.t.length)LASTVEC=null;else LASTVEC.src='pdf'}catch(e){LASTVEC=null}return c.toDataURL('image/jpeg',.88)}
+let LASTVEC=null;
+/* ================= Piantina sui piani IFC: posizione, allineamento, vettori ed export DXF =================
+   La piantina (immagine) ha una sua trasformazione verso il foglio: mondo = t + k·R(r)·pxImmagine.
+   Così locali IFC e rete restano dove sono e si sposta solo l'architettonico. */
+const VECS={};// piano → {L:[[nome,colore]],p:[[layer,chiusa,x,y,…]],t:[[layer,x,y,h,rot°,testo]],src,dw}
+function bgT(s){const t=s&&s.bgT;return t&&t.k>0?t:{x:0,y:0,k:1,r:0}}
+function img2w(s,x,y){const t=bgT(s),c=Math.cos(t.r),n=Math.sin(t.r);return [t.x+t.k*(x*c-y*n),t.y+t.k*(x*n+y*c)]}
+function w2img(s,x,y){const t=bgT(s),c=Math.cos(t.r),n=Math.sin(t.r),dx=(x-t.x)/t.k,dy=(y-t.y)/t.k;return [dx*c+dy*n,-dx*n+dy*c]}
+function drawBg(g,s,v,el){const t=bgT(s);g.save();g.translate(v.ox+t.x*v.z,v.oy+t.y*v.z);g.rotate(t.r);g.scale(t.k*v.z,t.k*v.z);g.drawImage(el,0,0,el.naturalWidth||el.width,el.naturalHeight||el.height);g.restore()}
+function sheetRooms(sid){return (P.rooms||[]).filter(r=>r.s===sid&&r.poly&&r.poly.length>=3)}
+/* ---- vettori da DWG/DXF (entità dello spazio modello, blocchi esplosi) ---- */
+function cadVectors(db,toImg){const L=[],LI=new Map(),PL=[],TX=[];let budget=800000;
+ const lyr=new Map((db.tables?.LAYER?.entries||[]).map(l=>[l.name,l]));
+ const off=n=>{const l=lyr.get(n);return !!l&&(l.off||l.frozen||(l.standardFlag&1))};
+ const li=n=>{n=n||'0';if(!LI.has(n)){LI.set(n,L.length);const c=lyr.get(n)?.colorIndex;L.push([n,c>0&&c<256?c:7])}return LI.get(n)};
+ const blocks=new Map();for(const b of db.tables?.BLOCK_RECORD?.entries||[])blocks.set(b.name,b);
+ const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+ const ap=(T,x,y)=>[T[0]*x+T[2]*y+T[4],T[1]*x+T[3]*y+T[5]];
+ const push=(l,T,pts,closed)=>{if(pts.length<2)return;const o=[l,closed?1:0];for(const q of pts){const [x,y]=ap(T,q[0],q[1]),[u,v]=toImg(x,y);if(!isFinite(u)||!isFinite(v))return;o.push(Math.round(u*10)/10,Math.round(v*10)/10)}PL.push(o);budget-=pts.length};
+ const arcP=(cx,cy,r,a0,a1)=>{let d=a1-a0;while(d<=1e-9)d+=2*Math.PI;const n=Math.max(4,Math.min(72,Math.ceil(d/(Math.PI/24)))),o=[];for(let i=0;i<=n;i++){const a=a0+d*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o};
+ const bulgeP=(vs,closed)=>{const o=[],N=vs.length;for(let i=0;i<N;i++){const a=vs[i];o.push([a.x,a.y]);if(!closed&&i===N-1)break;const b=vs[(i+1)%N],bu=+a.bulge||0;if(Math.abs(bu)<1e-6)continue;
+   const th=4*Math.atan(bu),dx=b.x-a.x,dy=b.y-a.y,ch=Math.hypot(dx,dy);if(ch<1e-9)continue;const d=(ch/2)/Math.tan(th/2),cx=(a.x+b.x)/2-dy/ch*d,cy=(a.y+b.y)/2+dx/ch*d,r=Math.hypot(a.x-cx,a.y-cy),a0=Math.atan2(a.y-cy,a.x-cx),n=Math.max(2,Math.ceil(Math.abs(th)/(Math.PI/24)));
+   for(let k=1;k<n;k++){const q=a0+th*k/n;o.push([cx+r*Math.cos(q),cy+r*Math.sin(q)])}}return o};
+ const text=(l,T,x,y,h,rot,str)=>{str=String(str||'').trim();if(!str||!(h>0))return;const [x0,y0]=ap(T,x,y),[x1,y1]=ap(T,x+Math.cos(rot)*h,y+Math.sin(rot)*h),[x2,y2]=ap(T,x-Math.sin(rot)*h,y+Math.cos(rot)*h);
+  const [u0,v0]=toImg(x0,y0),[u1,v1]=toImg(x1,y1),[u2,v2]=toImg(x2,y2);TX.push([l,Math.round(u0*10)/10,Math.round(v0*10)/10,+Math.hypot(u2-u0,v2-v0).toFixed(2),+(Math.atan2(v1-v0,u1-u0)*180/Math.PI).toFixed(2),str.slice(0,200)])};
+ const mtext=s=>String(s||'').replace(/\\P/g,' ').replace(/\\[ACcFfHhLlOoQqTtWwKkSs][^;\\]*;?/g,'').replace(/[{}]/g,'').replace(/\\~/g,' ');
+ function walk(ents,T,inh,depth){for(const e of ents||[]){if(budget<=0)return;if(e.isVisible===false)continue;let ln=e.layer||'0';if(ln==='0'&&inh)ln=inh;if(off(ln))continue;const l=li(ln);
+  try{switch(e.type){
+   case 'LINE':push(l,T,[[e.startPoint.x,e.startPoint.y],[e.endPoint.x,e.endPoint.y]]);break;
+   case 'LWPOLYLINE':case 'POLYLINE':case 'POLYLINE2D':case 'POLYLINE3D':{const vs=(e.vertices||[]).map(v=>({x:v.x??v.point?.x,y:v.y??v.point?.y,bulge:v.bulge})).filter(v=>isFinite(v.x)&&isFinite(v.y)),cl=!!(e.flag&1);push(l,T,bulgeP(vs,cl),cl);break}
+   case 'ARC':push(l,T,arcP(e.center.x,e.center.y,e.radius,e.startAngle,e.endAngle));break;
+   case 'CIRCLE':push(l,T,arcP(e.center.x,e.center.y,e.radius,0,2*Math.PI),true);break;
+   case 'ELLIPSE':{const c=e.center,M=e.majorAxisEndPoint,ra=e.axisRatio||1,a=Math.hypot(M.x,M.y),b=a*ra,ang=Math.atan2(M.y,M.x);let t0=e.startAngle||0,t1=e.endAngle??2*Math.PI;if(t1<=t0)t1+=2*Math.PI;const n=Math.max(8,Math.ceil((t1-t0)/(Math.PI/24))),o=[];
+    for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,x=a*Math.cos(t),y=b*Math.sin(t);o.push([c.x+x*Math.cos(ang)-y*Math.sin(ang),c.y+x*Math.sin(ang)+y*Math.cos(ang)])}push(l,T,o,Math.abs(t1-t0-2*Math.PI)<1e-6);break}
+   case 'SPLINE':{const pts=(e.fitPoints&&e.fitPoints.length>1?e.fitPoints:e.controlPoints||[]).map(p=>[p.x,p.y]);push(l,T,pts,!!(e.flag&1));break}
+   case 'SOLID':case 'TRACE':case '3DFACE':{const c=[e.corner1||e.firstCorner,e.corner2||e.secondCorner,e.corner4||e.fourthCorner,e.corner3||e.thirdCorner].filter(Boolean).map(p=>[p.x,p.y]);push(l,T,c,true);break}
+   case 'TEXT':case 'ATTRIB':case 'ATTDEF':{if(e.type==='ATTDEF')break;const al=(e.halign||e.valign)&&e.endPoint&&(e.endPoint.x||e.endPoint.y),p=al?e.endPoint:e.startPoint;if(p)text(l,T,p.x,p.y,e.textHeight,e.rotation||0,e.text);break}
+   case 'MTEXT':{const p=e.insertionPoint,d=e.direction||e.xAxisDirection,rot=d&&(d.x||d.y)?Math.atan2(d.y,d.x):(e.rotation||0);if(p)text(l,T,p.x,p.y-(e.attachmentPoint<=3?e.textHeight:0),e.textHeight,rot,mtext(e.text));break}
+   case 'INSERT':{const b=blocks.get(e.name);if(!b||depth>10)break;const bp=b.basePoint||{x:0,y:0},r=e.rotation||0,xs=e.xScale||1,ys=e.yScale||1,c=Math.cos(r),s=Math.sin(r),ip=e.insertionPoint||{x:0,y:0};
+    const M=mul([c*xs,s*xs,-s*ys,c*ys,ip.x,ip.y],[1,0,0,1,-bp.x,-bp.y]);walk(b.entities,mul(T,M),ln,depth+1);if(e.attribs&&e.attribs.length)walk(e.attribs,T,ln,depth+1);break}
+   case 'DIMENSION':{const b=blocks.get(e.name);if(b&&depth<10)walk(b.entities,T,ln,depth+1);break}
+  }}catch(err){}}}
+ walk(db.entities,[1,0,0,1,0,0],null,0);
+ return {L,p:PL,t:TX,cut:budget<=0}}
+/* ---- vettori da PDF (tracciati e testi della pagina) ---- */
+async function pdfVectors(page,vp){const O=window.pdfjsLib.OPS,ops=await page.getOperatorList(),PL=[],TX=[];let budget=600000;
+ const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+ let ctm=vp.transform.slice();const st=[];let path=[],cur=null;const ap=(x,y)=>[ctm[0]*x+ctm[2]*y+ctm[4],ctm[1]*x+ctm[3]*y+ctm[5]];
+ const flush=paint=>{if(paint)for(const sp of path)if(sp.pts.length>=2&&budget>0){const o=[0,sp.cl?1:0];for(const q of sp.pts)o.push(Math.round(q[0]*10)/10,Math.round(q[1]*10)/10);PL.push(o);budget-=sp.pts.length}path=[];cur=null};
+ const bez=(p0,p1,p2,p3)=>{const o=[];for(let i=1;i<=8;i++){const t=i/8,u=1-t;o.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]])}return o};
+ const fn=ops.fnArray,ar=ops.argsArray;
+ for(let i=0;i<fn.length&&budget>0;i++){const f=fn[i],a=ar[i];
+  if(f===O.save)st.push(ctm.slice());else if(f===O.restore){ctm=st.pop()||ctm}else if(f===O.transform)ctm=mul(ctm,a);
+  else if(f===O.paintFormXObjectBegin){st.push(ctm.slice());if(a&&a[0])ctm=mul(ctm,a[0])}else if(f===O.paintFormXObjectEnd){ctm=st.pop()||ctm}
+  else if(f===O.constructPath){const [sub,co]=a;let j=0;for(const k of sub){
+    if(k===O.moveTo){cur={pts:[ap(co[j],co[j+1])],cl:false};path.push(cur);j+=2}
+    else if(k===O.lineTo){if(!cur){cur={pts:[],cl:false};path.push(cur)}cur.pts.push(ap(co[j],co[j+1]));j+=2}
+    else if(k===O.curveTo){const p0=cur?.pts[cur.pts.length-1];if(cur&&p0)cur.pts.push(...bez(p0,ap(co[j],co[j+1]),ap(co[j+2],co[j+3]),ap(co[j+4],co[j+5])));j+=6}
+    else if(k===O.curveTo2||k===O.curveTo3){const p0=cur?.pts[cur.pts.length-1];if(cur&&p0){const a1=k===O.curveTo2?p0:ap(co[j],co[j+1]),a2=k===O.curveTo2?ap(co[j],co[j+1]):ap(co[j+2],co[j+3]);cur.pts.push(...bez(p0,a1,a2,ap(co[j+2],co[j+3])))}j+=4}
+    else if(k===O.closePath){if(cur)cur.cl=true}
+    else if(k===O.rectangle){const [x,y,w,h]=co.slice(j,j+4);path.push({pts:[ap(x,y),ap(x+w,y),ap(x+w,y+h),ap(x,y+h)],cl:true});cur=null;j+=4}}}
+  else if(f===O.stroke||f===O.closeStroke||f===O.fill||f===O.eoFill||f===O.fillStroke||f===O.eoFillStroke||f===O.closeFillStroke||f===O.closeEOFillStroke)flush(true);
+  else if(f===O.endPath)flush(false)}
+ try{const tc=await page.getTextContent();for(const it of tc.items){if(!it.str||!it.str.trim())continue;const m=window.pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);TX.push([1,+m[4].toFixed(1),+m[5].toFixed(1),+h.toFixed(2),+(Math.atan2(m[1],m[0])*180/Math.PI).toFixed(2),it.str.slice(0,200)])}}catch(e){}
+ return {L:[['PDF-LINEE',7],['PDF-TESTI',7]],p:PL,t:TX,cut:budget<=0}}
+/* ---- allineamento automatico: i contorni dei locali IFC cercano le linee della piantina ---- */
+function dtMap(el,maxD,vec){const W0=el.naturalWidth||el.width,H0=el.naturalHeight||el.height,f=Math.min(1,maxD/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*f)),h=Math.max(8,Math.round(H0*f));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);
+ if(vec&&vec.p.length){x.strokeStyle='#000';x.lineWidth=1;x.beginPath();for(const o of vec.p){x.moveTo(o[2]*f,o[3]*f);for(let i=4;i<o.length;i+=2)x.lineTo(o[i]*f,o[i+1]*f);if(o[1])x.closePath()}x.stroke()}
+ else{// riduzione a due passi e minimo sui blocchi: le linee sottili non spariscono
+  const f2=Math.min(1,f*3),w2=Math.max(8,Math.round(W0*f2)),h2=Math.max(8,Math.round(H0*f2)),c2=document.createElement('canvas');c2.width=w2;c2.height=h2;const x2=c2.getContext('2d',{willReadFrequently:true});x2.fillStyle='#fff';x2.fillRect(0,0,w2,h2);x2.drawImage(el,0,0,w2,h2);
+  const d2=x2.getImageData(0,0,w2,h2).data,out=x.createImageData(w,h);for(let Y=0;Y<h;Y++)for(let X=0;X<w;X++){let mn=255;const ya=Math.floor(Y*h2/h),yb=Math.max(ya+1,Math.floor((Y+1)*h2/h)),xa=Math.floor(X*w2/w),xb=Math.max(xa+1,Math.floor((X+1)*w2/w));
+   for(let yy=ya;yy<yb;yy++)for(let xx=xa;xx<xb;xx++){const i=(yy*w2+xx)*4,l=.3*d2[i]+.59*d2[i+1]+.11*d2[i+2];if(l<mn)mn=l}const o=(Y*w+X)*4;out.data[o]=out.data[o+1]=out.data[o+2]=mn<215?0:255;out.data[o+3]=255}x.putImageData(out,0,0)}
+ const d=x.getImageData(0,0,w,h).data;
+ const D=new Float32Array(w*h),INF=1e6;let bb=[w,h,0,0],ink=0;for(let i=0;i<w*h;i++){const l=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];if(l<200){D[i]=0;ink++;const X=i%w,Y=(i/w)|0;bb=[Math.min(bb[0],X),Math.min(bb[1],Y),Math.max(bb[2],X),Math.max(bb[3],Y)]}else D[i]=INF}
+ for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=y*w+X;let v=D[i];if(X>0)v=Math.min(v,D[i-1]+1);if(y>0){v=Math.min(v,D[i-w]+1);if(X>0)v=Math.min(v,D[i-w-1]+1.414);if(X<w-1)v=Math.min(v,D[i-w+1]+1.414)}D[i]=v}
+ for(let y=h-1;y>=0;y--)for(let X=w-1;X>=0;X--){const i=y*w+X;let v=D[i];if(X<w-1)v=Math.min(v,D[i+1]+1);if(y<h-1){v=Math.min(v,D[i+w]+1);if(X<w-1)v=Math.min(v,D[i+w+1]+1.414);if(X>0)v=Math.min(v,D[i+w-1]+1.414)}D[i]=v}
+ return {D,w,h,f,bb,ink:ink/(w*h)}}
+function roomSamples(sid,n){const pts=[];let per=0;const rs=sheetRooms(sid).map(roomPoly).filter(Boolean);for(const pl of rs)for(let i=0;i<pl.length;i++){const a=pl[i],b=pl[(i+1)%pl.length];per+=Math.hypot(b[0]-a[0],b[1]-a[1])}
+ const step=per/n||1;for(const pl of rs)for(let i=0;i<pl.length;i++){const a=pl[i],b=pl[(i+1)%pl.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/step));for(let k=0;k<m;k++)pts.push([a[0]+(b[0]-a[0])*(k+.5)/m,a[1]+(b[1]-a[1])*(k+.5)/m])}return pts}
+// punteggio: distanza media (troncata) dei campioni dalle linee della piantina, per una trasformazione k,r e una traslazione in px ridotti
+function alignSearch(M,W,ks,rs,cap,win){const {D,w,h,f}=M;let best=null;
+ for(const r of rs)for(const k of ks){const c=Math.cos(r),s=Math.sin(r);// px della mappa (senza traslazione) dei campioni
+  const B=W.map(q=>[(q[0]*c+q[1]*s)/k*f,(-q[0]*s+q[1]*c)/k*f]);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of B){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+  if(x1-x0>w*1.05||y1-y0>h*1.05||(x1-x0)*(y1-y0)<w*h*.01)continue;
+  const sub=win?B:B.filter((_,i)=>i%3===0),st=win?1:Math.max(1,Math.round(Math.min(w,h)/200));
+  const sc=(pts,bx,by)=>{let t=0;for(const q of pts){const X=Math.round(q[0]+bx),Y=Math.round(q[1]+by);t+=X<0||Y<0||X>=w||Y>=h?cap:Math.min(cap,D[Y*w+X])}return t/pts.length};
+  const ax=win?Math.round(win.bx/k*win.k)-win.rad:-Math.round(x0),bxm=win?Math.round(win.bx/k*win.k)+win.rad:Math.round(w-x1),ay=win?Math.round(win.by/k*win.k)-win.rad:-Math.round(y0),bym=win?Math.round(win.by/k*win.k)+win.rad:Math.round(h-y1);
+  const top=[];for(let by=ay;by<=bym;by+=st)for(let bx=ax;bx<=bxm;bx+=st){const v=sc(sub,bx,by);if(top.length<3||v<top[top.length-1].v){top.push({v,bx,by});top.sort((a,b)=>a.v-b.v);if(top.length>3)top.pop()}}
+  for(const t of top){let b={v:sc(B,t.bx,t.by),bx:t.bx,by:t.by};if(st>1)for(let dy=-st;dy<=st;dy++)for(let dx=-st;dx<=st;dx++){const v=sc(B,t.bx+dx,t.by+dy);if(v<b.v)b={v,bx:t.bx+dx,by:t.by+dy}}
+   if(!best||b.v<best.v)best={...b,k,r}}}
+ if(best){const c=Math.cos(best.r),s=Math.sin(best.r);let inl=0;for(const q of W){const X=Math.round((q[0]*c+q[1]*s)/best.k*f+best.bx),Y=Math.round((-q[0]*s+q[1]*c)/best.k*f+best.by);if(X>=0&&Y>=0&&X<w&&Y<h&&D[Y*w+X]<=1.5)inl++}best.inl=inl/W.length}
+ return best}
+// affinamento sui vettori: i vertici dei locali si agganciano ai vertici più vicini del disegno (ICP con similitudine)
+function icpRefine(sid,t,fixK){const V0=VECS[sid],s=SM.get(sid);if(!V0||!V0.p.length)return t;const rv=[];for(const rm of sheetRooms(sid))for(const q of roomPoly(rm))rv.push(q);if(rv.length<3)return t;
+ let thr=.6*s.ppm/t.k;const cell=thr,G=new Map();for(const o of V0.p)for(let i=2;i<o.length;i+=2){const kx=Math.floor(o[i]/cell),ky=Math.floor(o[i+1]/cell),key=kx+','+ky;let a=G.get(key);if(!a)G.set(key,a=[]);a.push(o[i],o[i+1])}
+ let T={...t};
+ for(let it=0;it<12;it++){const A=[],B=[];const c=Math.cos(T.r),n=Math.sin(T.r);
+  for(const w of rv){const dx=(w[0]-T.x)/T.k,dy=(w[1]-T.y)/T.k,u=dx*c+dy*n,v=-dx*n+dy*c,kx=Math.floor(u/cell),ky=Math.floor(v/cell);let best=null,bd=thr*thr;
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=G.get((kx+i)+','+(ky+j));if(!a)continue;for(let m=0;m<a.length;m+=2){const d=(a[m]-u)**2+(a[m+1]-v)**2;if(d<bd){bd=d;best=[a[m],a[m+1]]}}}
+   if(best){A.push(best);B.push(w)}}
+  if(A.length<3)break;const N=A.length;let ax=0,ay=0,bx=0,by=0;for(let i=0;i<N;i++){ax+=A[i][0];ay+=A[i][1];bx+=B[i][0];by+=B[i][1]}ax/=N;ay/=N;bx/=N;by/=N;
+  let sxx=0,sxy=0,va=0;for(let i=0;i<N;i++){const p=A[i][0]-ax,q=A[i][1]-ay,u=B[i][0]-bx,v=B[i][1]-by;sxx+=p*u+q*v;sxy+=p*v-q*u;va+=p*p+q*q}
+  let r=Math.atan2(sxy,sxx);if(Math.abs(r-T.r)>.05)r=T.r;const k=fixK?T.k:Math.hypot(sxx,sxy)/(va||1),cr=Math.cos(r),sr=Math.sin(r);
+  const nt={x:bx-k*(ax*cr-ay*sr),y:by-k*(ax*sr+ay*cr),k,r};const moved=Math.hypot(nt.x-T.x,nt.y-T.y);T=nt;thr=Math.max(.05*s.ppm/T.k,thr*.7);if(moved<.01&&it>3)break}
+ if(Math.abs(T.r)<2e-4)T.r=0;return T}
+async function autoAlign(sid,kHint){const s=SM.get(sid),im=IMGS[sid];if(!s||!im||!im.el.naturalWidth)return null;const W=roomSamples(sid,500);if(W.length<20)return null;
+ const tick=()=>new Promise(r=>setTimeout(r,0));busy('Allineo la piantina ai locali IFC…');await tick();const vec=VECS[sid];
+ const Mc=dtMap(im.el,320,vec),M=dtMap(im.el,800,vec);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of W){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+ const cw=(M.bb[2]-M.bb[0]+1)/M.f,ch=(M.bb[3]-M.bb[1]+1)/M.f,kmin=Math.max((x1-x0)/cw,(y1-y0)/ch)*.97;
+ const ks=[];if(kHint)ks.push(kHint);else for(let k=kmin;k<kmin*8;k*=1.012)ks.push(k);
+ let fin=null;
+ for(const rs of [[0],[Math.PI/2],[Math.PI],[-Math.PI/2]]){const cand=[];
+  for(let i=0;i<ks.length;i++){const b=alignSearch(Mc,W,[ks[i]],rs,4);if(b)cand.push(b);if(i%10===9)await tick()}
+  cand.sort((a,b)=>a.v-b.v);const pick=[];for(const c of cand){if(pick.every(p=>Math.abs(Math.log(p.k/c.k))>.02))pick.push(c);if(pick.length>=6)break}
+  for(const c of pick){const kk=kHint?[c.k]:Array.from({length:11},(_,i)=>c.k*(1+(i-5)*.003));const b=alignSearch(M,W,kk,[c.r],6,{bx:c.bx*M.f/Mc.f,by:c.by*M.f/Mc.f,k:c.k,rad:Math.ceil(M.f/Mc.f)+2});if(b&&(!fin||b.v<fin.v))fin=b;await tick()}
+  if(fin&&fin.inl>.6)break}
+ if(!fin){busy();return null}
+ // affinamento su un'immagine più fine attorno alla soluzione
+ const M2=dtMap(im.el,1800,vec),fine=alignSearch(M2,W,kHint?[fin.k]:Array.from({length:7},(_,i)=>fin.k*(1+(i-3)*.001)),[fin.r],6,{bx:fin.bx*M2.f/M.f,by:fin.by*M2.f/M.f,k:fin.k,rad:Math.ceil(M2.f/M.f)+2})||{...fin,bx:fin.bx*M2.f/M.f,by:fin.by*M2.f/M.f};
+ busy();const k=fine.k,bx=fine.bx/M2.f,by=fine.by/M2.f,c=Math.cos(fin.r),sn=Math.sin(fin.r);
+ // img = R⁻¹·w/k + b  ⇒  w = k·R·(img − b)  ⇒  t = −k·R·b
+ let t={x:-k*(bx*c-by*sn),y:-k*(bx*sn+by*c),k,r:fin.r};try{t=icpRefine(sid,t,!!kHint)}catch(e){}
+ return {t,inl:Math.max(fin.inl,fine.inl||0)}}
+function alignReport(sid,res,src){const s=SM.get(sid),ok=res&&res.inl>=.55,pc=res?Math.round(res.inl*100):0;
+ dialog(`<h2>Piantina e locali IFC</h2>${res?`<p class="note">${ok?'Ho allineato la piantina ai locali IFC':'Ho trovato una posizione, ma non ne sono sicuro'}: il ${pc}% dei contorni dei locali cade sulle linee della piantina${src==='cad'?' (scala presa dalle unità del DWG)':''}. Controlla sulla tavola: se non coincide, allinea a mano con due punti.</p>`:'<p class="note">Non sono riuscito ad allineare la piantina da solo. Allineala a mano con due punti: un angolo sulla piantina e lo stesso angolo sui locali, due volte.</p>'}
+ <div class="row"><button data-x class="on">${res?'Va bene':'Chiudi'}</button><button id="alMan">Allinea a mano</button>${res?'<button id="alUndo">Annulla allineamento</button>':''}</div>`,b=>{b.querySelector('#alMan').onclick=()=>{$('#dlg').classList.remove('show');startAlign(sid)};const u=b.querySelector('#alUndo');if(u)u.onclick=()=>{$('#dlg').classList.remove('show');doUndo()}})}
+async function alignPlan(sid,kHint,src){const res=await autoAlign(sid,kHint);if(res){commit(()=>{SM.get(sid).bgT=res.t});dirty=true;setTimeout(fit,30)}alignReport(sid,res,src)}
+/* ---- allineamento a mano con due coppie di punti ---- */
+let AL=null;
+function startAlign(sid){cur.sheet=sid;renderSheets();setTool('align');AL={s:sid,a:[],b:[]};$('#hint').textContent=HINTS.align}
+function alignSnapPlan(s,m){const V0=VECS[s.id];let best=null,bd=(12/V().z)**2;if(V0)for(const pl of V0.p)for(let i=2;i<pl.length;i+=2){const [x,y]=img2w(s,pl[i],pl[i+1]),d=(x-m.w[0])**2+(y-m.w[1])**2;if(d<bd){bd=d;best=[x,y]}}return best||m.w}
+function alignSnapRoom(s,m){let best=null,bd=(14/V().z)**2;for(const rm of sheetRooms(s.id)){const pl=roomPoly(rm);for(const q of pl){const d=(q[0]-m.w[0])**2+(q[1]-m.w[1])**2;if(d<bd){bd=d;best=q.slice()}}}return best||m.w}
+function alignClick(m){if(!AL)return setTool('select');const s=SM.get(AL.s);const step=AL.a.length+AL.b.length;
+ if(step%2===0)AL.a.push(w2img(s,...alignSnapPlan(s,m)));else AL.b.push(alignSnapRoom(s,m));
+ const n=AL.a.length+AL.b.length;$('#hint').textContent=['','Ora clicca lo stesso punto sui locali IFC (aggancio ai vertici).','Secondo punto: clicca un altro angolo sulla piantina, lontano dal primo.','Ora clicca lo stesso punto sui locali IFC.'][n]||'';
+ if(n===4){const [a1,a2]=AL.a,[b1,b2]=AL.b,da=[a2[0]-a1[0],a2[1]-a1[1]],db=[b2[0]-b1[0],b2[1]-b1[1]],La=Math.hypot(...da),Lb=Math.hypot(...db);
+  if(La<1e-6||Lb<1e-6){AL={s:AL.s,a:[],b:[]};$('#hint').textContent='I due punti coincidono: ricomincia scegliendo due angoli lontani.';return}
+  const k=Lb/La,r=Math.atan2(db[1],db[0])-Math.atan2(da[1],da[0]),c=Math.cos(r),sn=Math.sin(r),t={x:b1[0]-k*(a1[0]*c-a1[1]*sn),y:b1[1]-k*(a1[0]*sn+a1[1]*c),k,r:Math.abs(r)<1e-4?0:r};
+  commit(()=>{s.bgT=t});AL=null;setTool('select');toast(`Piantina allineata · scala ×${nf(k,3)}${Math.abs(r)>1e-3?` · rotazione ${nf(r*180/Math.PI,1)}°`:''}`)}
+ dirty=true}
+function drawAlign(g){if(cur.tool!=='align'||!AL)return;const s=SM.get(AL.s);g.save();g.lineWidth=2;
+ const mk=(x,y,col,lab)=>{const [X,Y]=w2s(x,y);g.strokeStyle=col;g.beginPath();g.arc(X,Y,6,0,7);g.moveTo(X-10,Y);g.lineTo(X+10,Y);g.moveTo(X,Y-10);g.lineTo(X,Y+10);g.stroke();g.fillStyle=col;g.font='700 11px Inter,sans-serif';g.fillText(lab,X+8,Y-8)};
+ AL.a.forEach((q,i)=>{const [x,y]=img2w(s,q[0],q[1]);mk(x,y,'#b91c1c','P'+(i+1))});AL.b.forEach((q,i)=>mk(q[0],q[1],'#1d4ed8','L'+(i+1)));g.restore()}
+/* ---- export DXF (R12: si apre in AutoCAD, BricsCAD, ZWCAD, LibreCAD e QGIS; da AutoCAD si salva in DWG) ---- */
+const CP1252={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+function dxfBytes(str){str=str.replace(/Δp/g,'Dp').replace(/Δ/g,'D').replace(/→/g,'->').replace(/ /g,' ').replace(/[⁰-⁹]/g,'');const o=new Uint8Array(str.length);for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);o[i]=c<128||(c>=160&&c<256)?c:CP1252[c]||63}return o}
+function iconPaths(t,a){// registra l'icona del componente come contorni (stesso disegno della tavola)
+ const out=[],tx=[];let M=[1,0,0,1,0,0];const st=[];let sub=[],cur2=null;const ap=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+ const mul=(B)=>{const A=M;M=[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]]};
+ const mv=(x,y)=>{cur2=[ap(x,y)];sub.push(cur2)},ln=(x,y)=>{if(!cur2)return mv(x,y);cur2.push(ap(x,y))};
+ const arc=(x,y,rx,ry,rot,a0,a1,ccw)=>{let d=a1-a0;if(ccw){while(d>0)d-=2*Math.PI;if(d<-2*Math.PI)d=-2*Math.PI}else{while(d<0)d+=2*Math.PI;if(d>2*Math.PI)d=2*Math.PI}const n=Math.max(6,Math.ceil(Math.abs(d)/(Math.PI/12)));const c=Math.cos(rot),s=Math.sin(rot);
+  for(let i=0;i<=n;i++){const q=a0+d*i/n,X=rx*Math.cos(q),Y=ry*Math.sin(q),px=x+X*c-Y*s,py=y+X*s+Y*c;i===0&&!cur2?mv(px,py):ln(px,py)}};
+ const g={save(){st.push(M.slice())},restore(){M=st.pop()||M},translate(x,y){mul([1,0,0,1,x,y])},scale(a,b){mul([a,0,0,b,0,0])},rotate(r){const c=Math.cos(r),s=Math.sin(r);mul([c,s,-s,c,0,0])},
+  beginPath(){sub=[];cur2=null},moveTo:mv,lineTo:ln,closePath(){if(cur2&&cur2.length){cur2.closed=true;cur2=null}},
+  rect(x,y,w,h){mv(x,y);ln(x+w,y);ln(x+w,y+h);ln(x,y+h);cur2.closed=true;cur2=null},
+  roundRect(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);if(!r)return g.rect(x,y,w,h);cur2=null;arc(x+w-r,y+r,r,r,0,-Math.PI/2,0);arc(x+w-r,y+h-r,r,r,0,0,Math.PI/2);arc(x+r,y+h-r,r,r,0,Math.PI/2,Math.PI);arc(x+r,y+r,r,r,0,Math.PI,Math.PI*1.5);if(cur2){cur2.closed=true;cur2=null}},
+  arc(x,y,r,a0,a1,ccw){arc(x,y,r,r,0,a0,a1,ccw)},ellipse(x,y,rx,ry,rot,a0,a1,ccw){arc(x,y,rx,ry,rot,a0,a1,ccw)},
+  bezierCurveTo(x1,y1,x2,y2,x,y){if(!cur2)return;const p0=cur2[cur2.length-1],P1=ap(x1,y1),P2=ap(x2,y2),P3=ap(x,y);for(let i=1;i<=8;i++){const t=i/8,u=1-t;cur2.push([u*u*u*p0[0]+3*u*u*t*P1[0]+3*u*t*t*P2[0]+t*t*t*P3[0],u*u*u*p0[1]+3*u*u*t*P1[1]+3*u*t*t*P2[1]+t*t*t*P3[1]])}},
+  quadraticCurveTo(x1,y1,x,y){if(!cur2)return;const p0=cur2[cur2.length-1],P1=ap(x1,y1),P2=ap(x,y);for(let i=1;i<=6;i++){const t=i/6,u=1-t;cur2.push([u*u*p0[0]+2*u*t*P1[0]+t*t*P2[0],u*u*p0[1]+2*u*t*P1[1]+t*t*P2[1]])}},
+  arcTo(x1,y1){ln(x1,y1)},fill(){for(const s of sub)out.push(s);sub=[];cur2=null},stroke(){for(const s of sub)out.push(s)},fillText(str,x,y){const [X,Y]=ap(x,y),h=Math.hypot(M[2],M[3]);tx.push([X,Y,h*(parseFloat((g.font.match(/(\d+(\.\d+)?)px/)||[])[1])||8),str])},
+  measureText(s){return {width:String(s).length*5}},setLineDash(){},clip(){},font:'',fillStyle:'',strokeStyle:'',lineWidth:1,lineJoin:'',lineCap:'',globalAlpha:1,globalCompositeOperation:'',textAlign:'',textBaseline:''};
+ try{icon(g,t,0,0,1,a||0,'#000',{ink:'#000',paper:'#fff',solid:'#000',out:false})}catch(e){}
+ return {p:out.filter(s=>s.length>=2),t:tx}}
+function dxfExport(opt){const lines=[];const w=(c,v)=>{lines.push(String(c));lines.push(typeof v==='number'?(+v.toFixed(4)).toString():String(v))};
+ const sheets=opt.all?P.sheets:[SM.get(opt.sid)];const LAY=new Map();const lay=(n,c,lt)=>{n=String(n).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,60)||'0';if(!LAY.has(n))LAY.set(n,{c:c||7,lt:lt||'CONTINUOUS'});return n};
+ const ENT=[];let ex=[1e18,1e18,-1e18,-1e18];const ext=(x,y)=>{ex=[Math.min(ex[0],x),Math.min(ex[1],y),Math.max(ex[2],x),Math.max(ex[3],y)]};
+ const pl=(L,pts,closed)=>{if(pts.length<2)return;if(pts.length===2&&!closed){ENT.push(['LINE',L,pts]);}else ENT.push(['POLY',L,pts,closed]);pts.forEach(q=>ext(q[0],q[1]))};
+ const tx=(L,x,y,h,rot,s,al)=>{s=String(s);if(!s.trim())return;ENT.push(['TEXT',L,x,y,h,rot,s,al||0]);ext(x,y)};
+ const ins=(L,b,x,y,sc,rot)=>{ENT.push(['INSERT',L,b,x,y,sc,rot]);ext(x,y)};
+ const BLK=new Map();const U=opt.unit==='mm'?1000:opt.unit==='cm'?100:1;const H=opt.th*U;// altezza testi in unità del disegno
+ let ox=0;
+ for(const s of sheets){if(!s)continue;const k=s.ppm,useDw=opt.orig&&!opt.all&&VECS[s.id]?.dw;const dw=useDw?VECS[s.id].dw:null;const Ud=dw?1/dw.um:U;// unità disegno per metro
+  const F=dw?(x,y)=>{const [u,v]=w2img(s,x,y);return [u/dw.k+dw.vb0,-(v/dw.k+dw.vb1)]}:(x,y)=>[x/k*U+ox,-y/k*U];
+  const Hs=dw?opt.th*Ud:H,pre=opt.all?`${s.name}-`:'';const FW=pts=>pts.map(q=>F(q[0],q[1]));
+  // architettonico
+  const V0=VECS[s.id];if(V0&&opt.arch){for(const o of V0.p){const L=lay((opt.all?pre:'')+'A-'+(V0.L[o[0]]?.[0]||'0'),V0.L[o[0]]?.[1]||8);const pts=[];for(let i=2;i<o.length;i+=2)pts.push(F(...img2w(s,o[i],o[i+1])));pl(L,pts,!!o[1])}
+   for(const t of V0.t){const L=lay((opt.all?pre:'')+'A-'+(V0.L[t[0]]?.[0]||'0'),V0.L[t[0]]?.[1]||8);const [x,y]=F(...img2w(s,t[1],t[2])),[x2,y2]=F(...img2w(s,t[1]+Math.cos(t[4]*Math.PI/180),t[2]+Math.sin(t[4]*Math.PI/180))),h=t[3]*bgT(s).k/k*(dw?Ud:U);tx(L,x,y,h,Math.atan2(y2-y,x2-x)*180/Math.PI,t[5])}}
+  // locali IFC
+  if(opt.rooms)for(const rm of sheetRooms(s.id)){const p=roomPoly(rm);pl(lay(pre+'TS-LOCALI',8),FW(p),true);let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/p.length,cy/p.length);
+   tx(lay(pre+'TS-LOCALI-TESTI',8),X,Y,Hs,0,`${rm.code?rm.code+' ':''}${rm.name||''}`,1);const sub=[rm.area?`${nf(rm.area,1)} m²`:'',rm.Ph!=null?`${nf(rm.Ph)} W risc.`:'',rm.Pc!=null&&rm.Pc!==''?`${nf(rm.Pc)} W raffr.`:''].filter(Boolean).join(' · ');if(sub)tx(lay(pre+'TS-LOCALI-TESTI',8),X,Y-Hs*1.5,Hs*.8,0,sub,1)}
+  // tubi
+  const m=modeNow(),MR=R&&R.m[m];
+  const sp=P.pipes.filter(p=>{const a=NM.get(p.a),b=NM.get(p.b);return a&&b&&a.s===s.id&&b.s===s.id}),key=p=>{const rp=R&&R.pipe[p.id];return rp&&rp.si!=null?`${rp.mat}|${rp.si}|${rp.line||p.line||''}`:null};
+  const par=new Map(sp.map(p=>[p.id,p.id])),fd=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x},byN=new Map();for(const p of sp)for(const id of [p.a,p.b]){if(!byN.has(id))byN.set(id,[]);byN.get(id).push(p)}
+  for(const [id,ps] of byN)if(ps.length===2&&key(ps[0])&&key(ps[0])===key(ps[1]))par.set(fd(ps[0].id),fd(ps[1].id));
+  const lab=new Map();for(const p of sp){const g=fd(p.id),a=NM.get(p.a),b=NM.get(p.b),Lp=Math.hypot(b.x-a.x,b.y-a.y),o=lab.get(g);if(!o||Lp>o.L)lab.set(g,{id:p.id,L:Lp})}const labIds=new Set([...lab.values()].map(o=>o.id));
+  for(const p of sp){const a=NM.get(p.a),b=NM.get(p.b);const rp=R&&R.pipe[p.id],ln=rp&&rp.line||p.line||'',L=lay(pre+(ln==='M'?'TS-MANDATA':ln==='R'?'TS-RITORNO':'TS-TUBI'),ln==='M'?1:ln==='R'?5:4,ln==='R'?'DASHED':'CONTINUOUS');
+   const A=F(a.x,a.y),B=F(b.x,b.y);pl(L,[A,B]);
+   const res=MR&&MR.p[p.id];if(opt.labels&&rp&&rp.si!=null&&labIds.has(p.id)){const Lm=Math.hypot(b.x-a.x,b.y-a.y)/k;if(Lm<opt.minL)continue;const mt=MAT[rp.mat];let an=Math.atan2(B[1]-A[1],B[0]-A[0]);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;
+    const off=Hs*.6,mx=(A[0]+B[0])/2-Math.sin(an)*off,my=(A[1]+B[1])/2+Math.cos(an)*off;tx(lay(pre+'TS-ETICHETTE-TUBI',ln==='R'?5:ln==='M'?1:4),mx,my,Hs*.8,an*180/Math.PI,`${mt.s} ${mt.sz[rp.si][0]}${res?` · ${nf(res.G)} l/h · ${nf(res.v,2)} m/s`:''}${ln&&!DUAL()?'':ln==='M'?' · M':ln==='R'?' · R':''}`,1)}}
+  // componenti (simbolo come blocco, con la stessa grafica della tavola)
+  for(const n of P.nodes){if(n.s!==s.id||n.t==='nodo')continue;const c=CAT[n.t];if(!c)continue;const r=role(n),a0=(r==='in'||n.t==='pompa')?nodeAng(n):0,bn=('TS_'+n.t).toUpperCase();
+   if(!BLK.has(bn)){const ic=iconPaths(n.t,0);BLK.set(bn,ic)}const sc=opt.sym*U/30*(dw?Ud/U:1);const [X,Y]=F(n.x,n.y);ins(lay(pre+'TS-COMPONENTI',3),bn,X,Y,sc,-a0*180/Math.PI);
+   if(opt.labels){const nr=MR&&MR.n[n.id],L2=lay(pre+'TS-ETICHETTE-COMPONENTI',3),bits=[n.pr.name||c.l];
+    if(r==='term'){const pw=termP(n,m==='heat');if(pw)bits.push(`${nf(pw)} W`);if(nr&&nr.G)bits.push(`${nf(nr.G)} l/h`);if(nr&&nr.cum)bits.push(`Δp ${nf(nr.cum/1000,1)} kPa`)}
+    else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];if(ci&&ci.H&&ci.H[m]!=null)bits.push(`${nf(ci.G[m][ci.root])} l/h · H ${nf(ci.H[m]/1000,1)} kPa`)}
+    else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(c=>c.root===n.id);if(ci&&ci.H&&ci.H[m]!=null)bits.push(`${nf(ci.G[m][ci.root])} l/h · H ${nf(ci.H[m]/1000,1)} kPa`)}
+    else if(r==='in'){const ps=posOf(n);if(ps)bits.push(POSN[ps])}
+    if(n.pr.quota!=null&&n.pr.quota!=='')bits.push(`h ${nf(num(n.pr.quota,0),2)} m`);
+    tx(L2,X,Y-opt.sym*U*.75*(dw?Ud/U:1)-Hs*.4,Hs*.8,0,bits.join(' · '),1)}}
+  // pannelli radianti
+  for(const n of P.nodes){if(n.s!==s.id||n.t!=='pannello')continue;const pp=panPoly(n);if(pp)pl(lay(pre+'TS-RADIANTE-AREA',3),FW(pp),true);const Ly=n.pr.lay;
+   if(Ly){for(const c of Ly.circ){const h=Math.ceil(c.M.length/2);pl(lay(pre+'TS-RADIANTE-M',1),FW(c.M.slice(0,h)));pl(lay(pre+'TS-RADIANTE-R',5),FW(c.M.slice(h-1)));pl(lay(pre+'TS-RADIANTE-ADDUZIONI',1,'DASHED'),FW(c.aM));pl(lay(pre+'TS-RADIANTE-ADDUZIONI',1,'DASHED'),FW(c.aR))}}
+   if(pp&&opt.labels){let cx=0,cy=0;pp.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/pp.length,cy/pp.length);tx(lay(pre+'TS-RADIANTE-TESTI',3),X,Y-Hs*3,Hs*.8,0,`${n.pr.name||'Pannello'} · ${nf(panArea(n),1)} m² · ${Ly?Ly.circ.length+' circ. · '+Ly.circ.map(c=>nf(c.L,0)).join('/')+' m':''} · passo ${nf(num(n.pr.passo,15))} cm · ${n.pr.tubo||'17x2'}`,1)}}
+  if(opt.all){tx(lay('TS-TITOLI',7),ox,Hs*4,Hs*2,0,`${s.name} · quota ${nf(s.elev||0,2)} m`);ox=ex[2]+10*U}}
+ // legenda
+ if(ex[0]<1e17){const lx=ex[0],ly=ex[1]-H*4;tx(lay('TS-LEGENDA',7),lx,ly,H,0,`tubesize · ${P.name||'progetto'} · unità: ${opt.orig&&!opt.all&&VECS[opt.sid]?.dw?VECS[opt.sid].dw.uname+' (coordinate del DWG originale)':opt.unit==='mm'?'millimetri':opt.unit==='cm'?'centimetri':'metri'} · ${new Date().toLocaleDateString('it-IT')}`)}
+ // scrittura
+ w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$DWGCODEPAGE');w(3,'ANSI_1252');w(9,'$INSBASE');w(10,0);w(20,0);w(30,0);
+ if(ex[0]<1e17){w(9,'$EXTMIN');w(10,ex[0]);w(20,ex[1]);w(30,0);w(9,'$EXTMAX');w(10,ex[2]);w(20,ex[3]);w(30,0)}w(9,'$LTSCALE');w(40,(opt.orig&&VECS[opt.sid]?.dw?1/VECS[opt.sid].dw.um:U)*.5);w(9,'$TEXTSTYLE');w(7,'STANDARD');w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'TABLES');
+ w(0,'TABLE');w(2,'LTYPE');w(70,2);w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,0);
+ w(0,'LTYPE');w(2,'DASHED');w(70,0);w(3,'Dashed __ __ __');w(72,65);w(73,2);w(40,0.75);w(49,0.5);w(49,-0.25);w(0,'ENDTAB');
+ w(0,'TABLE');w(2,'LAYER');w(70,LAY.size+1);w(0,'LAYER');w(2,'0');w(70,0);w(62,7);w(6,'CONTINUOUS');for(const [n,l] of LAY){if(n==='0')continue;w(0,'LAYER');w(2,n);w(70,0);w(62,l.c);w(6,l.lt)}w(0,'ENDTAB');
+ w(0,'TABLE');w(2,'STYLE');w(70,1);w(0,'STYLE');w(2,'STANDARD');w(70,0);w(40,0);w(41,1);w(50,0);w(71,0);w(42,2.5);w(3,'txt');w(4,'');w(0,'ENDTAB');w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'BLOCKS');for(const [bn,ic] of BLK){w(0,'BLOCK');w(8,'0');w(2,bn);w(70,0);w(10,0);w(20,0);w(30,0);w(3,bn);
+  for(const s of ic.p){w(0,'POLYLINE');w(8,'0');w(66,1);w(10,0);w(20,0);w(30,0);w(70,s.closed?1:0);for(const q of s){w(0,'VERTEX');w(8,'0');w(10,q[0]);w(20,-q[1]);w(30,0)}w(0,'SEQEND');w(8,'0')}
+  for(const t of ic.t){w(0,'TEXT');w(8,'0');w(10,t[0]);w(20,-t[1]);w(30,0);w(40,t[2]*.75);w(1,t[3]);w(72,1);w(73,2);w(11,t[0]);w(21,-t[1]);w(31,0)}w(0,'ENDBLK');w(8,'0')}w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'ENTITIES');
+ for(const e of ENT){if(e[0]==='LINE'){w(0,'LINE');w(8,e[1]);w(10,e[2][0][0]);w(20,e[2][0][1]);w(30,0);w(11,e[2][1][0]);w(21,e[2][1][1]);w(31,0)}
+  else if(e[0]==='POLY'){w(0,'POLYLINE');w(8,e[1]);w(66,1);w(10,0);w(20,0);w(30,0);w(70,e[3]?1:0);for(const q of e[2]){w(0,'VERTEX');w(8,e[1]);w(10,q[0]);w(20,q[1]);w(30,0)}w(0,'SEQEND');w(8,e[1])}
+  else if(e[0]==='TEXT'){const [,L,x,y,h,rot,s,al]=e;w(0,'TEXT');w(8,L);w(10,x);w(20,y);w(30,0);w(40,Math.max(1e-4,h));w(1,s.replace(/[\r\n]+/g,' '));if(rot)w(50,rot);if(al){w(72,1);w(11,x);w(21,y);w(31,0)}}
+  else if(e[0]==='INSERT'){const [,L,b,x,y,sc,rot]=e;w(0,'INSERT');w(8,L);w(2,b);w(10,x);w(20,y);w(30,0);w(41,sc);w(42,sc);w(43,sc);if(rot)w(50,rot)}}
+ w(0,'ENDSEC');w(0,'EOF');
+ return {data:dxfBytes(lines.join('\r\n')+'\r\n'),n:ENT.length,layers:LAY.size}}
+function dxfDialog(){const s=sheet();if(!s)return;const dw=VECS[s.id]?.dw;const anyV=P.sheets.some(x=>VECS[x.id]),raster=P.sheets.filter(x=>IMGS[x.id]&&!VECS[x.id]);
+ dialog(`<h2>Esporta per AutoCAD (DXF)</h2><p class="note">Il file DXF si apre in AutoCAD, BricsCAD, ZWCAD e LibreCAD; da AutoCAD lo salvi in DWG con Salva con nome. I layer sono separati: architettonico (A-…), locali, mandata, ritorno, componenti, radiante ed etichette.</p>
+ <div class="f">${fld('dxS','Piano',s.id,{opts:[...P.sheets.map(x=>[x.id,x.name]),...(P.sheets.length>1?[['__all','Tutti i piani, affiancati']]:[])]})}${fld('dxU','Unità',dw?'orig':'m',{opts:[...(dw?[['orig',`Come il DWG originale (${dw.uname}), stesse coordinate`]]:[]),['m','Metri'],['cm','Centimetri'],['mm','Millimetri']]})}${fld('dxH','Altezza testi (cm reali)',12)}${fld('dxY','Dimensione simboli (cm reali)',40)}${fld('dxA','Architettonico',anyV?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('dxE','Etichette',1,{opts:[[1,'Sì'],[0,'No']]})}</div>
+ ${raster.length?`<p class="note">${esc(raster.map(x=>x.name).join(', '))}: la piantina è un’immagine senza linee (scansione o foto), quindi nel DXF non c’è. Scarico anche il PNG con le istruzioni per inserirlo in AutoCAD alla scala giusta.</p>`:''}
+ <div class="row"><button id="dxGo" class="on">Esporta DXF</button><button data-x>Annulla</button></div>`,b=>{b.querySelector('#dxGo').onclick=async()=>{const g=id=>b.querySelector('#'+id).value,sid=g('dxS'),all=sid==='__all',u=g('dxU');
+  const opt={sid:all?s.id:sid,all,unit:u==='orig'?'m':u,orig:u==='orig'&&!all,th:num(g('dxH'),12)/100,sym:num(g('dxY'),40)/100,arch:g('dxA')==='1',labels:g('dxE')==='1',rooms:true,minL:.8};
+  $('#dlg').classList.remove('show');busy('Preparo il DXF…');await new Promise(r=>setTimeout(r,20));let out;try{out=dxfExport(opt)}catch(e){busy();dialog(`<h2>Export non riuscito</h2><p class="note">${esc(e.message||e)}</p><div class="row"><button data-x>Chiudi</button></div>`);return}busy();
+  const cl=t=>String(t||'').replace(/[^\w\-àèéìòù ]+/g,' ').replace(/\s+/g,' ').trim(),base=cl(P.name)||'progetto',nm=all?base:`${base} - ${cl(SM.get(sid)?.name)||'piano'}`;
+  await saveFile(`${nm}.dxf`,out.data,'application/dxf');
+  for(const x of (all?P.sheets:[SM.get(sid)])){if(!x||!IMGS[x.id]||VECS[x.id])continue;const t=bgT(x),U=opt.unit==='mm'?1000:opt.unit==='cm'?100:1,el=IMGS[x.id].el,Wd=el.naturalWidth*t.k/x.ppm*U,[wx,wy]=img2w(x,0,el.naturalHeight),ins=[wx/x.ppm*U,-wy/x.ppm*U];
+   const ext=/^data:image\/jpe?g/.test(IMGS[x.id].src)?'jpg':'png',fn=all?`${nm} - ${cl(x.name)} - piantina`:`${nm} - piantina`,txt=`Piantina "${x.name}" (${el.naturalWidth} x ${el.naturalHeight} px)\r\nIn AutoCAD: comando IMMAGINE (o IMAGEATTACH), scegli il file ${fn}.${ext} e inserisci:\r\n  Punto di inserimento (angolo in basso a sinistra): X ${(+ins[0].toFixed(4))}  Y ${(+ins[1].toFixed(4))}\r\n  Scala (larghezza dell'immagine in ${opt.unit}): ${(+Wd.toFixed(4))}\r\n  Rotazione: ${(+(-t.r*180/Math.PI).toFixed(4))} gradi\r\nPoi porta l'immagine dietro con ORDINAMENTO (DRAWORDER) > Porta in fondo.\r\n`;
+   await saveFile(`${fn}.${ext}`,await (await fetch(IMGS[x.id].src)).blob(),ext==='jpg'?'image/jpeg':'image/png');await saveFile(`${fn}.txt`,txt,'text/plain')}
+  toast(`DXF pronto: ${out.n} entità su ${out.layers} layer`)}})}
+
 $('#cvw').addEventListener('dragover',e=>e.preventDefault());
 $('#cvw').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadPlan(f,cur.sheet)});
 
@@ -1538,7 +1787,7 @@ function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,
   else if(r==='term'){const pw=Math.max(termP(n,true),termP(n,false));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}
  rows.sort((a,b)=>a.cat.localeCompare(b.cat)||a.desc.localeCompare(b.desc)||a.dim.localeCompare(b.dim,'it',{numeric:true}));return rows}
 function panelBom(b){const rows=bom();let lastC='';
- b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button></div>
+ b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button><button id="bomDxf">Esporta DXF per AutoCAD</button></div>
  <div class="scroll"><table><tr><th>Descrizione</th><th>Dimensione</th><th class="n">Q.tà</th></tr>${rows.map(r=>{const h=r.cat!==lastC?`<tr><td colspan="3"><h3>${esc(r.cat)}</h3></td></tr>`:'';lastC=r.cat;return h+`<tr><td>${esc(r.desc)}</td><td>${esc(r.dim)}</td><td class="n">${nf(r.q,r.um==='m'?1:0)} ${r.um}</td></tr>`}).join('')}</table></div>`}
 function exportCsv(k){if(!R)return;const m=modeNow(),MR=R.m[m];let lines=[];
  if(k==='bom'){lines.push('Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
@@ -1608,7 +1857,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
-window.__ts={layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
+window.__ts={get VECS(){return VECS},icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
 }
 </script>
 </body>
