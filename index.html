@@ -311,7 +311,7 @@ const GUIDE={
  uta:'Batteria di un\'UTA: a 2 tubi o a 4 tubi (batteria calda e fredda separate). Inserisci potenze e Δp di catalogo.',
  utenza:'Carico generico con potenza e Δp imposti, per tutto ciò che non è negli altri terminali.',
  nodo:'Nodo della rete: se ha più di due tubi diventa una T, calcolata in automatico.',
- link:'Colonna montante: collega due piani. La lunghezza è la differenza di quota tra i piani.'
+ link:'Colonna montante: le colonne con lo stesso nome sono la stessa colonna su tutti i piani e vengono collegate da sole tra piani consecutivi. La lunghezza del tratto verticale è la differenza di quota tra i piani. A due linee usa una colonna per la mandata e una per il ritorno.'
 };
 /* pin: x,y in coordinate dell'icona, g = gruppo (coppia mandata/ritorno in linea unica) */
 let DECIN={};
@@ -601,7 +601,34 @@ function calcDual(){
 /* ================= Storia, salvataggio ================= */
 function snap(){return JSON.stringify(P)}
 function commit(fn){undo.push(snap());if(undo.length>120)undo.shift();redo=[];fn&&fn();changed()}
-function changed(){reindex();try{R=calc()}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
+/* Colonne montanti: le colonne con lo stesso nome sono la stessa colonna su tutti i piani.
+   I piani consecutivi vengono collegati da tratti verticali automatici (auto:true), lunghi quanto la differenza di quota.
+   A due linee la colonna di mandata e quella di ritorno restano separate. */
+function linkLine(n){if(!DUAL())return '';if(n.pr.line==='M'||n.pr.line==='R')return n.pr.line;
+ const seen=new Set([n.id]),st=[n.id];
+ while(st.length){const u=st.pop();for(const p of P.pipes){if(p.a!==u&&p.b!==u)continue;const o=p.a===u?p.b:p.a,on=NM.get(o),pk=p.a===u?p.bp:p.ap;if(!on||on.s!==n.s)continue;
+  if(pk){const q=pinsOf(on).find(x=>x.id===pk);if(q&&q.line)return q.line}
+  if(!seen.has(o)&&['j','in','pump','col','acc'].includes(role(on))){seen.add(o);st.push(o)}}}
+ return ''}
+const colKey=n=>(n.pr.name||'').trim().toLowerCase();
+function syncRisers(){
+ const keep=P.pipes.filter(p=>!p.auto),auto=P.pipes.filter(p=>p.auto),groups=new Map();
+ for(const n of P.nodes){if(n.t!=='link'||!colKey(n)||!SM.has(n.s))continue;const k=colKey(n)+'|'+linkLine(n);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n)}
+ const want=[];
+ for(const g of groups.values()){if(g.length<2)continue;
+  g.sort((a,b)=>(SM.get(a.s).elev||0)-(SM.get(b.s).elev||0)||P.sheets.findIndex(x=>x.id===a.s)-P.sheets.findIndex(x=>x.id===b.s));
+  const ids=new Set(g.map(n=>n.id)),par=new Map(g.map(n=>[n.id,n.id])),f=x=>{while(par.get(x)!==x)x=par.get(x);return x};
+  for(const p of keep)if(ids.has(p.a)&&ids.has(p.b))par.set(f(p.a),f(p.b));
+  for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i];if(a.s===b.s)continue;if(f(a.id)!==f(b.id)){par.set(f(a.id),f(b.id));want.push([a.id,b.id])}}}
+ const out=[...keep],used=new Set();let ch=false;
+ for(const [a,b] of want){const ex=auto.find(p=>!used.has(p.id)&&((p.a===a&&p.b===b)||(p.a===b&&p.b===a)));
+  if(ex){used.add(ex.id);out.push(ex)}else{const ref=keep.find(p=>(p.a===a||p.b===a||p.a===b||p.b===b));out.push({id:pid(),a,b,mat:ref?ref.mat:($('#mat')?.value||P.settings.mat),auto:true});ch=true}}
+ if(auto.length!==used.size)ch=true;
+ if(ch)P.pipes=out;return ch}
+function riserWarn(R){if(!R||P.sheets.length<2)return;const seen=new Set();for(const n of P.nodes){if(n.t!=='link'||!pipesOf(n.id).length)continue;const k=colKey(n)+'|'+linkLine(n);
+ if(pipesOf(n.id).some(p=>{const o=NM.get(p.a===n.id?p.b:p.a);return o&&o.s!==n.s})||seen.has(k))continue;seen.add(k);
+ R.warn.push(`Colonna ${n.pr.name||'senza nome'}${DUAL()&&linkLine(n)?(linkLine(n)==='M'?' (mandata)':' (ritorno)'):''}: c’è solo su ${SM.get(n.s)?.name||'un piano'}. Inserisci una colonna con lo stesso nome sugli altri piani per collegarla.`)}}
+function changed(){reindex();syncRisers();try{R=calc();riserWarn(R)}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
 let asT=0;function autosave(){clearTimeout(asT);asT=setTimeout(()=>{try{localStorage.setItem(LSK,serialize(true))}catch(e){try{localStorage.setItem(LSK,serialize(false))}catch(_){}}},600)}
 function serialize(img=true){const o=JSON.parse(snap());if(img){o.images={};for(const s of P.sheets)if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src}return JSON.stringify(o)}
 function load(o){
@@ -928,6 +955,7 @@ function panelProp(b){
   <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
  const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
  let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'});
+ if(n.t==='link'&&DUAL())f+=fld('line','Linea della colonna',n.pr.line||'',{k:'pr.line',opts:[['','Automatica (dai tubi collegati)'],['M','Mandata'],['R','Ritorno']]});
  if(n.t==='fancoil'||n.t==='uta')f+=fld('tubi','Collegamento',n.pr.tubi||2,{k:'pr.tubi',opts:[[2,'2 tubi (una batteria)'],[4,'4 tubi (batteria calda + fredda)']]});
  if(r==='term')f+=fld('Ph','Potenza risc. (W)',n.pr.Ph,{k:'pr.Ph'})+fld('Pc','Potenza raffr. (W)',n.pr.Pc,{k:'pr.Pc'})+fld('dp','Δp terminale (kPa)',n.pr.dp,{k:'pr.dp'})+fld('dtH','ΔT risc. proprio (K)',n.pr.dtH??'',{k:'pr.dtH',ph:'del circuito'})+fld('dtC','ΔT raffr. proprio (K)',n.pr.dtC??'',{k:'pr.dtC',ph:'del circuito'});
  if(r==='src')f+=fld('dp','Δp interno generatore (kPa)',n.pr.dp,{k:'pr.dp'})+fld('dtH','ΔT risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
@@ -946,8 +974,9 @@ function panelProp(b){
   else info+=`<h3>Curva calcolata in automatico</h3><dl class="kv"><dt>Curva</dt><dd>${o.a}° · ${sz(o.mat,o.si)}</dd></dl>`}
  if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];if(ci&&ci.H&&ci.H[m]!=null)info=`<div class="big"><div><b>${nf(ci.G[m][ci.root])} l/h</b><span>portata di progetto</span></div><div><b>${nf(ci.H[m]/1000,1)} kPa</b><span>prevalenza · ${nf(ci.H[m]/9806.65,2)} m c.a.</span></div></div>`}
  let link='';if(n.t==='link'){const lk=pipesOf(n.id).map(p=>({p,o:NM.get(p.a===n.id?p.b:p.a)})).filter(x=>x.o&&x.o.s!==n.s);
-  link=`<h3>Collegamento tra piani</h3>${lk.map(x=>`<div class="row"><span class="tag">${esc(SM.get(x.o.s)?.name)} · ${nf(plen(x.p),2)} m</span><button data-go="${x.o.id}">Vai</button><button data-sel="${x.p.id}">Tubo</button></div>`).join('')||'<p class="note">Non ancora collegata.</p>'}
-  ${P.sheets.length>1?`<div class="f">${fld('lkS','Collega a',P.sheets.find(x=>x.id!==n.s)?.id,{opts:P.sheets.filter(x=>x.id!==n.s).map(x=>[x.id,`${x.name} (${nf(x.elev,2)} m)`])})}</div><div class="row"><button id="lkB" class="on">Crea colonna verso il piano</button></div>`:'<p class="note">Aggiungi un altro piano per collegare la colonna.</p>'}`}
+  const ln=linkLine(n),same=P.nodes.filter(x=>x.t==='link'&&x.id!==n.id&&colKey(x)&&colKey(x)===colKey(n)&&linkLine(x)===ln);
+  link=`<h3>Collegamento tra piani</h3><p class="note">Le colonne con lo stesso nome sono la stessa colonna: tubesize le collega da sola tra piani consecutivi${DUAL()?', tenendo separate mandata e ritorno':''}.${same.length?` Stessa colonna su: ${esc([...new Set(same.map(x=>SM.get(x.s)?.name))].join(', '))}.`:''}${DUAL()?` Linea: ${ln==='M'?'mandata':ln==='R'?'ritorno':'non ancora definita'}.`:''}</p>${lk.map(x=>`<div class="row"><span class="tag">${esc(SM.get(x.o.s)?.name)} · ${nf(plen(x.p),2)} m${x.p.auto?' · automatico':''}</span><button data-go="${x.o.id}">Vai</button><button data-sel="${x.p.id}">Tubo</button></div>`).join('')||'<p class="note">Non ancora collegata: inserisci una colonna con lo stesso nome su un altro piano.</p>'}
+  ${P.sheets.length>1?`<div class="f">${fld('lkS','Collega a',P.sheets.find(x=>x.id!==n.s)?.id,{opts:P.sheets.filter(x=>x.id!==n.s).map(x=>[x.id,`${x.name} (${nf(x.elev,2)} m)`])})}</div><div class="row"><button id="lkB" class="on">Crea la stessa colonna sul piano</button></div>`:'<p class="note">Aggiungi un altro piano per collegare la colonna.</p>'}`}
  const pinsTxt=pinsOf(n).filter(q=>q.l).map(q=>q.l).join(' · ');
  b.innerHTML=`<h2>${esc(n.pr.name||c.l)}</h2><p class="note">${esc(c.l)} · ${esc(SM.get(n.s)?.name||'')}</p>${GUIDE[n.t]?`<div class="guide"><b>Guida</b>${esc(GUIDE[n.t])}${pinsTxt?`<span>Attacchi: ${esc(pinsTxt)}</span>`:''}</div>`:''}${info}<h3>Dati</h3><div class="f" data-obj="node">${f}</div>${link}<div class="row"><button id="nDel">Elimina</button></div>`;
 }
@@ -956,12 +985,12 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
   if(k==='mat'){p.mat=v;p.lock=false;p.size=null}
   else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
   else if(k==='len')p.len=v===''?null:num(v,null);else p[k]=v===''?null:num(v,0)});return}
- if(box.dataset.obj==='node'){const n=NM.get(cur.sel.id);if(!n)return;commit(()=>{if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=kk==='name'||kk==='mode'?v:(v===''?'':num(v,''))}})}});
+ if(box.dataset.obj==='node'){const n=NM.get(cur.sel.id);if(!n)return;commit(()=>{if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=kk==='name'||kk==='mode'||kk==='line'?v:(v===''?'':num(v,''))}})}});
 $('#pbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='pDel'||b.id==='nDel')return delSel();
  if(b.dataset.go){const o=NM.get(b.dataset.go);cur.sheet=o.s;cur.sel={k:'n',id:o.id};if(!views[o.s])fit();renderSheets();renderPanel();dirty=true}
  if(b.dataset.sel){cur.sel={k:'p',id:b.dataset.sel};renderPanel()}
- if(b.id==='lkB'){const n=NM.get(cur.sel.id),ts=$('#lkS').value;commit(()=>{let o=P.nodes.find(x=>x.s===ts&&x.t==='link'&&Math.hypot(x.x-n.x,x.y-n.y)<1);if(!o){o=addNode('link',n.x,n.y,ts);o.pr.name=n.pr.name}addPipe(n.id,o.id,$('#mat').value)})}
+ if(b.id==='lkB'){const n=NM.get(cur.sel.id),ts=$('#lkS').value;commit(()=>{let o=P.nodes.find(x=>x.s===ts&&x.t==='link'&&colKey(x)===colKey(n)&&linkLine(x)===linkLine(n));if(!o){o=addNode('link',n.x,n.y,ts);o.pr.name=n.pr.name;if(n.pr.line)o.pr.line=n.pr.line}})}
  if(b.dataset.act)projAct(b.dataset.act,b.dataset.id);
  if(b.dataset.csv)exportCsv(b.dataset.csv);
  if(b.dataset.pick){const o=NM.get(b.dataset.pick);if(o){cur.sheet=o.s;cur.sel={k:'n',id:o.id};cur.ptab='prop';if(!views[o.s])fit();renderSheets();renderTabs();renderPanel();dirty=true}}});
