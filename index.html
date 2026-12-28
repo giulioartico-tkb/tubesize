@@ -482,12 +482,17 @@ function layoutPanel(n,opt={}){const sh=SM.get(n.s),k=sh.ppm,pl=panPoly(n),c=NM.
  // orientamento: lato più lungo del poligono
  let best=0,th=0;for(let i=0;i<pl.length;i++){const a=pl[i],b=pl[(i+1)%pl.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>best){best=L;th=Math.atan2(b[1]-a[1],b[0]-a[0])}}
  const cs=Math.cos(-th),sn=Math.sin(-th),Q=pl.map(q=>rot(q,cs,sn)),back=q=>rot(q,Math.cos(th),Math.sin(th)),C=rot([c.x,c.y],cs,sn);
- const rects=polyRects(Q).filter(r=>Math.min(r[2]-r[0],r[3]-r[1])>2*p+2*Math.min(w,p));
+ const minR=r=>Math.min(r[2]-r[0],r[3]-r[1])>2*p+2*Math.min(w,p);let rects=polyRects(Q).filter(minR);
+ // fasce lasciate libere per le adduzioni che attraversano il locale (allineate alle pareti, quindi rettangoli nel sistema del pannello)
+ const sub=(r,t)=>{if(t[0]>=r[2]||t[2]<=r[0]||t[1]>=r[3]||t[3]<=r[1])return [r];const o=[];if(t[0]>r[0])o.push([r[0],r[1],t[0],r[3]]);if(t[2]<r[2])o.push([t[2],r[1],r[2],r[3]]);const x0=Math.max(r[0],t[0]),x1=Math.min(r[2],t[2]);if(t[1]>r[1])o.push([x0,r[1],x1,t[1]]);if(t[3]<r[3])o.push([x0,t[3],x1,r[3]]);return o};
+ for(const st of opt.strips||[]){const A=rot(st.a,cs,sn),B=rot(st.b,cs,sn),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),al=Math.min(Math.abs(dx),Math.abs(dy))<.02*L+.5,n=al?1:Math.max(1,Math.ceil(L/(.3*k)));
+  for(let q=0;q<n;q++){const a=[A[0]+dx*q/n,A[1]+dy*q/n],b=[A[0]+dx*(q+1)/n,A[1]+dy*(q+1)/n],t=[Math.min(a[0],b[0])-st.hw,Math.min(a[1],b[1])-st.hw,Math.max(a[0],b[0])+st.hw,Math.max(a[1],b[1])+st.hw];rects=rects.flatMap(r=>sub(r,t))}}
+ if(opt.strips&&opt.strips.length){const r0=rects.filter(minR),Ar=polyAreaPx(pl)/(k*k),big=r0.filter(r=>(r[2]-r[0])*(r[3]-r[1])>=(Ar>8?2.5:1.2)*k*k);rects=big.length?big:r0.sort((a,b)=>(b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1])).slice(0,1)}
  const onB=(x,y)=>!inPoly(x,y,Q);
  const fl=fluid(P.settings.heat.t),Ptot=termP(n,true),Atot=rects.reduce((t,r)=>t+(r[2]-r[0])*(r[3]-r[1]),0)||1,Gtot=flow(Ptot,P.settings.heat.dt,fl),D=(PTUBI[n.pr.tubo]||PTUBI['17x2'])[1];
  let extra=opt.extra||0,circ=[];
  for(let it=0;it<10;it++){circ=[];let worst=0;
-  for(const r of rects){const Ar=(r[2]-r[0])*(r[3]-r[1])/(k*k),cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,add=(Math.abs(C[0]-cx)+Math.abs(C[1]-cy))/k*.8+1;
+  for(const r of rects){const Ar=(r[2]-r[0])*(r[3]-r[1])/(k*k),cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,add=opt.addL!=null?opt.addL:(Math.abs(C[0]-cx)+Math.abs(C[1]-cy))/k*.8+1;
    const long=(r[2]-r[0])>=(r[3]-r[1]),maxN=Math.max(1,Math.floor(Math.max(r[2]-r[0],r[3]-r[1])/(6*p))),nr=Math.min(maxN,Math.max(1,Math.ceil((Ar/(p/k))/Math.max(10,Lmax-2*add)))+extra);
    for(let j=0;j<nr;j++){let q=long?[r[0]+(r[2]-r[0])*j/nr,r[1],r[0]+(r[2]-r[0])*(j+1)/nr,r[3]]:[r[0],r[1]+(r[3]-r[1])*j/nr,r[2],r[1]+(r[3]-r[1])*(j+1)/nr];
     // distanza dalle pareti sui lati di confine, mezzo passo verso i circuiti vicini
@@ -496,19 +501,128 @@ function layoutPanel(n,opt={}){const sh=SM.get(n.s),k=sh.ppm,pl=panPoly(n),c=NM.
     // spirale controcorrente: mandata verso l'interno a passo 2p, ritorno intercalato verso l'esterno
     let M=spiralIn(0,0,rr-l,b-t,2*p),Rr=spiralIn(p,p,rr-l-p,b-t-p,2*p);
     // l'ingresso va nell'angolo più vicino al collettore
-    const fx=Math.abs(C[0]-l)>Math.abs(C[0]-rr),fy=Math.abs(C[1]-t)>Math.abs(C[1]-b);
+    let fx=Math.abs(C[0]-l)>Math.abs(C[0]-rr),fy=Math.abs(C[1]-t)>Math.abs(C[1]-b);
+    // con il campo dei percorsi: l'ingresso va nell'angolo più facile da raggiungere dal collettore
+    if(opt.cost){let bv=1e18;for(const X of [0,1])for(const Y of [0,1]){const v=opt.cost(back([X?rr:l,Y?b:t]));if(v<bv-1e-6){bv=v;fx=!!X;fy=!!Y}}}
     const map=pt=>[fx?rr-pt[0]:l+pt[0],fy?b-pt[1]:t+pt[1]];M=M.map(map);Rr=Rr.map(map);
     const Rout=Rr.slice().reverse(),coil=M.concat(Rout);
-    circ.push({coil,q:[l,t,rr,b],A:Ar/nr})}}
+    circ.push({coil,q:[l,t,rr,b],A:(rr-l+p)*(b-t+p)/(k*k)})}}
   // adduzioni dal collettore (attacchi affiancati) e verifica di lunghezza e Δp
   const N=circ.length,d=Math.max(2,.05*k);
   circ.forEach((ci,i)=>{const o=(i-(N-1)/2)*2*d,cM=[c.x+o-d/2,c.y],cR=[c.x+o+d/2,c.y];ci.coilW=ci.coil.map(back);const s0=ci.coilW[0],s1=ci.coilW[ci.coilW.length-1];
    // adduzione a L: dal collettore in verticale fino alla quota dell'ingresso, poi in orizzontale (corsie affiancate)
    ci.aM=[cM,[cM[0],s0[1]],s0];ci.aR=[s1,[cR[0],s1[1]],cR];
-   ci.Lc=plLen(ci.coilW)/k;ci.L=ci.Lc+(plLen(ci.aM)+plLen(ci.aR))/k;const Gi=Gtot*ci.A/(Atot/(k*k)||1),h=hyd(Gi,D,fl,'s');ci.G=Gi;ci.v=h.v;ci.dp=h.r*ci.L*1.15;worst=Math.max(worst,ci.L>Lmax?99:0,ci.dp>dpMax?98:0)});
+   ci.Lc=plLen(ci.coilW)/k;ci.L=ci.Lc+(opt.addL!=null?2*opt.addL:(plLen(ci.aM)+plLen(ci.aR))/k);const Gi=Gtot*ci.A/(Atot/(k*k)||1),h=hyd(Gi,D,fl,'s');ci.G=Gi;ci.v=h.v;ci.dp=h.r*ci.L*1.15;worst=Math.max(worst,ci.L>Lmax?99:0,ci.dp>dpMax?98:0)});
   if(!worst)break;extra++}
  const cov=circ.reduce((t,c)=>t+c.A,0);
- return {sig:panSig(n),circ:circ.map(c=>{const R1=q=>[+q[0].toFixed(1),+q[1].toFixed(1)];return {M:c.coilW.map(R1),aM:c.aM.map(R1),aR:c.aR.map(R1),L:+c.L.toFixed(2),Lc:+c.Lc.toFixed(2),A:+c.A.toFixed(2)}}),cov:+cov.toFixed(2),p:p/k}}
+ return {sig:panSig(n),circ:circ.map(c=>{const R1=q=>[+q[0].toFixed(1),+q[1].toFixed(1)],[l,t,rr,b]=c.q,h=0;return {M:c.coilW.map(R1),aM:c.aM.map(R1),aR:c.aR.map(R1),L:+c.L.toFixed(2),Lc:+c.Lc.toFixed(2),A:+c.A.toFixed(2),G:c.G,_q:[[l-h,t-h],[rr+h,t-h],[rr+h,b+h],[l-h,b+h]].map(back)}}),cov:+cov.toFixed(2),p:p/k,th}}
+/* ---- Adduzioni: percorso dal collettore a ogni circuito su una griglia di 10 cm del piano.
+   Le direzioni ammesse sono quelle delle pareti (assi del disegno e assi di ogni ala inclinata); costa di più andare storti rispetto al locale,
+   passare sopra le serpentine degli altri circuiti (meno nei corridoi e disimpegni), attraversare un muro o un'altra adduzione.
+   Le adduzioni si affiancano a 10 cm. Dove attraversano un locale con serpentina, il locale lascia libera la fascia (secondo passaggio). */
+const CORR=/corrid|disimp|atrio|ingress|passag|collegam|connett|hall|vestib|distrib|androne|filtro/i;
+function domAng(pl){let sx=0,sy=0;for(let i=0;i<pl.length;i++){const a=pl[i],b=pl[(i+1)%pl.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.atan2(b[1]-a[1],b[0]-a[0])*4;sx+=L*Math.cos(t);sy+=L*Math.sin(t)}const a=Math.atan2(sy,sx)/4;return ((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2)}
+function adGrid(s,pans,lays,strips){const k=s.ppm,g=.1*k,rooms=(P.rooms||[]).filter(r=>r.s===s.id).map(r=>({r,pl:roomPoly(r)})).filter(x=>x.pl);
+ let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const ext=pl=>pl.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
+ rooms.forEach(x=>ext(x.pl));pans.forEach(n=>ext(panPoly(n)));P.nodes.filter(n=>n.s===s.id&&n.t==='radiante').forEach(n=>ext([[n.x,n.y]]));x0-=10*g;y0-=10*g;x1+=10*g;y1+=10*g;
+ const W=Math.ceil((x1-x0)/g),H=Math.ceil((y1-y0)/g),N=W*H,room=new Int16Array(N).fill(-1),coil=new Int32Array(N).fill(-1),pref=new Uint8Array(N),ang=new Float32Array(N).fill(NaN),cor=new Uint8Array(N);
+ const fillPoly=(pl,fn)=>{let a=1e18,b=1e18,c=-1e18,d=-1e18;pl.forEach(q=>{a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])});
+  for(let j=Math.max(0,Math.floor((b-y0)/g));j<=Math.min(H-1,Math.ceil((d-y0)/g));j++)for(let i=Math.max(0,Math.floor((a-x0)/g));i<=Math.min(W-1,Math.ceil((c-x0)/g));i++){const x=x0+(i+.5)*g,y=y0+(j+.5)*g;if(inPoly(x,y,pl))fn(j*W+i)}};
+ const ra=[];rooms.forEach((x,ri)=>{const a=domAng(x.pl),cr=CORR.test(x.r.name||'')?1:0;ra.push(a);fillPoly(x.pl,c=>{room[c]=ri;ang[c]=a;cor[c]=cr})});
+ pans.forEach(n=>{if(rooms.length)return;const pl=panPoly(n),a=domAng(pl);fillPoly(pl,c=>{room[c]=0;ang[c]=a})});
+ // fuori dai locali: muri (si attraversano, a caro prezzo) fino a 60 cm dal locale più vicino, oltre è vietato
+ const blk=new Uint8Array(N).fill(1),R6=6;for(let j=0;j<H;j++)for(let i=0;i<W;i++){if(room[j*W+i]<0)continue;for(let dj=-R6;dj<=R6;dj++){const jj=j+dj;if(jj<0||jj>=H)continue;for(let di=-R6;di<=R6;di++){const ii=i+di;if(ii>=0&&ii<W)blk[jj*W+ii]=0}}}
+ // fascia lungo le pareti: le adduzioni la preferiscono
+ const edge=new Uint8Array(N),E3=3;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const r=room[j*W+i];if(r<0)continue;let e=0;for(let dj=-E3;dj<=E3&&!e;dj++)for(let di=-E3;di<=E3;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=W||jj>=H||room[jj*W+ii]!==r){e=1;break}}edge[j*W+i]=e}
+ const cids=[];lays.forEach((L,pi)=>L.circ.forEach((c,ci)=>{const id=cids.length;cids.push({pi,ci});fillPoly(c._q,x=>{coil[x]=id})}));
+ for(const st of strips||[]){const pl=[[st.a[0]-st.hw,st.a[1]-st.hw],[st.b[0]+st.hw,st.a[1]-st.hw],[st.b[0]+st.hw,st.b[1]+st.hw],[st.a[0]-st.hw,st.b[1]+st.hw]];}
+ // direzioni: assi del disegno + assi di ogni ala
+ const angs=[0];for(const a of ra){if(!angs.some(b=>{const d=Math.abs(a-b);return Math.min(d,Math.PI/2-d)<.09}))angs.push(a)}
+ const dirs=[];angs.forEach((a,ai)=>{for(let q=0;q<4;q++){const t=a+q*Math.PI/2;dirs.push({x:Math.cos(t),y:Math.sin(t),a,ai})}});
+ return {s,k,g,x0,y0,W,H,N,room,coil,pref,ang,cor,blk,cids,dirs,edge,occ:new Uint8Array(N),rooms}}
+function markPref(G,path){// fasce riservate: il secondo passaggio le preferisce
+ const g=G.g;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/(g*.5));for(let t=0;t<=n;t++){const x=a[0]+(b[0]-a[0])*t/n,y=a[1]+(b[1]-a[1])*t/n,ci=Math.floor((x-G.x0)/g),cj=Math.floor((y-G.y0)/g);if(ci>=0&&cj>=0&&ci<G.W&&cj<G.H)G.pref[cj*G.W+ci]=1}}}
+function markOcc(G,path){const g=G.g;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/(g*.5));for(let t=0;t<=n;t++){const x=a[0]+(b[0]-a[0])*t/n,y=a[1]+(b[1]-a[1])*t/n,ci=Math.floor((x-G.x0)/g),cj=Math.floor((y-G.y0)/g);if(ci>=0&&cj>=0&&ci<G.W&&cj<G.H)G.occ[cj*G.W+ci]=1}}}
+const AD={stamp:0,cap:120000,it:0,n:0,passes:3};
+// costo di un passo (in passi di griglia) per entrare nella cella c lungo la direzione D
+function adCost(G,c,D,own,opi,S,nx,ny,uo){let w=1;const co=G.pref[c]?-1:G.coil[c];
+ if(co>=0&&co!==own&&Math.hypot(nx-S[0],ny-S[1])>1.5*G.k)w+=G.cor[c]?1:6;
+ if(G.room[c]<0)w+=4;if(uo&&G.occ[c])w+=6;if(G.pref[c])w-=.6;else if(G.edge[c])w+=co>=0&&co!==own?-3:-.3;
+ const a=G.ang[c];if(a===a){const df=Math.abs(D.a-a),dd=Math.min(df,Math.PI/2-df);if(dd>.035)w+=4}return Math.max(.3,w)}
+function adHeap(){const H={id:[],k:[]};H.push=(id,f)=>{const a=H.id,b=H.k;a.push(id);b.push(f);let i=a.length-1;while(i>0){const q=(i-1)>>1;if(b[q]<=b[i])break;let t=a[q];a[q]=a[i];a[i]=t;t=b[q];b[q]=b[i];b[i]=t;i=q}};
+ H.pop=()=>{const a=H.id,b=H.k,top=a[0],la=a.pop(),lb=b.pop();if(a.length){a[0]=la;b[0]=lb;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&b[l]<b[m])m=l;if(r<a.length&&b[r]<b[m])m=r;if(m===i)break;let t=a[m];a[m]=a[i];a[i]=t;t=b[m];b[m]=b[i];b[i]=t;i=m}}return top};return H}
+function adBuf(G){const NS=G.N*G.dirs.length;if(!AD.st||AD.st.length<NS){AD.st=new Int32Array(NS);AD.cl=new Int32Array(NS);AD.gc=new Float32Array(NS);AD.par=new Int32Array(NS);AD.px=new Float32Array(NS);AD.py=new Float32Array(NS)}}
+// ricerca sugli stati (cella, direzione) con posizione continua: i tratti restano dritti lungo le direzioni delle pareti
+function adSearch(G,S,goal,own,hfun,cap,occ){const {g,x0,y0,W,H,dirs}=G,ND=dirs.length;adBuf(G);
+ const stamp=++AD.stamp,st=AD.st,clz=AD.cl,gc=AD.gc,par=AD.par,px=AD.px,py=AD.py,opi=own>=0?G.cids[own].pi:-1,C=G.cS||S;
+ const cell=(x,y)=>{const i=Math.floor((x-x0)/g),j=Math.floor((y-y0)/g);return i<0||j<0||i>=W||j>=H?-1:j*W+i};
+ const hp=adHeap();const c0=cell(S[0],S[1]);if(c0<0)return {goal:-1};
+ for(let d=0;d<ND;d++){const id=c0*ND+d;st[id]=stamp;gc[id]=0;par[id]=-1;px[id]=S[0];py[id]=S[1];hp.push(id,hfun(c0,S[0],S[1]))}
+ let it=0,found=-1;
+ while(hp.id.length&&it++<cap){const id=hp.pop();if(clz[id]===stamp)continue;clz[id]=stamp;const x=px[id],y=py[id],d=id%ND,dc=dirs[d],cc=(id/ND)|0;
+  if(goal&&Math.hypot(goal[0]-x,goal[1]-y)<1.3*g){found=id;break}
+  for(let nd=0;nd<ND;nd++){const D=dirs[nd],dot=D.x*dc.x+D.y*dc.y;if(dot<-.5)continue;const turn=dot<.999&&par[id]>=0;
+   let L=g,nx=x+D.x*L,ny=y+D.y*L,c=cell(nx,ny);if(c===cc){L=1.6*g;nx=x+D.x*L;ny=y+D.y*L;c=cell(nx,ny)}if(c<0||G.blk[c])continue;
+   const w=adCost(G,c,D,own,opi,C,nx,ny,occ);
+   const ng=gc[id]+w*L/g+(turn?3:0),nid=c*ND+nd;if(st[nid]===stamp&&gc[nid]<=ng)continue;st[nid]=stamp;gc[nid]=ng;par[nid]=id;px[nid]=nx;py[nid]=ny;hp.push(nid,ng+hfun(c,nx,ny))}}
+ AD.it+=it;AD.n++;return {goal:found}}
+// campo dei costi dal collettore (senza le altre adduzioni): guida esatta per le ricerche dei singoli circuiti
+function adField(G,S){const ND=G.dirs.length;adSearch(G,S,null,-1,()=>0,1e9,false);const F=new Float32Array(G.N).fill(1e9),st=AD.st,gc=AD.gc,stamp=AD.stamp;
+ for(let c=0;c<G.N;c++)for(let d=0;d<ND;d++){const id=c*ND+d;if(st[id]===stamp&&gc[id]<F[c])F[c]=gc[id]}G.F=F;G.cS=S}
+// percorso dalla serpentina (T) al collettore (S), poi girato: collettore → serpentina
+function adRoute(G,S,T,own){const {g,dirs}=G,ND=dirs.length,F=G.F;
+ const r=adSearch(G,T,S,own,(c)=>F[c]<1e8?F[c]*.95:1e6,AD.cap,true);if(r.goal<0)return null;
+ const px=AD.px,py=AD.py,par=AD.par,pts=[];let id=r.goal;while(id>=0){pts.push([px[id],py[id],id%ND]);id=par[id]}
+ // pts va dal collettore alla serpentina; vertici solo ai cambi di direzione (la direzione di uno stato è quella con cui ci si è arrivati)
+ const out=[[S[0],S[1]]];const d0=dirs[pts[0][2]],e=pts[0],vx=e[0]-S[0],vy=e[1]-S[1],al=vx*d0.x+vy*d0.y;out.push([e[0]-d0.x*al,e[1]-d0.y*al]);out.push([e[0],e[1]]);
+ for(let i=1;i<pts.length;i++){if(i<pts.length-1&&pts[i][2]===pts[i-1][2])continue;out.push([pts[i][0],pts[i][1]])}
+ out.push([T[0],T[1]]);
+ // pulizia: via i punti doppi e quelli allineati
+ let cl=[out[0]];for(let i=1;i<out.length;i++){const a=cl[cl.length-1];if(Math.hypot(out[i][0]-a[0],out[i][1]-a[1])>.15*g)cl.push(out[i])}
+ for(let ch=1;ch;){ch=0;for(let i=1;i+1<cl.length;i++){const a=cl[i-1],b=cl[i],c=cl[i+1],cr=Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]));if(cr<.02*Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])+1e-9){cl.splice(i,1);ch=1;break}}}
+ return cl}
+// lunghezza (m) di un percorso sopra serpentine di altri circuiti
+function adOver(G,path,own){const g=G.g;let L=0;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/(g*.5)));for(let t=0;t<n;t++){const x=a[0]+(b[0]-a[0])*(t+.5)/n,y=a[1]+(b[1]-a[1])*(t+.5)/n,ci=Math.floor((x-G.x0)/g),cj=Math.floor((y-G.y0)/g);if(ci<0||cj<0||ci>=G.W||cj>=G.H)continue;const co=G.coil[cj*G.W+ci];if(co>=0&&co!==own&&!G.cor[cj*G.W+ci]&&(own<0||G.cids[co].pi!==G.cids[own].pi))L+=l/n}}return L/G.k}
+// traccia tutte le adduzioni di un collettore; restituisce i percorsi per circuito
+// tutte le adduzioni di un collettore: albero dei percorsi di costo minimo dal collettore (i circuiti che vanno nella stessa direzione
+// condividono il tracciato), poi ogni tubo prende la sua corsia nel fascio, a 10 cm, nello stesso ordine lungo tutto il percorso (senza incroci)
+function adRouteAll(G,c,lays){const k=G.k,g=G.g,list=[],ND=G.dirs.length;lays.forEach((L,pi)=>L.circ.forEach((ci,j)=>list.push({pi,j,ci,id:G.cids.findIndex(x=>x.pi===pi&&x.ci===j)})));
+ const S=[c.x,c.y];adField(G,S);const st=AD.st,gc=AD.gc,par=AD.par,px=AD.px,py=AD.py,stamp=AD.stamp,dirs=G.dirs;
+ const cellOf=(x,y)=>{const i=Math.floor((x-G.x0)/g),j=Math.floor((y-G.y0)/g);return i<0||j<0||i>=G.W||j>=G.H?-1:j*G.W+i};
+ const best=T=>{const c0=cellOf(T[0],T[1]);let b=-1,bv=1e18;for(let r=0;r<6&&b<0;r++){for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const cc=c0+dj*G.W+di;if(c0<0||cc<0||cc>=G.N)continue;for(let d=0;d<ND;d++){const id=cc*ND+d;if(st[id]===stamp&&gc[id]+r*3<bv){bv=gc[id]+r*3;b=id}}}}return b};
+ const pipes=[];let fail=0;
+ list.forEach((x,li)=>{const M=x.ci.M;for(const [kind,T] of [['M',M[0]],['R',M[M.length-1]]]){const b=best(T);const p={x,kind,T,li,ids:[]};if(b<0){fail++;p.ids=null}else{let id=b;while(id>=0){p.ids.push(id);id=par[id]}p.ids.reverse()}pipes.push(p)}});
+ // ordine planare: dove due tubi si separano, quello che gira a sinistra sta a sinistra
+ const dirAt=(p,i)=>{if(i<p.ids.length){const D=dirs[p.ids[i]%ND];return [D.x,D.y]}const e=p.ids[p.ids.length-1];const v=[p.T[0]-px[e],p.T[1]-py[e]],l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l]};
+ const cmp=(a,b)=>{if(!a.ids||!b.ids)return (a.ids?0:1)-(b.ids?0:1);const n=Math.min(a.ids.length,b.ids.length);let i=0;while(i<n&&a.ids[i]===b.ids[i])i++;
+  if(i===a.ids.length&&i===b.ids.length)return a.li-b.li||(a.kind<b.kind?-1:1);const d=i>0?dirs[a.ids[i-1]%ND]:{x:1,y:0},da=dirAt(a,i),db=dirAt(b,i),ca=d.x*da[1]-d.y*da[0],cb=d.x*db[1]-d.y*db[0];
+  if(Math.abs(ca-cb)>1e-6)return ca-cb;return a.li-b.li||(a.kind<b.kind?-1:1)};
+ const ok=pipes.filter(p=>p.ids);ok.sort(cmp);ok.forEach((p,r)=>p.rank=r);
+ const at=new Map();for(const p of ok)for(const id of p.ids){let a=at.get(id);if(!a)at.set(id,a=[]);a.push(p.rank)}
+ at.forEach(a=>a.sort((u,v)=>u-v));const sp=Math.max(1.5,.05*k);
+ for(const p of pipes){if(!p.ids){const s0=p.T;p.path=[S,[S[0],s0[1]],s0];continue}
+  const ln=p.ids.map((id,i)=>{const D=dirs[(i?id:p.ids[Math.min(1,p.ids.length-1)])%ND],a=at.get(id),off=(a.indexOf(p.rank)-(a.length-1)/2)*sp,nx=-D.y,ny=D.x;return {x:px[id]+nx*off,y:py[id]+ny*off,dx:D.x,dy:D.y,off}});
+  const pts=[[ln[0].x,ln[0].y]];
+  for(let i=1;i+1<ln.length;i++){const a=ln[i],b=ln[i+1];const dot=a.dx*b.dx+a.dy*b.dy;
+   if(dot>.9999){if(Math.abs(a.off-b.off)>.01){pts.push([a.x,a.y]);pts.push([b.x-b.dx*(Math.hypot(b.x-a.x,b.y-a.y)>sp?0:0),b.y]);pts[pts.length-1]=[a.x+(b.x-a.x)-(b.dx*((b.x-a.x)*b.dx+(b.y-a.y)*b.dy)),a.y+(b.y-a.y)-(b.dy*((b.x-a.x)*b.dx+(b.y-a.y)*b.dy))]}continue}
+   // incrocio delle due rette sfalsate
+   const den=a.dx*b.dy-a.dy*b.dx;if(Math.abs(den)<.25){pts.push([a.x,a.y]);pts.push([b.x-b.dx*.01,b.y-b.dy*.01]);continue}const t=((b.x-a.x)*b.dy-(b.y-a.y)*b.dx)/den;pts.push([a.x+a.dx*t,a.y+a.dy*t])}
+  const e=ln[ln.length-1];pts.push([e.x,e.y]);const vx=p.T[0]-e.x,vy=p.T[1]-e.y,al=vx*e.dx+vy*e.dy;pts.push([e.x+e.dx*al,e.y+e.dy*al]);pts.push([p.T[0],p.T[1]]);
+  let cl=[pts[0]];for(let i=1;i<pts.length;i++){const a=cl[cl.length-1];if(Math.hypot(pts[i][0]-a[0],pts[i][1]-a[1])>.05*g)cl.push(pts[i])}
+  for(let ch=1;ch;){ch=0;for(let i=1;i+1<cl.length;i++){const a=cl[i-1],b=cl[i],q=cl[i+1],cr=Math.abs((b[0]-a[0])*(q[1]-b[1])-(b[1]-a[1])*(q[0]-b[0]));if(cr<.01*Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(q[0]-b[0],q[1]-b[1])+1e-9){cl.splice(i,1);ch=1;break}}}
+  p.path=cl}
+ for(const x of list){const pm=pipes.find(p=>p.x===x&&p.kind==='M'),pr=pipes.find(p=>p.x===x&&p.kind==='R');x.aM=pm.path;x.aR=pr.path.slice().reverse();x.over=adOver(G,x.aM,x.id)+adOver(G,x.aR,x.id);if(AD.dbg&&x.over>.3)AD.dbg.push([lays[x.pi]&&x.pi,x.j,+x.over.toFixed(1),AD.stamp])}
+ return {list,fail}}
+// fasce da lasciare libere in ogni pannello: i tratti delle adduzioni (degli altri circuiti) che cadono nel pannello
+function adStrips(G,pans,lays,res){const out=pans.map(()=>[]),hw=.06*G.k+.5*Math.max(...lays.map(L=>L.p||.15))*G.k;
+ for(const x of res.list)for(const path of [x.aM,x.aR])for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];
+  pans.forEach((n,pi)=>{const pl=panPoly(n);// parte del segmento dentro il pannello
+   const L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(2,Math.ceil(L/(G.g*.5)));let t0=-1,t1=-1;for(let t=0;t<=m;t++){const q=[a[0]+(b[0]-a[0])*t/m,a[1]+(b[1]-a[1])*t/m];if(inPoly(q[0],q[1],pl)){if(t0<0)t0=t;t1=t}}
+   if(t0<0)return;const A=[a[0]+(b[0]-a[0])*t0/m,a[1]+(b[1]-a[1])*t0/m],B=[a[0]+(b[0]-a[0])*t1/m,a[1]+(b[1]-a[1])*t1/m];
+   // il tratto finale che entra nel proprio circuito non toglie superficie
+   if(pi===x.pi&&(!AD.ownStrip||(i>=path.length-2&&path===x.aM)||(i<=1&&path===x.aR)))return;
+   out[pi].push({a:A,b:B,hw})})}
+ return out}
 function freeRooms(cols){const ss=new Set(cols.map(c=>c.s));return (P.rooms||[]).filter(rm=>ss.has(rm.s)&&roomPoly(rm)&&num(rm.Ph,0)>0&&!roomTerms(rm).filter(x=>x.t!=='radiante').length)}
 function traceRadiant(mk){const cols=P.nodes.filter(n=>n.t==='radiante');
  if(mk===undefined&&cols.length){const fr=freeRooms(cols);if(fr.length){dialog(`<h2>Traccia radiante</h2><p class="note">${fr.length} locali con fabbisogno non hanno terminali (${esc(fr.slice(0,6).map(r=>r.name||r.code).join(', '))}${fr.length>6?'…':''}). Vuoi metterci un pannello a pavimento su tutto il locale, collegato al collettore più vicino?</p><div class="row"><button id="trY" class="on">Crea i pannelli e traccia</button><button id="trN">Traccia solo quelli posati</button><button data-x>Annulla</button></div>`,b=>{b.querySelector('#trY').onclick=()=>{$('#dlg').classList.remove('show');traceRadiant(true)};b.querySelector('#trN').onclick=()=>{$('#dlg').classList.remove('show');traceRadiant(false)}});return}}
@@ -516,13 +630,25 @@ function traceRadiant(mk){const cols=P.nodes.filter(n=>n.t==='radiante');
   const n=addNode('pannello',cx,cy,rm.s);n.pr.poly=pl.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1)]);n.pr.dalLocale=1}indexRooms()});const pans=P.nodes.filter(n=>n.t==='pannello'&&panPoly(n));
  if(!pans.length){dialog(`<h2>Nessun pannello da tracciare</h2><p class="note">Posa un <b>Pannello radiante</b> in ogni locale (l’area di posa è il locale IFC, o disegnala) e un <b>Collettore radiante</b> sulla pianta, poi premi di nuovo <b>Traccia radiante</b>.</p><div class="row"><button data-x class="on">OK</button></div>`);return}
  if(!cols.length){dialog(`<h2>Manca il collettore</h2><p class="note">Posa un <b>Collettore radiante</b> sulla pianta: i circuiti partono da lì.</p><div class="row"><button data-x class="on">OK</button></div>`);return}
- const rep=[];
+ busy('Traccio circuiti e adduzioni…');setTimeout(()=>{try{traceRun()}finally{busy(null)}},40);
+ function traceRun(){const rep=[],OV=new Map();
  commit(()=>{for(const n of pans){let c=NM.get(n.pr.coll);if(!c||c.t!=='radiante'){if(pipesOf(n.id).length)continue;let bd=1e18;c=null;for(const x of cols){if(x.s!==n.s)continue;const d=(x.x-n.x)**2+(x.y-n.y)**2;if(d<bd){bd=d;c=x}}if(!c)continue;n.pr.coll=c.id}
-  const L=layoutPanel(n);if(L){n.pr.lay=L;rep.push({n,c,L})}}});
+  const L=layoutPanel(n);if(L){n.pr.lay=L;rep.push({n,c,L})}}
+  // adduzioni: percorso sulle direzioni delle pareti, fuori dalle serpentine; poi i locali attraversati lasciano la fascia e si ripete
+  const grp=new Map();for(const r of rep){if(!grp.has(r.c))grp.set(r.c,[]);grp.get(r.c).push(r)}
+  for(const [c,rs] of grp){const s=SM.get(c.s),pans=rs.map(r=>r.n);let lays=rs.map(r=>r.L),G=adGrid(s,pans,lays);adField(G,[c.x,c.y]);const F0=G.F,G0=G,cost=q=>{const i=Math.floor((q[0]-G0.x0)/G0.g),j=Math.floor((q[1]-G0.y0)/G0.g);return i<0||j<0||i>=G0.W||j>=G0.H?1e9:F0[j*G0.W+i]};
+   lays=pans.map((n,pi)=>layoutPanel(n,{cost})||lays[pi]);G=adGrid(s,pans,lays);let res=adRouteAll(G,c,lays);
+   for(let pass=0;pass<AD.passes;pass++){const strips=adStrips(G,pans,lays,res),addL=pans.map((n,pi)=>{const xs=res.list.filter(x=>x.pi===pi);return xs.length?xs.reduce((t,x)=>t+(plLen(x.aM)+plLen(x.aR))/2,0)/xs.length/s.ppm:null});
+    const prev=G;const Gc=G,F1=G.F,cost1=q=>{const i=Math.floor((q[0]-Gc.x0)/Gc.g),j=Math.floor((q[1]-Gc.y0)/Gc.g);return i<0||j<0||i>=Gc.W||j>=Gc.H?1e9:F1[j*Gc.W+i]};lays=pans.map((n,pi)=>layoutPanel(n,{strips:strips[pi],addL:addL[pi],cost:cost1})||lays[pi]);const pv=G.pref;G=adGrid(s,pans,lays);if(pv.length===G.pref.length)G.pref.set(pv);res.list.forEach(x=>markPref(G,x.aM));res.list.forEach(x=>markPref(G,x.aR));res=adRouteAll(G,c,lays)}
+   const k=s.ppm,fl=fluid(P.settings.heat.t);let over=0;
+   rs.forEach((r,pi)=>{const L=lays[pi],D=(PTUBI[r.n.pr.tubo]||PTUBI['17x2'])[1];L.circ.forEach((ci,j)=>{const x=res.list.find(y=>y.pi===pi&&y.j===j);const R1=q=>[+q[0].toFixed(1),+q[1].toFixed(1)];
+     if(x){ci.aM=x.aM.map(R1);ci.aR=x.aR.map(R1);over+=x.over}ci.L=+(ci.Lc+(plLen(ci.aM)+plLen(ci.aR))/k).toFixed(2);delete ci._q;delete ci.G});
+    r.L=L;r.n.pr.lay=L});OV.set(c,{over,fail:res.fail})}});
+ rep.forEach(r=>{r.L=r.n.pr.lay});
  const byC=new Map();for(const r of rep){if(!byC.has(r.c))byC.set(r.c,[]);byC.get(r.c).push(r)}
  const fl=fluid(P.settings.heat.t);
- dialog(`<h2>Circuiti tracciati</h2>${[...byC].map(([c,rs])=>{const all=rs.flatMap(r=>r.L.circ.map(x=>({...x,Lmax:num(r.n.pr.Lmax,100),rm:ROOMOF.get(r.n.id)?.name||r.n.pr.name}))),Lm=Math.max(...all.map(x=>x.L)),over=all.filter(x=>x.L>x.Lmax+.5);return `<p class="note"><b>${esc(c.pr.name||'Collettore')}</b>: ${all.length} circuiti su ${rs.length} pannelli · circuito più lungo ${nf(Lm,1)} m · tubo ${nf(all.reduce((t,x)=>t+x.L,0),0)} m.</p>${over.length?`<p class="note warnc">${over.length} circuiti superano la lunghezza massima (${esc([...new Set(over.map(x=>x.rm))].slice(0,5).join(', '))}): le adduzioni dal collettore sono troppo lunghe. Avvicina il collettore o posane un altro più vicino a quei locali.</p>`:''}`}).join('')}<p class="note">Schema a spirale controcorrente (mandata verso il centro, ritorno intercalato verso l’esterno), distanza dalle pareti ${UFH.wall} cm (modificabile nel pannello), circuiti divisi per restare entro la lunghezza massima e circa ${UFH.dpMax} kPa. Il dettaglio dei circuiti è nel pannello del collettore.</p><div class="row"><button data-x class="on">OK</button></div>`)}
-function drawPoly(g,pts,rad){if(pts.length<2)return;const S=pts.map(q=>w2s(q[0],q[1]));g.beginPath();g.moveTo(S[0][0],S[0][1]);for(let i=1;i<S.length-1;i++)g.arcTo(S[i][0],S[i][1],S[i+1][0],S[i+1][1],rad);g.lineTo(S[S.length-1][0],S[S.length-1][1]);g.stroke()}
+ dialog(`<h2>Circuiti tracciati</h2>${[...byC].map(([c,rs])=>{const all=rs.flatMap(r=>r.L.circ.map(x=>({...x,Lmax:num(r.n.pr.Lmax,100),rm:ROOMOF.get(r.n.id)?.name||r.n.pr.name}))),Lm=Math.max(...all.map(x=>x.L)),over=all.filter(x=>x.L>x.Lmax+.5);return `<p class="note"><b>${esc(c.pr.name||'Collettore')}</b>: ${all.length} circuiti su ${rs.length} pannelli · circuito più lungo ${nf(Lm,1)} m · tubo ${nf(all.reduce((t,x)=>t+x.L,0),0)} m.</p>${over.length?`<p class="note warnc">${over.length} circuiti superano la lunghezza massima (${esc([...new Set(over.map(x=>x.rm))].slice(0,5).join(', '))}): le adduzioni dal collettore sono troppo lunghe. Avvicina il collettore o posane un altro più vicino a quei locali.</p>`:''}${(()=>{const o=OV.get(c);if(!o)return '';const low=rs.filter(r=>panArea(r.n)>4&&r.L.cov<.6*panArea(r.n));return (low.length?`<p class="note warnc">In ${esc(low.slice(0,5).map(r=>ROOMOF.get(r.n.id)?.name||r.n.pr.name).join(', '))} le adduzioni degli altri locali occupano molta superficie (serpentina su meno del 60%): conviene spostare il collettore in un corridoio o vicino a una parete, o aggiungerne uno.</p>`:'')+(o.over>1?`<p class="note warnc">${nf(o.over,1)} m di adduzioni passano comunque sopra serpentine di altri locali: non c’è un passaggio libero. Sposta il collettore o aggiungine uno.</p>`:'')+(o.fail?`<p class="note warnc">${o.fail} adduzioni non hanno trovato un percorso dentro l’edificio: sono tracciate dritte, controllale.</p>`:'')})()}`}).join('')}<p class="note">Adduzioni parallele o ortogonali alle pareti di ogni locale (anche nelle ali inclinate), affiancate a 5 cm, di preferenza nei corridoi e lungo le pareti: dove attraversano un locale la sua serpentina lascia libera la fascia. Schema a spirale controcorrente (mandata verso il centro, ritorno intercalato verso l’esterno), distanza dalle pareti ${UFH.wall} cm (modificabile nel pannello), circuiti divisi per restare entro la lunghezza massima e circa ${UFH.dpMax} kPa. Il dettaglio dei circuiti è nel pannello del collettore.</p><div class="row"><button data-x class="on">OK</button></div>`)}}
+function drawPoly(g,pts,rad){if(pts.length<2)return;const S=pts.map(q=>w2s(q[0],q[1]));g.beginPath();g.moveTo(S[0][0],S[0][1]);for(let i=1;i<S.length-1;i++){const a=S[i-1],c=S[i],d=S[i+1],l1=Math.hypot(c[0]-a[0],c[1]-a[1]),l2=Math.hypot(d[0]-c[0],d[1]-c[1]),cr=Math.abs((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/((l1*l2)||1);if(cr<.02||l1<.5||l2<.5){g.lineTo(c[0],c[1]);continue}g.arcTo(c[0],c[1],d[0],d[1],Math.min(rad,.45*l1,.45*l2))}g.lineTo(S[S.length-1][0],S[S.length-1][1]);g.stroke()}
 
 /* ---- Posizione dei componenti in linea: mandata, ritorno o entrambi ---- */
 // In linea unica "entrambi" = 2 pezzi (Δp e distinta); a due linee la linea si ricava dal tubo su cui il componente è posato.
@@ -1910,7 +2036,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
-window.__ts={get VECS(){return VECS},icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
+window.__ts={get VECS(){return VECS},AD,traceRadiant,icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
 }
 </script>
 </body>
