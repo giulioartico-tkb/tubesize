@@ -314,7 +314,11 @@ const GUIDE={
  link:'Colonna montante: collega due piani. La lunghezza è la differenza di quota tra i piani.'
 };
 /* pin: x,y in coordinate dell'icona, g = gruppo (coppia mandata/ritorno in linea unica) */
-function pinsOf(n){const t=n.t,tu=+(n.pr?.tubi||2);
+function pinsOf(n){const b=pinsBase(n);if(!(P&&P.settings&&P.settings.lines==='dual'))return b;const out=[],GL={a:'',p:' pr.',s:' sec.',h:' c.',c:' f.'};
+ for(const q of b){if(q.g==='x'){out.push(q);continue}const side=Math.abs(q.x)>Math.abs(q.y),d=5;
+  out.push({id:q.id+'M',x:side?q.x:q.x-d,y:side?q.y-d:q.y,g:q.g,line:'M',l:'M'+(GL[q.g]??'')});out.push({id:q.id+'R',x:side?q.x:q.x+d,y:side?q.y+d:q.y,g:q.g,line:'R',l:'R'+(GL[q.g]??'')})}
+ return out}
+function pinsBase(n){const t=n.t,tu=+(n.pr?.tubi||2);
  switch(t){
   case 'caldaia':case 'generatore':return [{id:'a',x:17,y:0,g:'a',l:'M/R'}];
   case 'pdc':return [{id:'a',x:18,y:0,g:'a',l:'M/R'}];
@@ -353,7 +357,7 @@ const reindex=()=>{NM=new Map(P.nodes.map(n=>[n.id,n]));SM=new Map(P.sheets.map(
 function defSettings(){return {regime:'heat',view:'heat',heat:{dt:10,t:60},cool:{dt:5,t:10},gly:0,bitubo:true,rMax:150,
  vmax:[[16.5,.7],[22,.8],[28,.9],[37,1],[43,1.1],[54,1.2],[70,1.4],[82,1.6],[999,2]],
  xi:{curve:'normale',der:1,conf:1,pass:0,doppia:3,red:.5,enl:1},waste:10,mat:'multistrato',ortho:true,lp:true,ln:true,lt:true}}
-function blank(){return {v:1,name:'Nuovo progetto',seq:2,settings:defSettings(),sheets:[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:false,op:.85}],nodes:[],pipes:[]}}
+function blank(){return {v:1,name:'Nuovo progetto',seq:2,settings:Object.assign(defSettings(),{lines:'dual',bitubo:false}),sheets:[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:false,op:.85}],nodes:[],pipes:[]}}
 
 /* ================= Calcolo ================= */
 const interp=(t,a)=>{t=clamp(t,10,90);const i=Math.min(7,Math.floor((t-10)/10)),f=(t-10-i*10)/10;return a[i]+(a[i+1]-a[i])*f};
@@ -383,12 +387,13 @@ const ang=(u,v)=>{const d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2],m=Math.hypot(...u)*Math.
 function kvAuto(n,D){const c=CAT[n.t];return (c.kf||.01)*D*D}
 function compDp(n,G,v,D,fl){
  const c=CAT[n.t];if(!c||c.role!=='in')return 0;
- const mode=n.pr.mode||c.pr.mode,q=num(n.pr.qty,c.pr.qty||1);
+ const mode=n.pr.mode||c.pr.mode,q=DUAL()?1:num(n.pr.qty,c.pr.qty||1);
  if(mode==='xi')return q*num(n.pr.xi,c.xi?c.xi[dcls(D)]:0)*fl.rho*v*v/2;
  if(mode==='kv'){const kv=num(n.pr.kv,kvAuto(n,D));return kv>0?q*((G/1000)/kv)**2*1e5:0}
  return q*num(n.pr.dp,0)*1000;
 }
 function calc(){
+ if(DUAL())return calcDual();
  reindex();
  const S=P.settings,k2=S.bitubo?2:1,X=S.xi,modes=S.regime==='both'?['heat','cool']:[S.regime];
  const R={pipe:{},size:{},circ:[],warn:[],fit:[],nf:{},modes,m:{heat:{p:{},n:{},r:{}},cool:{p:{},n:{},r:{}}},run:{},nodeCirc:{}};
@@ -485,6 +490,109 @@ function calc(){
    MR.r[c.root]={G:c.G[m][c.root],cum:0,H:mx+srcDp,srcDp,crit,P:c.Ptot[m]};if(role(rn)==='src')MR.n[c.root]=MR.r[c.root];
    c.H=c.H||{};c.H[m]=mx+srcDp;c.crit=c.crit||{};c.crit[m]=crit;}}
  R.circ=circs;
+ return R;
+}
+
+const DUAL=()=>P.settings.lines==='dual';
+function calcDual(){
+ reindex();
+ const S=P.settings,X=S.xi,modes=S.regime==='both'?['heat','cool']:[S.regime];
+ const R={pipe:{},size:{},circ:[],trees:[],warn:[],fit:[],nf:{},modes,m:{heat:{p:{},n:{},r:{}},cool:{p:{},n:{},r:{}}},run:{},nodeCirc:{},dual:true};
+ const adj=new Map(P.nodes.map(n=>[n.id,[]]));
+ for(const p of P.pipes){if(NM.has(p.a)&&NM.has(p.b)&&p.a!==p.b){adj.get(p.a).push({p,o:p.b});adj.get(p.b).push({p,o:p.a})}}
+ const nm=n=>n.pr.name||CAT[n.t].l,LEAF=n=>['term','dec','src'].includes(role(n)),pinQ=(n,pk)=>pk?pinsOf(n).find(q=>q.id===pk)||null:null;
+ const srcs=P.nodes.filter(n=>role(n)==='src');
+ if(!srcs.length&&P.pipes.length)R.warn.push('Nessuna centrale: inserisci una caldaia, una pompa di calore o una centrale termica da cui parte la rete.');
+ const assigned=new Set(),queued=new Set(srcs.map(n=>n.id)),queue=srcs.map(n=>n.id),decs=P.nodes.filter(n=>role(n)==='dec');
+ const grow=(root,line,grp,pair)=>{const t={idx:R.trees.length,pair:pair.idx,line,root,par:{[root]:null},pp:{},ch:{},order:[],ing:{}};R.trees.push(t);
+  const st=[root],seen=new Set([root]);
+  while(st.length){const u=st.pop(),nu=NM.get(u);t.order.push(u);t.ch[u]=[];R.nodeCirc[u]=pair.idx;
+   if(u!==root){const q=pinQ(nu,pEnd(t.pp[u],u));t.ing[u]=q;
+    if(LEAF(nu)){
+     if(!q)R.warn.push(`${nm(nu)}: un tubo non è agganciato a un attacco (pin).`);
+     else if(q.line&&q.line!==line)R.warn.push(`${nm(nu)}: la ${line==='M'?'mandata':'linea di ritorno'} arriva sull'attacco ${q.label||q.l}. Scambia i collegamenti.`);
+     if(role(nu)==='dec'){if(q&&q.g==='s')R.warn.push(`${nm(nu)}: la rete a monte arriva sul lato Secondario. Collega la centrale al Primario.`);if(!queued.has(u)){queued.add(u);queue.push(u)}}
+     if(role(nu)==='src')R.warn.push(`${nm(nu)} è collegato alla rete di un'altra centrale: considerato senza carico.`);
+     continue}}
+   for(const {p,o} of adj.get(u)){if(assigned.has(p.id))continue;
+    if(u===root){const q=pinQ(nu,pEnd(p,u));if(!q||q.line!==line||q.g!==grp)continue}
+    assigned.add(p.id);
+    if(seen.has(o)){R.warn.push(`Anello chiuso sulla ${line==='M'?'mandata':'linea di ritorno'}: il tratto che chiude l'anello è escluso dal calcolo.`);R.pipe[p.id]={loop:true};continue}
+    seen.add(o);t.par[o]=u;t.pp[o]=p;t.ch[u].push(o);st.push(o)}}
+  return t};
+ const pairs=[];
+ for(;;){
+  while(queue.length){const root=queue.shift(),rn=NM.get(root),grp=role(rn)==='dec'?'s':'a',pair={idx:pairs.length,root};pairs.push(pair);
+   pair.M=grow(root,'M',grp,pair);pair.R=grow(root,'R',grp,pair)}
+  const d=decs.find(n=>!queued.has(n.id));if(!d)break;queued.add(d.id);queue.push(d.id)}
+ const free=P.pipes.filter(p=>!assigned.has(p.id)).length;
+ if(free)R.warn.push(`${free} tratti non sono collegati a nessuna centrale: non vengono calcolati.`);
+ for(const c of pairs){const rn=NM.get(c.root);c.dt={};c.t={};c.fl={};
+  for(const m of ['heat','cool']){const h=m==='heat';c.dt[m]=num(rn.pr[h?'dtH':'dtC'],S[m].dt);c.t[m]=num(rn.pr[h?'tH':'tC'],S[m].t);c.fl[m]=fluid(c.t[m])}
+  for(const t of [c.M,c.R]){t.dt=c.dt;t.t=c.t;t.fl=c.fl}
+  const lm=new Set(c.M.order.filter(u=>u!==c.root&&['term','dec'].includes(role(NM.get(u))))),lr=new Set(c.R.order.filter(u=>u!==c.root&&['term','dec'].includes(role(NM.get(u)))));
+  for(const u of lm)if(!lr.has(u))R.warn.push(`${nm(NM.get(u))}: c'è la mandata ma manca il ritorno verso ${nm(rn)}.`);
+  for(const u of lr)if(!lm.has(u))R.warn.push(`${nm(NM.get(u))}: c'è il ritorno ma manca la mandata da ${nm(rn)}.`)}
+ // portate, dai circuiti più a valle
+ for(let i=pairs.length-1;i>=0;i--){const c=pairs[i];c.Ptot={};c.G={heat:{},cool:{}};
+  for(const t of [c.M,c.R]){t.P={heat:{},cool:{}};t.G={heat:{},cool:{}};
+   for(const u of [...t.order].reverse()){const n=NM.get(u),r=role(n);
+    for(const m of modes){const h=m==='heat';let own=0,g=0;
+     if(u!==c.root){
+      if(r==='term'){const gi=t.ing[u]?.g;own=(gi==='h'&&!h)||(gi==='c'&&h)?0:num(n.pr[h?'Ph':'Pc'],0);g=flow(own,num(n.pr[h?'dtH':'dtC'],c.dt[m]),c.fl[m])}
+      else if(r==='dec'){const sc=pairs.find(x=>x.root===u);own=sc?sc.Ptot[m]||0:0;g=flow(own,num(n.pr[h?'dtHp':'dtCp'],c.dt[m]),c.fl[m])}}
+     let Pw=own,G=g;for(const ch of t.ch[u]){Pw+=t.P[m][ch];G+=t.G[m][ch]}t.P[m][u]=Pw;t.G[m][u]=G}}}
+  for(const m of modes){c.Ptot[m]=c.M.P[m][c.root];c.G[m][c.root]=c.M.G[m][c.root]}}
+ const trees=R.trees;
+ // dimensionamento
+ for(const c of trees)for(const u of c.order){if(u===c.root)continue;const p=c.pp[u],mk=MAT[p.mat]?p.mat:'multistrato',mat=MAT[mk];
+  let si;if(p.lock&&p.size!=null)si=clamp(p.size,0,mat.sz.length-1);else{si=pick(mk,modes.map(m=>({G:c.G[m][u],fl:c.fl[m]})));if(si<0){si=mat.sz.length-1;R.warn.push(`Tratto con ${nf(Math.max(...modes.map(m=>c.G[m][u])))} l/h: nessun diametro ${mat.s} rispetta i limiti.`)}}
+  R.size[p.id]=si;R.pipe[p.id]={c:c.pair,tree:c.idx,line:c.line,mat:mk,si,D:mat.sz[si][2],L:plen(p),child:u,par:c.par[u]}}
+ // raccordi
+ const ftype=(u,c)=>{const par=c.par[u];if(par===c.root||role(NM.get(par))==='col')return null;const pin=c.pp[par],sib=c.ch[par],vin=dirv(pin,c.par[par]);
+  if(sib.length===1){const a=ang(vin,dirv(c.pp[u],par));return a>20?{k:'bend',a}:{k:'line'}}
+  let best=null,ba=999;for(const s of sib){const a=ang(vin,dirv(c.pp[s],par));if(a<ba){ba=a;best=s}}
+  const straight=ba<30?best:null;return {k:u===straight?'pass':'branch',nBr:sib.length-(straight?1:0),first:sib[0]===u,straight}};
+ for(const c of trees){c.ft={};for(const u of c.order){if(u===c.root)continue;const f=ftype(u,c);c.ft[u]=f;const p=c.pp[u],rp=R.pipe[p.id],par=c.par[u];
+  const pin=par!==c.root?c.pp[par]:null,ri=pin?R.pipe[pin.id]:null;
+  R.run[p.id]=(ri&&['j','in','pump'].includes(role(NM.get(par)))&&c.ch[par].length===1&&ri.si===rp.si&&ri.mat===rp.mat)?R.run[pin.id]:p.id;
+  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb});
+  if(!f)continue;
+  if(f.k==='bend'){R.fit.push({k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:1});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
+  if(f.k==='branch'||f.k==='pass'){const o=R.nf[par]&&R.nf[par].k==='tee'?R.nf[par]:(R.nf[par]={k:'tee',mat:ri.mat,si:ri.si,br:[]});o.br.push({u,k:f.k,si:rp.si,mat:rp.mat})}
+  if(f.k==='branch'&&!(f.straight==null&&f.first))R.fit.push({k:'tee',mat:ri.mat,si:ri.si,sb:rp.si,smat:rp.mat,n:1});
+  if((f.k==='line'||f.k==='bend'||f.k==='pass'||(f.k==='branch'&&f.straight==null&&f.first))&&Math.abs(ri.D-rp.D)>.05)R.fit.push({k:'rid',mat:rp.mat,si:Math.max(ri.si,rp.si),s2:Math.min(ri.si,rp.si),big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,n:1})}}
+ // idraulica
+ for(const m of modes){const MR=R.m[m],TL={};
+  for(const c of trees){const fl=c.fl[m],cum={[c.root]:0},L={},ret=c.line==='R';TL[c.idx]=L;
+   for(const u of c.order){if(u===c.root)continue;
+    const par=c.par[u],p=c.pp[u],rp=R.pipe[p.id],G=c.G[m][u],h=hyd(G,rp.D,fl,MAT[rp.mat].rough),dyn=fl.rho*h.v*h.v/2,n=NM.get(u);
+    const dpd=h.r*rp.L;let xi=0,dpx=0;const f=c.ft[u];
+    if(f){const pin=c.pp[par],ri=R.pipe[pin.id];
+     if(f.k==='bend')xi+=XIC[X.curve][dcls(rp.D)]*(f.a<=60?.5:1);
+     if(f.k==='pass')xi+=X.pass;
+     if(f.k==='branch')xi+=f.nBr>=2?X.doppia:(ret?X.conf:X.der);
+     if(f.k!=='branch'&&Math.abs(ri.D-rp.D)>.05){
+      if(rp.D<ri.D)xi+=ret?X.enl:X.red;
+      else{const hi=hyd(c.G[m][par],ri.D,fl,MAT[ri.mat].rough);dpx+=(ret?X.red:X.enl)*fl.rho*hi.v*hi.v/2}}}
+    xi+=num(p.xb,0)*XIC[X.curve][dcls(rp.D)]+num(p.xx,0);
+    const dc=LEAF(n)?0:compDp(n,G,h.v,rp.D,fl),dpl=xi*dyn+dpx+dc;cum[u]=cum[par]+dpd+dpl;
+    MR.p[p.id]={G,v:h.v,r:h.r,Re:h.Re,dpd,dpl,dp:dpd+dpl,cum:cum[u],xi,util:Math.max(h.v/vmaxFor(rp.D),h.r/S.rMax),line:c.line};
+    L[u]={G,cum:cum[u],own:0,dc};if(!LEAF(n))MR.n[u]=L[u]}}
+  for(const c of pairs){const rn=NM.get(c.root),LM=TL[c.M.idx],LR=TL[c.R.idx],tot={};
+   for(const u of c.M.order){if(u===c.root)continue;const n=NM.get(u),r=role(n);if(r!=='term'&&r!=='dec')continue;
+    const G=LM[u].G;let own=0;if(G>0)own=num(r==='term'?n.pr.dp:n.pr.dpP,0)*1000;
+    const cr=LR[u]?LR[u].cum:LM[u].cum;tot[u]=LM[u].cum+own+cr;
+    if(!(MR.n[u]&&MR.n[u].G>0&&!(G>0)))MR.n[u]={G,cum:tot[u],own,dc:0,cumM:LM[u].cum,cumR:LR[u]?LR[u].cum:null}}
+   const srcDp=c.G[m][c.root]>0?num(role(rn)==='src'?rn.pr.dp:rn.pr.dpS,0)*1000:0;
+   let mx=0,crit=null;for(const u in tot){if(LM[u].G>0&&tot[u]>mx){mx=tot[u];crit=u}}
+   for(const u in tot){const o=MR.n[u];if(o&&o.cum===tot[u])o.res=o.G>0?mx-tot[u]:0}
+   for(const t of [c.M,c.R]){const L=TL[t.idx],sub={};for(const u of [...t.order].reverse()){if(u===c.root)continue;let s=tot[u]!=null?tot[u]:0;for(const ch of t.ch[u])s=Math.max(s,sub[ch]||0);sub[u]=s;
+    if(NM.get(u).t==='bilanciamento'&&L[u]){const res=mx-s,G=t.G[m][u],dpv=L[u].dc;L[u].res=res;L[u].kvReq=G>0?(G/1000)/Math.sqrt((dpv+res)/1e5):null}}}
+   MR.r[c.root]={G:c.G[m][c.root],cum:0,H:mx+srcDp,srcDp,crit,P:c.Ptot[m]};if(role(rn)==='src')MR.n[c.root]=MR.r[c.root];
+   c.H=c.H||{};c.H[m]=mx+srcDp;c.crit=c.crit||{};c.crit[m]=crit}}
+ for(const c of pairs){c.order=[...new Set([...c.M.order,...c.R.order])];c.pp={...c.R.pp,...c.M.pp}}
+ R.circ=pairs;
  return R;
 }
 
@@ -619,7 +727,7 @@ function render(){
   const [ax,ay]=p.ap?pinXY(a,p.ap):w2s(a.x,a.y),[bx,by]=p.bp?pinXY(b,p.bp):w2s(b.x,b.y),rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id];
   let col='#a39aa0',w=2;if(rp&&rp.D){w=clamp(1.5+rp.D*.06,2,7);col=res?ucol(res.util):'#256652'}
   if(sel&&sel.k==='p'&&sel.id===p.id){g.strokeStyle='rgba(59,254,186,.75)';g.lineWidth=w+8;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
-  g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.setLineDash(rp&&!rp.loop?[]:[6,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
+  g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.setLineDash(rp&&!rp.loop?(rp.line==='R'?[10,5]:[]):[3,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   if(rp&&R.run[p.id]){const k=R.run[p.id],L=Math.hypot(bx-ax,by-ay);if(!runBest[k]||runBest[k].L<L)runBest[k]={L,p,ax,ay,bx,by}}}
  // nodi
  const deg={};for(const p of P.pipes){deg[p.a]=(deg[p.a]||0)+1;deg[p.b]=(deg[p.b]||0)+1}
@@ -773,13 +881,13 @@ function panelProp(b){
  const s=cur.sel;const m=modeNow(),MR=R?R.m[m]:null;
  if(!s&&cur.tool==='comp'&&GUIDE[cur.comp]){const c=CAT[cur.comp],pk=pinsOf({t:cur.comp,pr:c.pr}).filter(q=>q.l).map(q=>q.l).join(' · ');b.innerHTML=`<h2>${esc(c.l)}</h2><p class="note">Clicca su un tubo per inserirlo in linea, su un nodo per trasformarlo o nel vuoto per posarlo.</p><div class="guide"><b>Guida</b>${esc(GUIDE[cur.comp])}${pk?`<span>Attacchi: ${esc(pk)}</span>`:''}</div>`;return}
  if(!s){b.innerHTML=`<h2>Nessuna selezione</h2><p class="note">Scegli <b>Tubo</b> e clicca sulla pianta per tracciare la rete a segmenti. Inserisci la centrale e i terminali dalla barra a sinistra: portate, diametri e perdite si aggiornano a ogni modifica.</p>
- <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, sopra la tavola, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti (M/R, Primario/Secondario, Caldo/Freddo): clicca vicino al pin a cui vuoi collegarti. In linea unica ogni pin vale come coppia mandata e ritorno.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b> e collegala alla tavola del piano: la lunghezza è la differenza di quota.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
+ <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, sopra la tavola, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b> e collegala alla tavola del piano: la lunghezza è la differenza di quota.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
  <p class="note">Tasti: V seleziona · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
  if(s.k==='p'){const p=P.pipes.find(x=>x.id===s.id);if(!p){cur.sel=null;return panelProp(b)}const rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id],mat=MAT[p.mat]||MAT.multistrato,a=NM.get(p.a),bb=NM.get(p.b);
   const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
   b.innerHTML=`<h2>Tratto ${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
   ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
-  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${P.settings.bitubo?' (×2 andata e ritorno)':''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
+  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
   <h3>Dati</h3><div class="f" data-obj="pipe">${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}</div>
   <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
  const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
@@ -789,7 +897,7 @@ function panelProp(b){
  if(r==='src')f+=fld('dp','Δp interno generatore (kPa)',n.pr.dp,{k:'pr.dp'})+fld('dtH','ΔT risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='dec')f+=`<div class="full note">Lato primario (carico per il circuito a monte)</div>`+fld('dpP','Δp primario (kPa)',n.pr.dpP,{k:'pr.dpP'})+fld('dtHp','ΔT primario risc. (K)',n.pr.dtHp??'',{k:'pr.dtHp',ph:'del circuito a monte'})+fld('dtCp','ΔT primario raffr. (K)',n.pr.dtCp??'',{k:'pr.dtCp',ph:'del circuito a monte'})+`<div class="full note">Lato secondario (nuovo circuito)</div>`+fld('dpS','Δp secondario (kPa)',n.pr.dpS,{k:'pr.dpS'})+fld('dtH','ΔT sec. risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media sec. risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT sec. raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media sec. raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='in'){const D=(()=>{const p=pipesOf(n.id)[0];return p&&R&&R.pipe[p.id]?R.pipe[p.id].D:20})();
-  f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+fld('qty','Quantità sulla linea',n.pr.qty??c.pr.qty,{k:'pr.qty',opts:[[1,'1 (solo mandata o ritorno)'],[2,'2 (mandata e ritorno)']]});}
+  f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+(DUAL()?'':fld('qty','Quantità sulla linea',n.pr.qty??c.pr.qty,{k:'pr.qty',opts:[[1,'1 (solo mandata o ritorno)'],[2,'2 (mandata e ritorno)']]}));}
  let info='';
  if(rr)info=`<div class="big"><div><b>${nf(rr.G)} l/h</b><span>portata ${r==='dec'?'secondario':'circuito'} · ${nf(rr.P/1000,1)} kW</span></div><div><b>${nf(rr.H/1000,1)} kPa</b><span>prevalenza ${r==='dec'?'secondario':'richiesta'} · ${nf(rr.H/9806.65,2)} m c.a.</span></div></div><p class="note">Circuito sfavorito: ${esc(NM.get(rr.crit)?.pr.name||'—')}.</p>`;
  if(nr&&r!=='src'){
@@ -830,7 +938,7 @@ function panelProj(b){const S=P.settings;
  ${fld('heat.dt','ΔT riscaldamento (K)',S.heat.dt)}${fld('heat.t','T media riscaldamento (°C)',S.heat.t)}
  ${fld('cool.dt','ΔT raffrescamento (K)',S.cool.dt)}${fld('cool.t','T media raffrescamento (°C)',S.cool.t)}
  ${fld('gly','Glicole etilenico',S.gly,{opts:GLY.map(g=>[g,g?g+' %':'Acqua'])})}
- ${fld('bitubo','Linea disegnata',S.bitubo?1:0,{opts:[[1,'Mandata + ritorno (×2)'],[0,'Singolo tubo']]})}
+ ${fld('linee','Linee disegnate',S.lines==='dual'?'dual':S.bitubo?'u2':'u1',{opts:[['dual','Mandata e ritorno separati'],['u2','Linea unica = mandata + ritorno (×2)'],['u1','Linea unica = singolo tubo']]})}
  </div>
  <h3>Criteri di dimensionamento</h3><div class="f" data-obj="set">${fld('rMax','Perdita unitaria max (Pa/m)',S.rMax)}<span class="note">${nf(S.rMax/9.80665,1)} mm c.a./m</span></div>
  <table><tr><th>Ø interno fino a (mm)</th><th class="n">v max (m/s)</th></tr>${S.vmax.map((r,i)=>`<tr><td>${r[0]>=999?'oltre':nf(r[0],1)}</td><td class="n"><input data-vm="${i}" value="${String(r[1]).replace('.',',')}" style="width:80px;text-align:right" aria-label="velocità massima"></td></tr>`).join('')}</table>
@@ -847,6 +955,7 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(el.dataset.vm!=null){const i=+el.dataset.vm;commit(()=>{P.settings.vmax[i][1]=num(el.value,P.settings.vmax[i][1])});return}
  if(!box)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='set')commit(()=>{const S=P.settings,path=k.split('.');let o=S;while(path.length>1)o=o[path.shift()];const kk=path[0];
+  if(k==='linee'){S.lines=v==='dual'?'dual':'single';S.bitubo=v==='u2';return}
   o[kk]=['regime','view','xi.curve'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
  if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:num(v,s[k])});renderSheets()}});
 async function projAct(a,id){
@@ -930,10 +1039,10 @@ function panelRes(b){if(!R){b.innerHTML='<p class="note">Nessun risultato.</p>';
  <h3>Tratti</h3><div class="row"><button data-csv="pipe">Esporta CSV</button></div><div class="scroll"><table><tr><th>Tratto</th><th>Tubo</th><th class="n">L m</th><th class="n">l/h</th><th class="n">m/s</th><th class="n">Pa/m</th><th class="n">Δp kPa</th></tr>
  ${pipeRows(m).map(r=>`<tr><td>${esc(r.from)}→${esc(r.to)}</td><td>${esc(r.tubo)}</td><td class="n">${nf(r.L,2)}</td><td class="n">${nf(r.G)}</td><td class="n">${nf(r.v,2)}</td><td class="n">${nf(r.r)}</td><td class="n">${nf(r.dp/1000,2)}</td></tr>`).join('')}</table></div>
  <p class="note">Metodo Caleffi: r = f·ρ/2·v²/D con f = 64/Re in regime laminare, Blasius 0,316·Re<sup>-0,25</sup> per tubi lisci, 0,07·Re<sup>-0,13</sup>·D<sup>-0,14</sup> per acciaio; perdite localizzate z = ξ·ρ·v²/2 o con Kv. Proprietà dell'acqua alla temperatura media del circuito; fattori di correzione Caleffi per il glicole.</p>`}
-function pipeRows(m){const MR=R.m[m],out=[];for(const c of R.circ)for(const u of c.order){if(u===c.root)continue;const p=c.pp[u],rp=R.pipe[p.id],r=MR.p[p.id];if(!r)continue;const mat=MAT[rp.mat];
+function pipeRows(m){const MR=R.m[m],out=[];for(const c of (R.trees||R.circ))for(const u of c.order){if(u===c.root)continue;const p=c.pp[u],rp=R.pipe[p.id],r=MR.p[p.id];if(!r)continue;const mat=MAT[rp.mat];
  out.push({id:p.id,from:NM.get(c.par[u])?.pr.name||'·',to:NM.get(u)?.pr.name||'·',tubo:`${mat.s} ${mat.sz[rp.si][0]}`,mat:mat.l,size:mat.sz[rp.si][0],Di:rp.D,L:rp.L,G:r.G,v:r.v,r:r.r,dpd:r.dpd,dpl:r.dpl,dp:r.dp,cum:r.cum})}return out}
 /* ---- Distinta ---- */
-function bom(){const k2=P.settings.bitubo?2:1,w=1+P.settings.waste/100,rows=[],acc={};
+function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,rows=[],acc={};
  const add=(cat,desc,dim,um,q,key)=>{key=cat+'|'+desc+'|'+dim+'|'+um;if(!acc[key]){acc[key]={cat,desc,dim,um,q:0};rows.push(acc[key])}acc[key].q+=q};
  for(const p of P.pipes){const rp=R&&R.pipe[p.id];if(!rp||rp.loop||rp.si==null)continue;const m=MAT[rp.mat];add('Tubazioni',m.l,m.sz[rp.si][0],'m',rp.L*k2*w)}
  for(const f of (R?R.fit:[])){const m=MAT[f.mat];
@@ -947,7 +1056,7 @@ function bom(){const k2=P.settings.bitubo?2:1,w=1+P.settings.waste/100,rows=[],a
   if(r==='term'){const pw=Math.max(num(n.pr.Ph,0),num(n.pr.Pc,0));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}
  rows.sort((a,b)=>a.cat.localeCompare(b.cat)||a.desc.localeCompare(b.desc)||a.dim.localeCompare(b.dim,'it',{numeric:true}));return rows}
 function panelBom(b){const rows=bom();let lastC='';
- b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button></div>
+ b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button></div>
  <div class="scroll"><table><tr><th>Descrizione</th><th>Dimensione</th><th class="n">Q.tà</th></tr>${rows.map(r=>{const h=r.cat!==lastC?`<tr><td colspan="3"><h3>${esc(r.cat)}</h3></td></tr>`:'';lastC=r.cat;return h+`<tr><td>${esc(r.desc)}</td><td>${esc(r.dim)}</td><td class="n">${nf(r.q,r.um==='m'?1:0)} ${r.um}</td></tr>`}).join('')}</table></div>`}
 function exportCsv(k){if(!R)return;const m=modeNow(),MR=R.m[m];let lines=[];
  if(k==='bom'){lines.push('Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
@@ -977,7 +1086,7 @@ function planImg(rooms,label){const c=document.createElement('canvas');c.width=1
 function demo(){
  const pt={walls:[[60,300,520,300],[520,60,520,700],[860,60,860,700],[520,420,1180,420],[300,300,300,700]],doors:[[200,294,70,12],[514,180,12,70],[854,240,12,70],[640,414,70,12],[960,414,70,12],[294,500,12,70]],names:[['Centrale termica',90,120],['Ufficio 1',600,140],['Ufficio 2',940,140],['Sala riunioni',600,520],['Ufficio 3',940,520],['Atrio',100,420],['Archivio',360,420]]};
  const p1={walls:[[60,300,520,300],[520,60,520,700],[860,60,860,700],[520,420,1180,420],[300,300,300,700]],doors:[[200,294,70,12],[514,180,12,70],[854,240,12,70],[640,414,70,12],[960,414,70,12],[294,500,12,70]],names:[['Locale tecnico',90,120],['Ufficio 4',600,140],['Ufficio 5',940,140],['Open space',600,520],['Ufficio 6',940,520],['Corridoio',100,420],['Servizi',360,420]]};
- const o=blank();o.name='Uffici – esempio';o.sheets=[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:true,op:.85},{id:'s2',name:'Piano primo',elev:3.4,ppm:40,bg:true,op:.85}];
+ const o=blank();o.settings.lines='single';o.settings.bitubo=true;o.name='Uffici – esempio';o.sheets=[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:true,op:.85},{id:'s2',name:'Piano primo',elev:3.4,ppm:40,bg:true,op:.85}];
  o.images={s1:planImg(pt,'Piano terra'),s2:planImg(p1,'Piano primo')};
  let q=10;const N=[],Pp=[];const n=(t,s,x,y,pr={})=>{const id='n'+(q++);N.push({id,t,s,x,y,pr:Object.assign({},CAT[t].pr,pr)});return id};const pp=(a,b,mat='acciaio')=>{Pp.push({id:'p'+(q++),a,b,mat})};
  const ct=n('caldaia','s1',120,200,{name:'CT1',dp:15}),pm=n('pompa','s1',200,200,{name:'P1'}),fi=n('filtro','s1',260,200,{name:'F1'}),sf=n('sfera','s1',320,200,{name:'V1'});
