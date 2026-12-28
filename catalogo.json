@@ -1,0 +1,1743 @@
+{
+ "versione": 1,
+ "aggiornato": "2026-12-28",
+ "note": "Dati dalle schede dei produttori; prima dell’uso in progetto verificare sul catalogo in vigore. Nessun prezzo.",
+ "prodotti": [
+  {
+   "id": "sabiana-cvp-1",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY (CVP)",
+   "modello": "CVP 1",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 (MIN)",
+     "aria": 205,
+     "Pc": 1230,
+     "Pcs": 910,
+     "Gc": 212,
+     "dpc": 4.8,
+     "Ph": {
+      "45/40": 1340,
+      "50/40": 1500,
+      "70/60": 2710
+     },
+     "Gh": 230,
+     "dph": 4.5,
+     "W": 12,
+     "Lw": 35,
+     "Lp": 26
+    },
+    {
+     "v": "2 (MED)",
+     "aria": 270,
+     "Pc": 1490,
+     "Pcs": 1130,
+     "Gc": 256,
+     "dpc": 6.8,
+     "Ph": {
+      "45/40": 1680,
+      "50/40": 1860,
+      "70/60": 3390
+     },
+     "Gh": 289,
+     "dph": 6.8,
+     "W": 14,
+     "Lw": 41,
+     "Lp": 32
+    },
+    {
+     "v": "3",
+     "aria": 340,
+     "Pc": 1740,
+     "Pcs": 1340,
+     "Gc": 299,
+     "dpc": 9,
+     "Ph": {
+      "45/40": 2020,
+      "50/40": 2230,
+      "70/60": 4070
+     },
+     "Gh": 347,
+     "dph": 9.4,
+     "W": 17,
+     "Lw": 46,
+     "Lp": 37
+    },
+    {
+     "v": "4 (MAX)",
+     "aria": 375,
+     "Pc": 1850,
+     "Pcs": 1440,
+     "Gc": 318,
+     "dpc": 10.1,
+     "Ph": {
+      "45/40": 2180,
+      "50/40": 2400,
+      "70/60": 4400
+     },
+     "Gh": 375,
+     "dph": 10.8,
+     "W": 18,
+     "Lw": 48,
+     "Lp": 39
+    },
+    {
+     "v": "5",
+     "aria": 470,
+     "Pc": 2130,
+     "Pcs": 1700,
+     "Gc": 366,
+     "dpc": 12.9,
+     "Ph": {
+      "45/40": 2580,
+      "50/40": 2830,
+      "70/60": 5220
+     },
+     "Gh": 444,
+     "dph": 14.7,
+     "W": 24,
+     "Lw": 52,
+     "Lp": 43
+    },
+    {
+     "v": "6",
+     "aria": 500,
+     "Pc": 2200,
+     "Pcs": 1770,
+     "Gc": 378,
+     "dpc": 13.8,
+     "Ph": {
+      "45/40": 2710,
+      "50/40": 2960,
+      "70/60": 5460
+     },
+     "Gh": 466,
+     "dph": 15.9,
+     "W": 30,
+     "Lw": 53,
+     "Lp": 44
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-2",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY (CVP)",
+   "modello": "CVP 2",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 (MIN)",
+     "aria": 250,
+     "Pc": 1420,
+     "Pcs": 1060,
+     "Gc": 244,
+     "dpc": 6.2,
+     "Ph": {
+      "45/40": 1580,
+      "50/40": 1750,
+      "70/60": 3190
+     },
+     "Gh": 272,
+     "dph": 6.1,
+     "W": 12,
+     "Lw": 39,
+     "Lp": 30
+    },
+    {
+     "v": "2",
+     "aria": 305,
+     "Pc": 1620,
+     "Pcs": 1230,
+     "Gc": 279,
+     "dpc": 7.9,
+     "Ph": {
+      "45/40": 1850,
+      "50/40": 2050,
+      "70/60": 3740
+     },
+     "Gh": 318,
+     "dph": 8.1,
+     "W": 14,
+     "Lw": 43,
+     "Lp": 34
+    },
+    {
+     "v": "3 (MED)",
+     "aria": 365,
+     "Pc": 1820,
+     "Pcs": 1410,
+     "Gc": 313,
+     "dpc": 9.8,
+     "Ph": {
+      "45/40": 2130,
+      "50/40": 2350,
+      "70/60": 4310
+     },
+     "Gh": 366,
+     "dph": 10.4,
+     "W": 18,
+     "Lw": 47,
+     "Lp": 38
+    },
+    {
+     "v": "4",
+     "aria": 400,
+     "Pc": 1930,
+     "Pcs": 1510,
+     "Gc": 332,
+     "dpc": 10.8,
+     "Ph": {
+      "45/40": 2290,
+      "50/40": 2520,
+      "70/60": 4620
+     },
+     "Gh": 394,
+     "dph": 11.8,
+     "W": 20,
+     "Lw": 49,
+     "Lp": 40
+    },
+    {
+     "v": "5 (MAX)",
+     "aria": 480,
+     "Pc": 2160,
+     "Pcs": 1730,
+     "Gc": 372,
+     "dpc": 13.2,
+     "Ph": {
+      "45/40": 2620,
+      "50/40": 2870,
+      "70/60": 5300
+     },
+     "Gh": 451,
+     "dph": 15.1,
+     "W": 24,
+     "Lw": 53,
+     "Lp": 44
+    },
+    {
+     "v": "6",
+     "aria": 545,
+     "Pc": 2320,
+     "Pcs": 1890,
+     "Gc": 399,
+     "dpc": 15.1,
+     "Ph": {
+      "45/40": 2880,
+      "50/40": 3150,
+      "70/60": 5820
+     },
+     "Gh": 495,
+     "dph": 17.8,
+     "W": 32,
+     "Lw": 55,
+     "Lp": 46
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-3",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY (CVP)",
+   "modello": "CVP 3",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 (MIN)",
+     "aria": 280,
+     "Pc": 1870,
+     "Pcs": 1330,
+     "Gc": 322,
+     "dpc": 11.2,
+     "Ph": {
+      "45/40": 1890,
+      "50/40": 2130,
+      "70/60": 3790
+     },
+     "Gh": 325,
+     "dph": 9.1,
+     "W": 16,
+     "Lw": 35,
+     "Lp": 26
+    },
+    {
+     "v": "2 (MED)",
+     "aria": 375,
+     "Pc": 2300,
+     "Pcs": 1670,
+     "Gc": 396,
+     "dpc": 16.2,
+     "Ph": {
+      "45/40": 2370,
+      "50/40": 2660,
+      "70/60": 4780
+     },
+     "Gh": 408,
+     "dph": 13.8,
+     "W": 21,
+     "Lw": 40,
+     "Lp": 31
+    },
+    {
+     "v": "3",
+     "aria": 480,
+     "Pc": 2750,
+     "Pcs": 2030,
+     "Gc": 473,
+     "dpc": 22.5,
+     "Ph": {
+      "45/40": 2930,
+      "50/40": 3260,
+      "70/60": 5890
+     },
+     "Gh": 504,
+     "dph": 20.1,
+     "W": 26,
+     "Lw": 45,
+     "Lp": 36
+    },
+    {
+     "v": "4 (MAX)",
+     "aria": 545,
+     "Pc": 3000,
+     "Pcs": 2240,
+     "Gc": 516,
+     "dpc": 26.3,
+     "Ph": {
+      "45/40": 3230,
+      "50/40": 3590,
+      "70/60": 6510
+     },
+     "Gh": 556,
+     "dph": 24.1,
+     "W": 29,
+     "Lw": 51,
+     "Lp": 42
+    },
+    {
+     "v": "5",
+     "aria": 730,
+     "Pc": 3590,
+     "Pcs": 2770,
+     "Gc": 617,
+     "dpc": 36.4,
+     "Ph": {
+      "45/40": 4040,
+      "50/40": 4460,
+      "70/60": 8130
+     },
+     "Gh": 695,
+     "dph": 35.9,
+     "W": 38,
+     "Lw": 55,
+     "Lp": 46
+    },
+    {
+     "v": "6",
+     "aria": 780,
+     "Pc": 3730,
+     "Pcs": 2900,
+     "Gc": 642,
+     "dpc": 39.1,
+     "Ph": {
+      "45/40": 4240,
+      "50/40": 4680,
+      "70/60": 8540
+     },
+     "Gh": 729,
+     "dph": 39.2,
+     "W": 46,
+     "Lw": 57,
+     "Lp": 48
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-4",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY (CVP)",
+   "modello": "CVP 4",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1",
+     "aria": 300,
+     "Pc": 1970,
+     "Pcs": 1410,
+     "Gc": 339,
+     "dpc": 14.1,
+     "Ph": {
+      "45/40": 2000,
+      "50/40": 2250,
+      "70/60": 4020
+     },
+     "Gh": 344,
+     "dph": 12.7,
+     "W": 17,
+     "Lw": 36,
+     "Lp": 27
+    },
+    {
+     "v": "2 (MIN)",
+     "aria": 440,
+     "Pc": 2600,
+     "Pcs": 1910,
+     "Gc": 447,
+     "dpc": 23,
+     "Ph": {
+      "45/40": 2730,
+      "50/40": 3050,
+      "70/60": 5490
+     },
+     "Gh": 470,
+     "dph": 22.2,
+     "W": 23,
+     "Lw": 43,
+     "Lp": 34
+    },
+    {
+     "v": "3",
+     "aria": 500,
+     "Pc": 2830,
+     "Pcs": 2100,
+     "Gc": 487,
+     "dpc": 27.2,
+     "Ph": {
+      "45/40": 3020,
+      "50/40": 3370,
+      "70/60": 6080
+     },
+     "Gh": 519,
+     "dph": 26.7,
+     "W": 27,
+     "Lw": 46,
+     "Lp": 37
+    },
+    {
+     "v": "4 (MED)",
+     "aria": 610,
+     "Pc": 3230,
+     "Pcs": 2440,
+     "Gc": 556,
+     "dpc": 34,
+     "Ph": {
+      "45/40": 3530,
+      "50/40": 3920,
+      "70/60": 7110
+     },
+     "Gh": 607,
+     "dph": 35.2,
+     "W": 32,
+     "Lw": 51,
+     "Lp": 42
+    },
+    {
+     "v": "5",
+     "aria": 675,
+     "Pc": 3430,
+     "Pcs": 2620,
+     "Gc": 590,
+     "dpc": 38.5,
+     "Ph": {
+      "45/40": 3800,
+      "50/40": 4210,
+      "70/60": 7660
+     },
+     "Gh": 654,
+     "dph": 40.4,
+     "W": 35,
+     "Lw": 54,
+     "Lp": 45
+    },
+    {
+     "v": "6 (MAX)",
+     "aria": 790,
+     "Pc": 3760,
+     "Pcs": 2930,
+     "Gc": 647,
+     "dpc": 45.1,
+     "Ph": {
+      "45/40": 4280,
+      "50/40": 4720,
+      "70/60": 8620
+     },
+     "Gh": 736,
+     "dph": 49.8,
+     "W": 48,
+     "Lw": 57,
+     "Lp": 48
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-ecm-0",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY-ECM (CVP-ECM)",
+   "modello": "CVP-ECM 0",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 130,
+     "Pc": 610,
+     "Pcs": 470,
+     "Gc": 105,
+     "dpc": 1.4,
+     "Ph": {
+      "45/40": 720,
+      "50/40": 1020,
+      "70/60": 1840
+     },
+     "Gh": 124,
+     "dph": 1.6,
+     "W": 3,
+     "Lw": 26,
+     "Lp": 17
+    },
+    {
+     "v": "2 V",
+     "aria": 148,
+     "Pc": 860,
+     "Pcs": 660,
+     "Gc": 148,
+     "dpc": 2.6,
+     "Ph": {
+      "45/40": 1050,
+      "50/40": 1140,
+      "70/60": 2070
+     },
+     "Gh": 181,
+     "dph": 3,
+     "W": 4,
+     "Lw": 30,
+     "Lp": 21
+    },
+    {
+     "v": "3 V",
+     "aria": 230,
+     "Pc": 1280,
+     "Pcs": 900,
+     "Gc": 220,
+     "dpc": 5.2,
+     "Ph": {
+      "45/40": 1480,
+      "50/40": 1660,
+      "70/60": 3040
+     },
+     "Gh": 255,
+     "dph": 5.6,
+     "W": 7,
+     "Lw": 38,
+     "Lp": 29
+    },
+    {
+     "v": "5 V",
+     "aria": 290,
+     "Pc": 1570,
+     "Pcs": 1190,
+     "Gc": 270,
+     "dpc": 7.7,
+     "Ph": {
+      "45/40": 1780,
+      "50/40": 1970,
+      "70/60": 3590
+     },
+     "Gh": 306,
+     "dph": 7.5,
+     "W": 9,
+     "Lw": 46,
+     "Lp": 37
+    },
+    {
+     "v": "7,5 V",
+     "aria": 340,
+     "Pc": 1780,
+     "Pcs": 1380,
+     "Gc": 306,
+     "dpc": 9.4,
+     "Ph": {
+      "45/40": 2150,
+      "50/40": 2300,
+      "70/60": 4220
+     },
+     "Gh": 370,
+     "dph": 12,
+     "W": 10,
+     "Lw": 49,
+     "Lp": 40
+    },
+    {
+     "v": "10 V",
+     "aria": 415,
+     "Pc": 1980,
+     "Pcs": 1560,
+     "Gc": 341,
+     "dpc": 11.2,
+     "Ph": {
+      "45/40": 2350,
+      "50/40": 2580,
+      "70/60": 4750
+     },
+     "Gh": 404,
+     "dph": 12.4,
+     "W": 15,
+     "Lw": 52,
+     "Lp": 43
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-ecm-1",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY-ECM (CVP-ECM)",
+   "modello": "CVP-ECM 1",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 190,
+     "Pc": 1160,
+     "Pcs": 850,
+     "Gc": 200,
+     "dpc": 5,
+     "Ph": {
+      "45/40": 1260,
+      "50/40": 1410,
+      "70/60": 2540
+     },
+     "Gh": 217,
+     "dph": 4,
+     "W": 6,
+     "Lw": 35,
+     "Lp": 26
+    },
+    {
+     "v": "3 V",
+     "aria": 240,
+     "Pc": 1380,
+     "Pcs": 1030,
+     "Gc": 237,
+     "dpc": 5.9,
+     "Ph": {
+      "45/40": 1530,
+      "50/40": 1700,
+      "70/60": 3080
+     },
+     "Gh": 263,
+     "dph": 5.7,
+     "W": 7,
+     "Lw": 39,
+     "Lp": 30
+    },
+    {
+     "v": "5 V",
+     "aria": 290,
+     "Pc": 1570,
+     "Pcs": 1190,
+     "Gc": 270,
+     "dpc": 7.7,
+     "Ph": {
+      "45/40": 1780,
+      "50/40": 1970,
+      "70/60": 3590
+     },
+     "Gh": 306,
+     "dph": 7.5,
+     "W": 9,
+     "Lw": 46,
+     "Lp": 37
+    },
+    {
+     "v": "7,5 V",
+     "aria": 355,
+     "Pc": 1800,
+     "Pcs": 1390,
+     "Gc": 310,
+     "dpc": 9.4,
+     "Ph": {
+      "45/40": 2090,
+      "50/40": 2300,
+      "70/60": 4220
+     },
+     "Gh": 359,
+     "dph": 10,
+     "W": 11,
+     "Lw": 48,
+     "Lp": 39
+    },
+    {
+     "v": "10 V",
+     "aria": 415,
+     "Pc": 1980,
+     "Pcs": 1560,
+     "Gc": 341,
+     "dpc": 11.2,
+     "Ph": {
+      "45/40": 2350,
+      "50/40": 2580,
+      "70/60": 4750
+     },
+     "Gh": 404,
+     "dph": 12.4,
+     "W": 15,
+     "Lw": 52,
+     "Lp": 43
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-ecm-2",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY-ECM (CVP-ECM)",
+   "modello": "CVP-ECM 2",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 260,
+     "Pc": 1460,
+     "Pcs": 1090,
+     "Gc": 251,
+     "dpc": 6.9,
+     "Ph": {
+      "45/40": 1630,
+      "50/40": 1810,
+      "70/60": 3290
+     },
+     "Gh": 280,
+     "dph": 6.4,
+     "W": 7,
+     "Lw": 40,
+     "Lp": 31
+    },
+    {
+     "v": "3 V",
+     "aria": 315,
+     "Pc": 1660,
+     "Pcs": 1270,
+     "Gc": 286,
+     "dpc": 8.2,
+     "Ph": {
+      "45/40": 1900,
+      "50/40": 2100,
+      "70/60": 3840
+     },
+     "Gh": 327,
+     "dph": 8.4,
+     "W": 9,
+     "Lw": 44,
+     "Lp": 35
+    },
+    {
+     "v": "5 V",
+     "aria": 375,
+     "Pc": 1860,
+     "Pcs": 1450,
+     "Gc": 320,
+     "dpc": 10.1,
+     "Ph": {
+      "45/40": 2180,
+      "50/40": 2400,
+      "70/60": 4400
+     },
+     "Gh": 375,
+     "dph": 10.8,
+     "W": 12,
+     "Lw": 47,
+     "Lp": 38
+    },
+    {
+     "v": "7,5 V",
+     "aria": 440,
+     "Pc": 2050,
+     "Pcs": 1630,
+     "Gc": 353,
+     "dpc": 12,
+     "Ph": {
+      "45/40": 2460,
+      "50/40": 2700,
+      "70/60": 4970
+     },
+     "Gh": 423,
+     "dph": 13.4,
+     "W": 16,
+     "Lw": 51,
+     "Lp": 42
+    },
+    {
+     "v": "10 V",
+     "aria": 510,
+     "Pc": 2240,
+     "Pcs": 1810,
+     "Gc": 385,
+     "dpc": 14.1,
+     "Ph": {
+      "45/40": 2740,
+      "50/40": 3000,
+      "70/60": 5550
+     },
+     "Gh": 471,
+     "dph": 16.3,
+     "W": 21,
+     "Lw": 55,
+     "Lp": 46
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-ecm-3",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY-ECM (CVP-ECM)",
+   "modello": "CVP-ECM 3",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 270,
+     "Pc": 1820,
+     "Pcs": 1300,
+     "Gc": 313,
+     "dpc": 10.7,
+     "Ph": {
+      "45/40": 1830,
+      "50/40": 2060,
+      "70/60": 3680
+     },
+     "Gh": 315,
+     "dph": 8.7,
+     "W": 6,
+     "Lw": 37,
+     "Lp": 28
+    },
+    {
+     "v": "3 V",
+     "aria": 345,
+     "Pc": 2190,
+     "Pcs": 1590,
+     "Gc": 377,
+     "dpc": 14.8,
+     "Ph": {
+      "45/40": 2240,
+      "50/40": 2520,
+      "70/60": 4510
+     },
+     "Gh": 385,
+     "dph": 12.5,
+     "W": 8,
+     "Lw": 42,
+     "Lp": 33
+    },
+    {
+     "v": "5 V",
+     "aria": 420,
+     "Pc": 2520,
+     "Pcs": 1850,
+     "Gc": 433,
+     "dpc": 19,
+     "Ph": {
+      "45/40": 2630,
+      "50/40": 2940,
+      "70/60": 5290
+     },
+     "Gh": 452,
+     "dph": 16.6,
+     "W": 11,
+     "Lw": 45,
+     "Lp": 36
+    },
+    {
+     "v": "7,5 V",
+     "aria": 520,
+     "Pc": 2920,
+     "Pcs": 2170,
+     "Gc": 502,
+     "dpc": 24.8,
+     "Ph": {
+      "45/40": 3110,
+      "50/40": 3470,
+      "70/60": 6270
+     },
+     "Gh": 535,
+     "dph": 22.5,
+     "W": 15,
+     "Lw": 49,
+     "Lp": 40
+    },
+    {
+     "v": "10 V",
+     "aria": 620,
+     "Pc": 3270,
+     "Pcs": 2480,
+     "Gc": 562,
+     "dpc": 30.4,
+     "Ph": {
+      "45/40": 3570,
+      "50/40": 3960,
+      "70/60": 7190
+     },
+     "Gh": 614,
+     "dph": 28.8,
+     "W": 20,
+     "Lw": 53,
+     "Lp": 44
+    }
+   ]
+  },
+  {
+   "id": "sabiana-cvp-ecm-4",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "FLY-ECM (CVP-ECM)",
+   "modello": "CVP-ECM 4",
+   "forma": "Split idronico a parete alta",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4250000TA rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/39/68822bb20540b_carisma-fly-fly-ecm-con-connettivita-wifi-ble-cat-99a4250000ta-09-25-spdf.pdf",
+   "url": "https://www.sabiana.it/it/products/carisma-fly",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/products/live/p20170407150903_carisma-fly.jpg.webp?itok=GES7-fLE",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 375,
+     "Pc": 2330,
+     "Pcs": 1690,
+     "Gc": 401,
+     "dpc": 16.5,
+     "Ph": {
+      "45/40": 2400,
+      "50/40": 2690,
+      "70/60": 4830
+     },
+     "Gh": 413,
+     "dph": 14.1,
+     "W": 9,
+     "Lw": 43,
+     "Lp": 34
+    },
+    {
+     "v": "3 V",
+     "aria": 465,
+     "Pc": 2710,
+     "Pcs": 2000,
+     "Gc": 466,
+     "dpc": 21.6,
+     "Ph": {
+      "45/40": 2850,
+      "50/40": 3180,
+      "70/60": 5740
+     },
+     "Gh": 490,
+     "dph": 19.3,
+     "W": 12,
+     "Lw": 46,
+     "Lp": 37
+    },
+    {
+     "v": "5 V",
+     "aria": 550,
+     "Pc": 3030,
+     "Pcs": 2270,
+     "Gc": 521,
+     "dpc": 26.6,
+     "Ph": {
+      "45/40": 3260,
+      "50/40": 3620,
+      "70/60": 6550
+     },
+     "Gh": 561,
+     "dph": 24.4,
+     "W": 16,
+     "Lw": 49,
+     "Lp": 40
+    },
+    {
+     "v": "7,5 V",
+     "aria": 665,
+     "Pc": 3410,
+     "Pcs": 2610,
+     "Gc": 587,
+     "dpc": 32.9,
+     "Ph": {
+      "45/40": 3760,
+      "50/40": 4170,
+      "70/60": 7580
+     },
+     "Gh": 647,
+     "dph": 31.7,
+     "W": 22,
+     "Lw": 53,
+     "Lp": 44
+    },
+    {
+     "v": "10 V",
+     "aria": 770,
+     "Pc": 3720,
+     "Pcs": 2890,
+     "Gc": 640,
+     "dpc": 38.7,
+     "Ph": {
+      "45/40": 4200,
+      "50/40": 4640,
+      "70/60": 8450
+     },
+     "Gh": 722,
+     "dph": 38.6,
+     "W": 30,
+     "Lw": 57,
+     "Lp": 48
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-02",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK",
+   "modello": "SK 02",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "MIN",
+     "aria": 310,
+     "Pc": 1250,
+     "Pcs": 990,
+     "Gc": 215,
+     "dpc": 4.5,
+     "Ph": {
+      "45/40": 1380,
+      "50/40": 1460,
+      "70/60": 2800
+     },
+     "Gh": 237,
+     "dph": 4.4,
+     "W": 25,
+     "Lw": 33,
+     "Lp": 24
+    },
+    {
+     "v": "MED",
+     "aria": 420,
+     "Pc": 1600,
+     "Pcs": 1290,
+     "Gc": 275,
+     "dpc": 7,
+     "Ph": {
+      "45/40": 1800,
+      "50/40": 1910,
+      "70/60": 3660
+     },
+     "Gh": 310,
+     "dph": 7.2,
+     "W": 32,
+     "Lw": 40,
+     "Lp": 31
+    },
+    {
+     "v": "MAX",
+     "aria": 610,
+     "Pc": 1920,
+     "Pcs": 1580,
+     "Gc": 330,
+     "dpc": 10,
+     "Ph": {
+      "45/40": 2240,
+      "50/40": 2370,
+      "70/60": 4560
+     },
+     "Gh": 385,
+     "dph": 10.7,
+     "W": 57,
+     "Lw": 49,
+     "Lp": 40
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-12",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK",
+   "modello": "SK 12",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "MIN",
+     "aria": 310,
+     "Pc": 1820,
+     "Pcs": 1330,
+     "Gc": 313,
+     "dpc": 4.9,
+     "Ph": {
+      "45/40": 1850,
+      "50/40": 2310,
+      "70/60": 4190
+     },
+     "Gh": 318,
+     "dph": 4.3,
+     "W": 25,
+     "Lw": 33,
+     "Lp": 24
+    },
+    {
+     "v": "MED",
+     "aria": 420,
+     "Pc": 2310,
+     "Pcs": 1720,
+     "Gc": 397,
+     "dpc": 7.6,
+     "Ph": {
+      "45/40": 2420,
+      "50/40": 2690,
+      "70/60": 4910
+     },
+     "Gh": 416,
+     "dph": 6.9,
+     "W": 32,
+     "Lw": 40,
+     "Lp": 31
+    },
+    {
+     "v": "MAX",
+     "aria": 520,
+     "Pc": 2640,
+     "Pcs": 2000,
+     "Gc": 454,
+     "dpc": 9.7,
+     "Ph": {
+      "45/40": 2800,
+      "50/40": 3100,
+      "70/60": 5680
+     },
+     "Gh": 482,
+     "dph": 9,
+     "W": 44,
+     "Lw": 45,
+     "Lp": 36
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-22",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK",
+   "modello": "SK 22",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "MIN",
+     "aria": 320,
+     "Pc": 2230,
+     "Pcs": 1550,
+     "Gc": 384,
+     "dpc": 6.4,
+     "Ph": {
+      "45/40": 2120,
+      "50/40": 2730,
+      "70/60": 4830
+     },
+     "Gh": 365,
+     "dph": 2.8,
+     "W": 25,
+     "Lw": 33,
+     "Lp": 24
+    },
+    {
+     "v": "MED",
+     "aria": 500,
+     "Pc": 3300,
+     "Pcs": 2350,
+     "Gc": 568,
+     "dpc": 13,
+     "Ph": {
+      "45/40": 3280,
+      "50/40": 3890,
+      "70/60": 6960
+     },
+     "Gh": 564,
+     "dph": 6.1,
+     "W": 44,
+     "Lw": 45,
+     "Lp": 36
+    },
+    {
+     "v": "MAX",
+     "aria": 710,
+     "Pc": 4260,
+     "Pcs": 3110,
+     "Gc": 733,
+     "dpc": 20.9,
+     "Ph": {
+      "45/40": 4370,
+      "50/40": 5120,
+      "70/60": 9250
+     },
+     "Gh": 752,
+     "dph": 10.2,
+     "W": 68,
+     "Lw": 53,
+     "Lp": 44
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-32",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK",
+   "modello": "SK 32",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "MIN",
+     "aria": 430,
+     "Pc": 2910,
+     "Pcs": 2050,
+     "Gc": 501,
+     "dpc": 7.5,
+     "Ph": {
+      "45/40": 2850,
+      "50/40": 3420,
+      "70/60": 6100
+     },
+     "Gh": 490,
+     "dph": 6.2,
+     "W": 32,
+     "Lw": 41,
+     "Lp": 32
+    },
+    {
+     "v": "MED",
+     "aria": 610,
+     "Pc": 3820,
+     "Pcs": 2750,
+     "Gc": 657,
+     "dpc": 12.4,
+     "Ph": {
+      "45/40": 3850,
+      "50/40": 4580,
+      "70/60": 8250
+     },
+     "Gh": 662,
+     "dph": 10.6,
+     "W": 57,
+     "Lw": 49,
+     "Lp": 40
+    },
+    {
+     "v": "MAX",
+     "aria": 880,
+     "Pc": 4930,
+     "Pcs": 3650,
+     "Gc": 848,
+     "dpc": 19.7,
+     "Ph": {
+      "45/40": 5150,
+      "50/40": 5860,
+      "70/60": 10630
+     },
+     "Gh": 886,
+     "dph": 17.8,
+     "W": 90,
+     "Lw": 59,
+     "Lp": 50
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-ecm-12",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK-ECM",
+   "modello": "SK-ECM 12",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 310,
+     "Pc": 1840,
+     "Pcs": 1350,
+     "Gc": 316,
+     "dpc": 4.9,
+     "Ph": {
+      "45/40": 1850,
+      "50/40": 2070,
+      "70/60": 3750
+     },
+     "Gh": 318,
+     "dph": 4.3,
+     "W": 5,
+     "Lw": 33,
+     "Lp": 24
+    },
+    {
+     "v": "3 V",
+     "aria": 345,
+     "Pc": 2010,
+     "Pcs": 1470,
+     "Gc": 346,
+     "dpc": 5.8,
+     "Ph": {
+      "45/40": 2040,
+      "50/40": 2280,
+      "70/60": 4130
+     },
+     "Gh": 351,
+     "dph": 5.1,
+     "W": 6.5,
+     "Lw": 36,
+     "Lp": 27
+    },
+    {
+     "v": "5 V",
+     "aria": 380,
+     "Pc": 2160,
+     "Pcs": 1600,
+     "Gc": 372,
+     "dpc": 6.6,
+     "Ph": {
+      "45/40": 2220,
+      "50/40": 2480,
+      "70/60": 4510
+     },
+     "Gh": 382,
+     "dph": 5.9,
+     "W": 8,
+     "Lw": 39,
+     "Lp": 30
+    },
+    {
+     "v": "7,5 V",
+     "aria": 457,
+     "Pc": 2470,
+     "Pcs": 1840,
+     "Gc": 425,
+     "dpc": 8.4,
+     "Ph": {
+      "45/40": 2550,
+      "50/40": 2820,
+      "70/60": 5160
+     },
+     "Gh": 439,
+     "dph": 7.6,
+     "W": 12,
+     "Lw": 43,
+     "Lp": 34
+    },
+    {
+     "v": "10 V",
+     "aria": 535,
+     "Pc": 2730,
+     "Pcs": 2070,
+     "Gc": 470,
+     "dpc": 10.1,
+     "Ph": {
+      "45/40": 2870,
+      "50/40": 3170,
+      "70/60": 5820
+     },
+     "Gh": 494,
+     "dph": 9.4,
+     "W": 16,
+     "Lw": 47,
+     "Lp": 38
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-ecm-22",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK-ECM",
+   "modello": "SK-ECM 22",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 310,
+     "Pc": 2240,
+     "Pcs": 1570,
+     "Gc": 385,
+     "dpc": 4.6,
+     "Ph": {
+      "45/40": 2120,
+      "50/40": 2430,
+      "70/60": 4280
+     },
+     "Gh": 365,
+     "dph": 3.6,
+     "W": 5,
+     "Lw": 33,
+     "Lp": 24
+    },
+    {
+     "v": "3 V",
+     "aria": 377,
+     "Pc": 2650,
+     "Pcs": 1870,
+     "Gc": 456,
+     "dpc": 6.3,
+     "Ph": {
+      "45/40": 2560,
+      "50/40": 2920,
+      "70/60": 5160
+     },
+     "Gh": 440,
+     "dph": 5.1,
+     "W": 8,
+     "Lw": 38,
+     "Lp": 29
+    },
+    {
+     "v": "5 V",
+     "aria": 445,
+     "Pc": 3040,
+     "Pcs": 2160,
+     "Gc": 523,
+     "dpc": 9.4,
+     "Ph": {
+      "45/40": 2980,
+      "50/40": 3380,
+      "70/60": 6010
+     },
+     "Gh": 513,
+     "dph": 6.6,
+     "W": 11,
+     "Lw": 43,
+     "Lp": 34
+    },
+    {
+     "v": "7,5 V",
+     "aria": 577,
+     "Pc": 3710,
+     "Pcs": 2670,
+     "Gc": 638,
+     "dpc": 11.6,
+     "Ph": {
+      "45/40": 3680,
+      "50/40": 4150,
+      "70/60": 7440
+     },
+     "Gh": 633,
+     "dph": 9.7,
+     "W": 21,
+     "Lw": 48.5,
+     "Lp": 39.5
+    },
+    {
+     "v": "10 V",
+     "aria": 710,
+     "Pc": 4300,
+     "Pcs": 3150,
+     "Gc": 740,
+     "dpc": 15.1,
+     "Ph": {
+      "45/40": 4360,
+      "50/40": 4890,
+      "70/60": 8810
+     },
+     "Gh": 750,
+     "dph": 13.2,
+     "W": 31,
+     "Lw": 54,
+     "Lp": 45
+    }
+   ]
+  },
+  {
+   "id": "sabiana-sk-ecm-32",
+   "tipo": "fancoil",
+   "marca": "Sabiana",
+   "serie": "SkyStar SK-ECM",
+   "modello": "SK-ECM 32",
+   "forma": "Cassetta 4 vie 600×600 per controsoffitto",
+   "tubi": 2,
+   "fonte": "Sabiana, catalogo 99A4790000 rev. 09/2025 (dati Eurovent, aria risc. 20 °C, raffr. 27/19 °C)",
+   "doc": "https://www.sabiana.it/sites/default/files/downloads-legacy/products/38/68dbdd0b067a3_skystar-sk-sk-ecm-sk-jumbo-ecm-it-cat-99a4790000-rev-09-2025pdf.pdf",
+   "url": "https://www.sabiana.it/it/products/skystar-skystar-ecm",
+   "foto": "https://www.sabiana.it/sites/default/files/styles/product_hero/public/translation-editor/2026-09/Foto_SKYSTAR_0.png.webp?itok=JoB-AXWz",
+   "vel": [
+    {
+     "v": "1 V",
+     "aria": 360,
+     "Pc": 2550,
+     "Pcs": 1800,
+     "Gc": 439,
+     "dpc": 5.9,
+     "Ph": {
+      "45/40": 2460,
+      "50/40": 2810,
+      "70/60": 4960
+     },
+     "Gh": 423,
+     "dph": 4.7,
+     "W": 7,
+     "Lw": 37,
+     "Lp": 28
+    },
+    {
+     "v": "3 V",
+     "aria": 485,
+     "Pc": 3250,
+     "Pcs": 2310,
+     "Gc": 559,
+     "dpc": 9.1,
+     "Ph": {
+      "45/40": 3170,
+      "50/40": 3590,
+      "70/60": 6410
+     },
+     "Gh": 545,
+     "dph": 7.5,
+     "W": 14,
+     "Lw": 43.5,
+     "Lp": 34.5
+    },
+    {
+     "v": "5 V",
+     "aria": 610,
+     "Pc": 3850,
+     "Pcs": 2790,
+     "Gc": 662,
+     "dpc": 12.4,
+     "Ph": {
+      "45/40": 3850,
+      "50/40": 4340,
+      "70/60": 7790
+     },
+     "Gh": 662,
+     "dph": 10.6,
+     "W": 21,
+     "Lw": 50,
+     "Lp": 41
+    },
+    {
+     "v": "7,5 V",
+     "aria": 745,
+     "Pc": 4450,
+     "Pcs": 3250,
+     "Gc": 765,
+     "dpc": 16.2,
+     "Ph": {
+      "45/40": 4520,
+      "50/40": 5060,
+      "70/60": 9140
+     },
+     "Gh": 777,
+     "dph": 14.1,
+     "W": 41.5,
+     "Lw": 55,
+     "Lp": 46
+    },
+    {
+     "v": "10 V",
+     "aria": 880,
+     "Pc": 4960,
+     "Pcs": 3680,
+     "Gc": 853,
+     "dpc": 19.7,
+     "Ph": {
+      "45/40": 5150,
+      "50/40": 5750,
+      "70/60": 10420
+     },
+     "Gh": 886,
+     "dph": 17.8,
+     "W": 62,
+     "Lw": 60,
+     "Lp": 51
+    }
+   ]
+  },
+  {
+   "id": "fondital-calidor-b4-350",
+   "tipo": "radiatore",
+   "marca": "Fondital",
+   "serie": "Calidor Super B4",
+   "modello": "Calidor Super B4 350/100",
+   "codice": "V690014",
+   "forma": "Radiatore a elementi in alluminio pressofuso",
+   "P50": 89.9,
+   "n": 1.2598,
+   "Km": 0.6506,
+   "H": 407,
+   "interasse": 350,
+   "prof": 97,
+   "passo": 80,
+   "acqua": 0.2,
+   "attacchi": "G1",
+   "fonte": "Fondital, scheda tecnica Calidor Super B4 (EN 442-1:2014, Politecnico di Milano, Φ = Km·ΔTⁿ)",
+   "doc": "https://www.fondital.com/downloads/7360/3057/CTC_SCHEDA_CALIDOR_SUPER_B4_IT.pdf",
+   "url": "https://www.fondital.com/ww/en/calidor-super-b4",
+   "foto": "https://www.fondital.com/media/immagini/2114_z_Calidor_supB4-Aleternum_frontale-min.png"
+  },
+  {
+   "id": "fondital-calidor-b4-500",
+   "tipo": "radiatore",
+   "marca": "Fondital",
+   "serie": "Calidor Super B4",
+   "modello": "Calidor Super B4 500/100",
+   "codice": "V690034",
+   "forma": "Radiatore a elementi in alluminio pressofuso",
+   "P50": 123.8,
+   "n": 1.289,
+   "Km": 0.7991,
+   "H": 558,
+   "interasse": 500,
+   "prof": 97,
+   "passo": 80,
+   "acqua": 0.26,
+   "attacchi": "G1",
+   "fonte": "Fondital, scheda tecnica Calidor Super B4 (EN 442-1:2014, Politecnico di Milano, Φ = Km·ΔTⁿ)",
+   "doc": "https://www.fondital.com/downloads/7360/3057/CTC_SCHEDA_CALIDOR_SUPER_B4_IT.pdf",
+   "url": "https://www.fondital.com/ww/en/calidor-super-b4",
+   "foto": "https://www.fondital.com/media/immagini/2114_z_Calidor_supB4-Aleternum_frontale-min.png"
+  },
+  {
+   "id": "fondital-calidor-b4-600",
+   "tipo": "radiatore",
+   "marca": "Fondital",
+   "serie": "Calidor Super B4",
+   "modello": "Calidor Super B4 600/100",
+   "codice": "V690044",
+   "forma": "Radiatore a elementi in alluminio pressofuso",
+   "P50": 143.6,
+   "n": 1.2981,
+   "Km": 0.895,
+   "H": 658,
+   "interasse": 600,
+   "prof": 97,
+   "passo": 80,
+   "acqua": 0.31,
+   "attacchi": "G1",
+   "fonte": "Fondital, scheda tecnica Calidor Super B4 (EN 442-1:2014, Politecnico di Milano, Φ = Km·ΔTⁿ)",
+   "doc": "https://www.fondital.com/downloads/7360/3057/CTC_SCHEDA_CALIDOR_SUPER_B4_IT.pdf",
+   "url": "https://www.fondital.com/ww/en/calidor-super-b4",
+   "foto": "https://www.fondital.com/media/immagini/2114_z_Calidor_supB4-Aleternum_frontale-min.png"
+  },
+  {
+   "id": "fondital-calidor-b4-700",
+   "tipo": "radiatore",
+   "marca": "Fondital",
+   "serie": "Calidor Super B4",
+   "modello": "Calidor Super B4 700/100",
+   "codice": "V690054",
+   "forma": "Radiatore a elementi in alluminio pressofuso",
+   "P50": 161.3,
+   "n": 1.2998,
+   "Km": 0.9986,
+   "H": 758,
+   "interasse": 700,
+   "prof": 97,
+   "passo": 80,
+   "acqua": 0.36,
+   "attacchi": "G1",
+   "fonte": "Fondital, scheda tecnica Calidor Super B4 (EN 442-1:2014, Politecnico di Milano, Φ = Km·ΔTⁿ)",
+   "doc": "https://www.fondital.com/downloads/7360/3057/CTC_SCHEDA_CALIDOR_SUPER_B4_IT.pdf",
+   "url": "https://www.fondital.com/ww/en/calidor-super-b4",
+   "foto": "https://www.fondital.com/media/immagini/2114_z_Calidor_supB4-Aleternum_frontale-min.png"
+  },
+  {
+   "id": "fondital-calidor-b4-800",
+   "tipo": "radiatore",
+   "marca": "Fondital",
+   "serie": "Calidor Super B4",
+   "modello": "Calidor Super B4 800/100",
+   "codice": "V690064",
+   "forma": "Radiatore a elementi in alluminio pressofuso",
+   "P50": 177.7,
+   "n": 1.3085,
+   "Km": 1.0635,
+   "H": 858,
+   "interasse": 800,
+   "prof": 97,
+   "passo": 80,
+   "acqua": 0.39,
+   "attacchi": "G1",
+   "fonte": "Fondital, scheda tecnica Calidor Super B4 (EN 442-1:2014, Politecnico di Milano, Φ = Km·ΔTⁿ)",
+   "doc": "https://www.fondital.com/downloads/7360/3057/CTC_SCHEDA_CALIDOR_SUPER_B4_IT.pdf",
+   "url": "https://www.fondital.com/ww/en/calidor-super-b4",
+   "foto": "https://www.fondital.com/media/immagini/2114_z_Calidor_supB4-Aleternum_frontale-min.png"
+  }
+ ]
+}

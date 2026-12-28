@@ -33,6 +33,7 @@ select option{background:#24171d}
 h1,h2,h3{margin:0;line-height:1.15;font-weight:600}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}svg.i.f7{fill:currentColor;stroke:none;width:19px;height:19px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.catbox{display:flex;gap:10px;align-items:center;margin:4px 0 8px}.catph{position:relative;width:76px;height:76px;flex:none;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.12)}.catph img{width:100%;height:100%;object-fit:contain;background:#fff}.catph canvas{position:absolute;inset:0;width:76px;height:76px}
 </style>
 </head>
 <body>
@@ -326,8 +327,8 @@ const GUIDE={riduzione:'Riduzione di diametro: posala su un tubo dove vuoi cambi
  contatore:'Contabilizzatore di calore in linea. Perdita con Kv (o Qn) di catalogo.',
  valvola_rad:'Valvola del radiatore, in linea sullo stacco, sulla mandata. ξ da tabella o Kv di catalogo.',
  detentore:'Detentore sul ritorno del radiatore. ξ da tabella; utile anche per la taratura.',
- radiatore:'Terminale con 2 attacchi, mandata e ritorno: in linea unica si collega con un solo tratto che li rappresenta entrambi. La portata deriva da potenza e ΔT.',
- fancoil:'Ventilconvettore a 2 tubi (un attacco mandata/ritorno, caldo o freddo) o a 4 tubi (due attacchi: batteria calda e batteria fredda, su reti diverse). Scegli il tipo nei Dati.',
+ radiatore:'Terminale con 2 attacchi, mandata e ritorno: in linea unica si collega con un solo tratto che li rappresenta entrambi. La portata deriva da potenza e ΔT. Scegli un modello dal catalogo per calcolare il numero di elementi con la norma EN 442.',
+ fancoil:'Ventilconvettore a 2 tubi (un attacco mandata/ritorno, caldo o freddo) o a 4 tubi (due attacchi: batteria calda e batteria fredda, su reti diverse). Scegli il tipo nei Dati. Con un modello dal catalogo hai la resa alla temperatura del circuito, la velocità e il Δp di catalogo.',
  satellite:'Satellite d\'utenza: lato primario collegato alla rete condominiale. La portata deriva dalla potenza; il Δp è quello del primario del satellite.',
  pannello:'Pannello radiante a pavimento, a soffitto o a parete per un locale. Dalla superficie e dal passo ricava la lunghezza della serpentina, il numero di circuiti (con la lunghezza massima per circuito) e il Δp del circuito più lungo, sommato al Δp della valvola del collettore. Se non indichi la potenza usa superficie × resa.',
  radiante:'Collettore dei pannelli radianti visto dalla rete: un attacco mandata/ritorno. Δp = collettore + circuito più sfavorito.',
@@ -439,7 +440,8 @@ function inPoly(x,y,pl){let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++)
 function roomAt(sid,x,y){for(const rm of (P.rooms||[])){if(rm.s!==sid)continue;const pl=roomPoly(rm);if(pl&&inPoly(x,y,pl))return rm}return null}
 function indexRooms(){ROOMOF=new Map();if(!P.rooms||!P.rooms.length)return;for(const n of P.nodes){if(role(n)!=='term')continue;const rm=roomAt(n.s,n.x,n.y);if(rm)ROOMOF.set(n.id,rm)}}
 function roomTerms(rm){const out=[];for(const [id,x] of ROOMOF)if(x===rm){const n=NM.get(id);if(n)out.push(n)}return out}
-function termP(n,h){if(n.t==='radiante'){const ps=collPanels(n);if(ps.length)return ps.reduce((t,x)=>t+termP(x,h),0)}const k=h?'Ph':'Pc',rm=n.pr.dalLocale?ROOMOF.get(n.id):null;
+function termP(n,h){if(n.pr&&n.pr.cat&&n.pr.Pdal==='modello'){const o=catOut(n,h);if(o&&o.P!=null)return o.P}return termLoad(n,h)}
+function termLoad(n,h){if(n.t==='radiante'){const ps=collPanels(n);if(ps.length)return ps.reduce((t,x)=>t+termP(x,h),0)}const k=h?'Ph':'Pc',rm=n.pr.dalLocale?ROOMOF.get(n.id):null;
  if(rm&&rm[k]!=null&&rm[k]!==''){const peers=roomTerms(rm).filter(x=>x.pr.dalLocale);return num(rm[k],0)/(peers.length||1)}
  if(n.t==='pannello'&&(n.pr[k]===''||n.pr[k]==null)){const t=RESA[n.pr.tipo]||RESA.pavimento,res=num(n.pr[h?'resaH':'resaC'],t[h?0:1]);return panArea(n)*res}
  return num(n.pr[k],0)}
@@ -452,7 +454,7 @@ function panelCalc(n,G,fl){const t=PTUBI[n.pr.tubo]||PTUBI['17x2'],D=t[1],A=panA
  if(layFresh(n)&&n.pr.lay.circ.length){const C=n.pr.lay.circ,At=C.reduce((t,c)=>t+c.A,0)||1;let wc=null;for(const c of C){const g=G*c.A/At,hh=hyd(g,D,fl||fluid(40),'s'),d=hh.r*c.L*1.15;if(!wc||d>wc.d)wc={d,g,v:hh.v,r:hh.r,L:c.L}}
   return {Ls:C.reduce((t,c)=>t+c.Lc,0),nc:C.length,Lc:wc.L,Gc:wc.g,v:wc.v,r:wc.r,dpC:wc.d,dp:wc.d+num(n.pr.dpc,3)*1000,D,Lt:C.reduce((t,c)=>t+c.L,0),real:true}}
  return {Ls,nc,Lc,Gc,v:h.v,r:h.r,dpC,dp:dpC+num(n.pr.dpc,3)*1000,D,Lt:Ls+2*add*nc}}
-function termDp(n,G,fl){if(n.t==='radiante'){const r=radDp(n,G,fl);if(r)return r.dp}return n.t==='pannello'?panelCalc(n,G,fl).dp:num(n.pr.dp,0)*1000}
+function termDp(n,G,fl,h=true){const cd=catDp(n,G,h);if(cd!=null)return cd;if(n.t==='radiante'){const r=radDp(n,G,fl);if(r)return r.dp}return n.t==='pannello'?panelCalc(n,G,fl).dp:num(n.pr.dp,0)*1000}
 // collettore con pannelli collegati: portata ripartita sui pannelli in base alla potenza, Δp = corpo collettore + circuito più sfavorito
 function radDp(c,G,fl){const ps=collPanels(c);if(!ps.length)return null;const w=ps.map(x=>Math.max(termP(x,true),termP(x,false),panArea(x),1e-6)),W=w.reduce((a,b)=>a+b,0);let worst=null;
  ps.forEach((x,i)=>{const pc=panelCalc(x,G*w[i]/W,fl);if(!worst||pc.dp>worst.pc.dp)worst={n:x,pc}});return {dp:worst.pc.dp+num(c.pr.dpcol,2)*1000,worst,ps,w,W}}
@@ -710,7 +712,7 @@ function calc(){
   for(const u of [...c.order].reverse()){const n=NM.get(u),r=role(n);
    for(const m of modes){const h=m==='heat';let own=0,g=0;
     if(u!==c.root){
-     if(r==='term'){const gi=c.ing[u];own=(gi==='h'&&!h)||(gi==='c'&&h)?0:termP(n,h);g=flow(own,num(n.pr[h?'dtH':'dtC'],c.dt[m]),c.fl[m])}
+     if(r==='term'){const gi=c.ing[u];TCT.set(u+(h?'h':'c'),{t:c.fl[m].t,dt:num(n.pr[h?'dtH':'dtC'],c.dt[m])});own=(gi==='h'&&!h)||(gi==='c'&&h)?0:termP(n,h);g=flow(own,num(n.pr[h?'dtH':'dtC'],c.dt[m]),c.fl[m])}
      else if(r==='dec'){const sc=circs.find(x=>x.root===u);own=sc?sc.Ptot[m]||0:0;g=flow(own,num(n.pr[h?'dtHp':'dtCp'],c.dt[m]),c.fl[m])}}
     let Pw=own,G=g;for(const ch of c.ch[u]){Pw+=c.P[m][ch];G+=c.G[m][ch]}c.P[m][u]=Pw;c.G[m][u]=G;}}
   for(const m of modes)c.Ptot[m]=c.P[m][c.root];
@@ -750,7 +752,7 @@ function calc(){
     const dc=compDp(n,G,h.v,rp.D,fl);
     const dpl=xi*dyn+dpx+dc;cum[u]=cum[par]+dpd+dpl;
     MR.p[p.id]={G,v:h.v,r:h.r,Re:h.Re,dpd,dpl,dp:dpd+dpl,cum:cum[u],xi,util:Math.max(h.v/vmaxFor(rp.D),h.r/S.rMax)};
-    const r=role(n);let own=0;if(G>0){if(r==='term')own=termDp(n,G,fl);else if(r==='dec')own=num(n.pr.dpP,0)*1000}
+    const r=role(n);let own=0;if(G>0){if(r==='term')own=termDp(n,G,fl,m==='heat');else if(r==='dec')own=num(n.pr.dpP,0)*1000}
     L[u]={G,cum:cum[u]+own,own,dc};if(!(MR.n[u]&&MR.n[u].G>0&&!(G>0)))MR.n[u]=L[u];}
    const rn=NM.get(c.root),srcDp=c.G[m][c.root]>0?num(role(rn)==='src'?rn.pr.dp:rn.pr.dpS,0)*1000:0;
    let mx=0,crit=null;for(const u of c.order){if(u===c.root)continue;const r=role(NM.get(u));if((r==='term'||r==='dec')&&L[u].G>0&&L[u].cum>mx){mx=L[u].cum;crit=u}}
@@ -811,7 +813,7 @@ function calcDual(){
    for(const u of [...t.order].reverse()){const n=NM.get(u),r=role(n);
     for(const m of modes){const h=m==='heat';let own=0,g=0;
      if(u!==c.root){
-      if(r==='term'){const gi=t.ing[u]?.g;own=(gi==='h'&&!h)||(gi==='c'&&h)?0:termP(n,h);g=flow(own,num(n.pr[h?'dtH':'dtC'],c.dt[m]),c.fl[m])}
+      if(r==='term'){const gi=t.ing[u]?.g;TCT.set(u+(h?'h':'c'),{t:c.fl[m].t,dt:num(n.pr[h?'dtH':'dtC'],c.dt[m])});own=(gi==='h'&&!h)||(gi==='c'&&h)?0:termP(n,h);g=flow(own,num(n.pr[h?'dtH':'dtC'],c.dt[m]),c.fl[m])}
       else if(r==='dec'){const sc=pairs.find(x=>x.root===u);own=sc?sc.Ptot[m]||0:0;g=flow(own,num(n.pr[h?'dtHp':'dtCp'],c.dt[m]),c.fl[m])}}
      let Pw=own,G=g;for(const ch of t.ch[u]){Pw+=t.P[m][ch];G+=t.G[m][ch]}t.P[m][u]=Pw;t.G[m][u]=G}}}
   for(const m of modes){c.Ptot[m]=c.M.P[m][c.root];c.G[m][c.root]=c.M.G[m][c.root]}}
@@ -853,7 +855,7 @@ function calcDual(){
     L[u]={G,cum:cum[u],own:0,dc};if(!LEAF(n))MR.n[u]=L[u]}}
   for(const c of pairs){const rn=NM.get(c.root),LM=TL[c.M.idx],LR=TL[c.R.idx],tot={};
    for(const u of c.M.order){if(u===c.root)continue;const n=NM.get(u),r=role(n);if(r!=='term'&&r!=='dec')continue;
-    const G=LM[u].G;let own=0;if(G>0)own=r==='term'?termDp(n,G,c.fl[m]):num(n.pr.dpP,0)*1000;
+    const G=LM[u].G;let own=0;if(G>0)own=r==='term'?termDp(n,G,c.fl[m],m==='heat'):num(n.pr.dpP,0)*1000;
     const cr=LR[u]?LR[u].cum:LM[u].cum;tot[u]=LM[u].cum+own+cr;
     if(!(MR.n[u]&&MR.n[u].G>0&&!(G>0)))MR.n[u]={G,cum:tot[u],own,dc:0,cumM:LM[u].cum,cumR:LR[u]?LR[u].cum:null}}
    const srcDp=c.G[m][c.root]>0?num(role(rn)==='src'?rn.pr.dp:rn.pr.dpS,0)*1000:0;
@@ -1020,7 +1022,7 @@ function riserWarn(R){if(!R||P.sheets.length<2)return;const seen=new Set();for(c
  R.warn.push(`Colonna ${n.pr.name||'senza nome'}${DUAL()&&linkLine(n)?(linkLine(n)==='M'?' (mandata)':' (ritorno)'):''}: c’è solo su ${SM.get(n.s)?.name||'un piano'}. Inserisci una colonna con lo stesso nome sugli altri piani per collegarla.`)}}
 function changed(){reindex();if(pruneTwins())cleanup();syncRisers();indexRooms();try{R=calc();riserWarn(R)}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
 let asT=0;function autosave(){clearTimeout(asT);asT=setTimeout(()=>{try{localStorage.setItem(LSK,serialize(true))}catch(e){try{localStorage.setItem(LSK,serialize(false))}catch(_){}}},600)}
-function serialize(img=true){const o=JSON.parse(snap());if(img){o.images={};o.vectors={};for(const s of P.sheets){if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src;if(VECS[s.id]&&IMGS[s.id])o.vectors[s.id]=VECS[s.id]}}return JSON.stringify(o)}
+function serialize(img=true){P.catUsed=catUsedMap();const o=JSON.parse(snap());if(img){o.images={};o.vectors={};for(const s of P.sheets){if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src;if(VECS[s.id]&&IMGS[s.id])o.vectors[s.id]=VECS[s.id]}}return JSON.stringify(o)}
 function load(o){
  try{FH=null;fileUI()}catch(e){}
  const b=blank();P=Object.assign(b,o);P.settings=Object.assign(defSettings(),o.settings||{});P.settings.xi=Object.assign(defSettings().xi,(o.settings||{}).xi||{});
@@ -1443,7 +1445,7 @@ function setSide(k,closed){const a=$('.app');a.classList.toggle(k==='l'?'lc':'rc
 $('#bLib').onclick=()=>setSide('l',!$('.app').classList.contains('lc'));$('#bAside').onclick=()=>setSide('r',!$('.app').classList.contains('rc'));
 document.querySelectorAll('.rail').forEach(x=>x.onclick=()=>setSide(x.dataset.open,false));
 try{if(localStorage.getItem('ts-side-l')==='1')setSide('l',true);if(localStorage.getItem('ts-side-r')==='1')setSide('r',true)}catch(e){}
-$('#bPlan').onclick=()=>pickPlan();$('#bDxf').onclick=()=>dxfDialog();document.addEventListener('click',e=>{if(e.target&&e.target.id==='bomDxf')dxfDialog()});$('#bTrace')&&($('#bTrace').onclick=()=>traceRadiant());$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
+$('#bPlan').onclick=()=>pickPlan();$('#bDxf').onclick=()=>dxfDialog();document.addEventListener('click',e=>{if(e.target&&e.target.id==='bomDxf')dxfDialog();if(e.target&&e.target.id==='bCat')catDialog();if(e.target&&e.target.id==='catAuto')catAutoSel()});$('#bTrace')&&($('#bTrace').onclick=()=>traceRadiant());$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
 $('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
 async function addSheet(){const last=P.sheets[P.sheets.length-1];const r=await ask('Nuovo piano o tavola',[{l:'Nome',v:`Piano ${P.sheets.length}`},{l:'Quota del piano (m)',v:String((last?last.elev:0)+3.2)},{l:'Tipo',opts:[['pianta','Pianta di piano'],['sezione','Sezione / altimetrico']]}]);
  if(!r)return;commit(()=>{const s={id:sid(),name:r[0]||'Piano',elev:num(r[1],0),ppm:last?last.ppm:40,bg:false,op:.85,kind:r[2]};P.sheets.push(s);cur.sheet=s.id});renderSheets();fit()}
@@ -1453,8 +1455,8 @@ function renderTabs(){document.querySelectorAll('#ptabs button').forEach(b=>b.cl
 $('#ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.ptab=b.dataset.t;renderTabs();renderPanel()});
 const fld=(id,l,v,o={})=>`<label for="${id}">${esc(l)}</label>${o.opts?`<select id="${id}" data-k="${o.k||id}">${o.opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="${id}" data-k="${o.k||id}" value="${esc(v??'')}" placeholder="${esc(o.ph??'')}" ${o.ro?'readonly':''}>`}`;
 function modeNow(){return R&&R.modes.includes(P.settings.view)?P.settings.view:(R?R.modes[0]:'heat')}
-function renderPanel(){const b=$('#pbody');({prop:panelProp,proj:panelProj,res:panelRes,bom:panelBom})[cur.ptab](b)}
-const STRK=new Set(['name','mode','line','tipo','tubo','posa','pos','coll','dn']);
+function renderPanel(){const b=$('#pbody');({prop:panelProp,proj:panelProj,res:panelRes,bom:panelBom})[cur.ptab](b);catIcons(b)}
+const STRK=new Set(['name','mode','line','tipo','tubo','posa','pos','coll','dn','cat','vel','Pdal']);
 function posFld(n){const r=role(n);
  if(DUAL()){const l=posOf(n);return `<label>Posizione</label><div class="note">${l?'Sulla '+POSN[l]+' (dal tubo su cui è posato)':'Collegalo a un tubo di mandata o di ritorno'}</div>`}
  const cur=n.pr.pos||(r==='in'&&qtyOf(n)===2?'MR':'');
@@ -1477,7 +1479,8 @@ function nodeFields(n){const c=CAT[n.t],r=c.role;
  if(r==='term'){const rm=ROOMOF.get(n.id);if(rm)f+=fld('dalLocale','Potenza',n.pr.dalLocale?1:0,{k:'pr.dalLocale',opts:[[1,`dal locale ${rm.name} (${nf(termP({...n,pr:{...n.pr,dalLocale:1}},true))} W)`],[0,'inserita a mano']]});
   if(n.t==='pannello'){const t=RESA[n.pr.tipo]||RESA.pavimento;f+=fld('tipo','Posa del pannello',n.pr.tipo||'pavimento',{k:'pr.tipo',opts:[['pavimento','A pavimento'],['soffitto','A soffitto'],['parete','A parete']]})+(panPoly(n)?`<label>Superficie attiva</label><div class="note">${nf(panArea(n),1)} m² dall’area disegnata</div>`:fld('A','Superficie attiva (m²)',n.pr.A,{k:'pr.A'}))+fld('resaH','Resa risc. (W/m²)',n.pr.resaH??'',{k:'pr.resaH',ph:t[0]})+fld('resaC','Resa raffr. (W/m²)',n.pr.resaC??'',{k:'pr.resaC',ph:t[1]})+fld('passo','Passo tubi (cm)',n.pr.passo,{k:'pr.passo'})+fld('tubo','Tubo circuiti',n.pr.tubo||'17x2',{k:'pr.tubo',opts:Object.keys(PTUBI).map(k=>[k,'PE-X '+k.replace('x','×')])})+fld('Lmax','Lunghezza max circuito (m)',n.pr.Lmax,{k:'pr.Lmax'})+fld('add','Distanza dal collettore (m)',n.pr.add??'',{k:'pr.add',ph:panAddAuto(n)!=null?`auto ${nf(panAddAuto(n),1)}`:'5'})+fld('nc','Numero circuiti',n.pr.nc??'',{k:'pr.nc',ph:'automatico'})+fld('dpc','Δp valvola collettore (kPa)',n.pr.dpc,{k:'pr.dpc'})+fld('coll','Collettore radiante',n.pr.coll||'',{k:'pr.coll',opts:[['','nessuno (attacco con un tubo)'],...P.nodes.filter(x=>x.t==='radiante').map(x=>[x.id,`${x.pr.name||'Collettore'} · ${SM.get(x.s)?.name||''}`])]})+fld('wall','Distanza dalle pareti (cm)',n.pr.wall??'',{k:'pr.wall',ph:String(UFH.wall)})}
   if(n.t==='radiante'&&collPanels(n).length)f+=fld('dpcol','Δp corpo collettore (kPa)',n.pr.dpcol??'',{k:'pr.dpcol',ph:'2'})}
- if(r==='term')f+=fld('Ph','Potenza risc. (W)',n.pr.Ph,{k:'pr.Ph',ph:n.t==='pannello'?'superficie × resa':''})+fld('Pc','Potenza raffr. (W)',n.pr.Pc,{k:'pr.Pc',ph:n.t==='pannello'?'superficie × resa':''})+(n.t==='pannello'?'':fld('dp','Δp terminale (kPa)',n.pr.dp,{k:'pr.dp'}))+fld('dtH','ΔT risc. proprio (K)',n.pr.dtH??'',{k:'pr.dtH',ph:'del circuito'})+fld('dtC','ΔT raffr. proprio (K)',n.pr.dtC??'',{k:'pr.dtC',ph:'del circuito'});
+ if(n.t==='radiatore'||n.t==='fancoil')f+=catFields(n);
+ if(r==='term')f+=fld('Ph','Potenza risc. (W)',n.pr.Ph,{k:'pr.Ph',ph:n.t==='pannello'?'superficie × resa':''})+fld('Pc','Potenza raffr. (W)',n.pr.Pc,{k:'pr.Pc',ph:n.t==='pannello'?'superficie × resa':''})+(n.t==='pannello'?'':catGet(n.pr.cat)?.tipo==='fancoil'?fld('dpCat','Δp terminale (kPa)',n.pr.dpCat??'',{k:'pr.dpCat',ph:'dal catalogo'}):fld('dp','Δp terminale (kPa)',n.pr.dp,{k:'pr.dp'}))+fld('dtH','ΔT risc. proprio (K)',n.pr.dtH??'',{k:'pr.dtH',ph:'del circuito'})+fld('dtC','ΔT raffr. proprio (K)',n.pr.dtC??'',{k:'pr.dtC',ph:'del circuito'});
  if(r==='src')f+=fld('dp','Δp interno generatore (kPa)',n.pr.dp,{k:'pr.dp'})+fld('dtH','ΔT risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='dec')f+=`<div class="full note">Lato primario (carico per il circuito a monte)</div>`+fld('dpP','Δp primario (kPa)',n.pr.dpP,{k:'pr.dpP'})+fld('dtHp','ΔT primario risc. (K)',n.pr.dtHp??'',{k:'pr.dtHp',ph:'del circuito a monte'})+fld('dtCp','ΔT primario raffr. (K)',n.pr.dtCp??'',{k:'pr.dtCp',ph:'del circuito a monte'})+`<div class="full note">Lato secondario (nuovo circuito)</div>`+fld('dpS','Δp secondario (kPa)',n.pr.dpS,{k:'pr.dpS'})+fld('dtH','ΔT sec. risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media sec. risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT sec. raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media sec. raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='in'){const D=(()=>{const p=pipesOf(n.id)[0];return p&&R&&R.pipe[p.id]?R.pipe[p.id].D:20})();
@@ -1489,6 +1492,96 @@ function nodeFields(n){const c=CAT[n.t],r=c.role;
    +fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:i&&i.q!=null?`come il tubo (${nf(i.q,2)})`:'come il tubo'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA.map(o=>o[0]===''?['',i&&i.posa?`Come il tubo (${POSAL[i.posa]||i.posa})`:'Come il tubo']:o)})}
  else if(n.t!=='nodo')f+=fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:'dal pavimento'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA});
  return f}
+
+/* ================= Catalogo prodotti (radiatori e ventilconvettori) =================
+   Catalogo di base: catalogo.json accanto alla pagina, con i dati delle schede dei produttori e la fonte.
+   Le aggiunte restano nel browser (localStorage) e si esportano/importano nello stesso formato o da CSV.
+   I prodotti usati nel progetto vengono copiati nel file di progetto (P.catUsed), così il calcolo resta uguale anche senza catalogo.
+   Radiatori: resa per elemento Φ = Km·ΔTⁿ (EN 442), con ΔT = temperatura media dell'acqua − ambiente.
+   Ventilconvettori: resa in riscaldamento interpolata sulla temperatura media dell'acqua tra i punti di catalogo (45/40, 50/40, 70/60, aria 20 °C);
+   in raffreddamento resa di catalogo a 7/12 °C, aria 27/19 °C. Δp alla portata reale = Δp di catalogo × (G/G catalogo)². */
+const CATK='ts-cat-user';let CATB=[],CATU=[],CATSRC='';const TCT=new Map();
+try{CATU=JSON.parse(localStorage.getItem(CATK)||'[]')}catch(e){CATU=[]}
+function catAll(){const m=new Map();for(const e of CATB)m.set(e.id,e);for(const e of CATU)m.set(e.id,{...e,user:true});return [...m.values()]}
+function catGet(id){if(!id)return null;return CATU.find(e=>e.id===id)||CATB.find(e=>e.id===id)||(P&&P.catUsed&&P.catUsed[id])||null}
+function catUsedMap(){const o={};for(const n of P.nodes){const e=n.pr&&n.pr.cat&&catGet(n.pr.cat);if(e){const {user,...x}=e;o[e.id]=x}}return o}
+function catSaveU(){try{localStorage.setItem(CATK,JSON.stringify(CATU))}catch(e){toast('Spazio del browser esaurito: esporta il catalogo')}}
+fetch('catalogo.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{CATB=Array.isArray(j.prodotti)?j.prodotti:[];CATSRC=j.aggiornato||'';if(P&&P.nodes.some(n=>n.pr&&n.pr.cat))changed();else renderPanel()}).catch(()=>{CATB=[]});
+const TAMB=()=>num(P.settings.tai,20);
+const catName=e=>`${e.marca} ${e.modello}`;
+function catLabel(n){const e=catGet(n.pr&&n.pr.cat);if(!e)return '';if(e.tipo==='fancoil'){const sp=fcVel(e,n);return `${catName(e)}${sp?' vel. '+sp.v:''}`}const o=catOut(n,true);return `${catName(e)}${o?' · '+o.nel+' el.':''}`}
+function ctOf(n,h){const c=TCT.get(n.id+(h?'h':'c'));if(c)return c;const s=h?P.settings.heat:P.settings.cool;return {t:num(s.t,h?60:10),dt:num(n.pr[h?'dtH':'dtC'],num(s.dt,h?10:5))}}
+function fcDefV(e){const v=e.vel||[];const i=v.findIndex(x=>/MED/i.test(x.v));return i>=0?i:Math.floor((v.length-1)/2)}
+function fcVel(e,n){const v=e.vel||[];if(!v.length)return null;const i=v.findIndex(x=>x.v===n.pr.vel);return v[i>=0?i:fcDefV(e)]}
+// resa in riscaldamento di una velocità alla temperatura media t (aria TAMB)
+function fcHeat(sp,t){const ta=TAMB(),pts=[[42.5,sp.Ph&&sp.Ph['45/40']],[45,sp.Ph&&sp.Ph['50/40']],[65,sp.Ph&&sp.Ph['70/60']]].filter(p=>p[1]>0).map(p=>[p[0]-20,p[1]]),x=t-ta;
+ if(!pts.length)return null;if(x<=0)return {P:0,ex:false};const ex=pts.some(p=>Math.abs(p[0]-x)<.3);
+ if(pts.length===1||x<=pts[0][0])return {P:pts[0][1]*x/pts[0][0],ex};
+ for(let i=1;i<pts.length;i++)if(x<=pts[i][0]||i===pts.length-1){const [a,pa]=pts[i-1],[b,pb]=pts[i];return {P:pa+(pb-pa)*(x-a)/(b-a),ex}}}
+function radPe(e,dT){return dT<=0?0:e.Km?e.Km*dT**e.n:num(e.P50,0)*(dT/50)**num(e.n,1.3)}
+function radNelAuto(n,e,pe){const need=termLoad(n,true);return pe>0?Math.min(60,Math.max(1,Math.ceil(need/pe-1e-6))):1}
+function catOut(n,h){const e=catGet(n.pr.cat);if(!e)return null;const ct=ctOf(n,h);
+ if(e.tipo==='radiatore'){if(!h)return {P:0,none:true};const dT=ct.t-TAMB(),pe=radPe(e,dT),na=radNelAuto(n,e,pe),nel=Math.max(1,Math.round(num(n.pr.nel,0))||na);return {P:nel*pe,pe,nel,na,dT}}
+ const sp=fcVel(e,n);if(!sp)return null;
+ if(h){const r=fcHeat(sp,ct.t);return r?{P:r.P,ex:r.ex,sp,t:ct.t}:null}
+ return {P:num(sp.Pc,0),Ps:sp.Pcs,sp,t:ct.t,ex:Math.abs(ct.t-9.5)<1}}
+function catDp(n,G,h){const e=catGet(n.pr&&n.pr.cat);if(!e||e.tipo!=='fancoil')return null;if(n.pr.dpCat!==''&&n.pr.dpCat!=null)return num(n.pr.dpCat,0)*1000;
+ const sp=fcVel(e,n);if(!sp)return null;const g0=h?sp.Gh:sp.Gc,d0=h?sp.dph:sp.dpc;if(!(g0>0)||d0==null)return null;return num(d0,0)*1000*(G/g0)**2}
+function catOpts(n){const L=catAll().filter(e=>e.tipo===n.t).sort((a,b)=>catName(a).localeCompare(catName(b),'it',{numeric:true}));
+ const cur=n.pr.cat&&!L.some(e=>e.id===n.pr.cat)&&catGet(n.pr.cat)?[[n.pr.cat,catName(catGet(n.pr.cat))+' (dal file di progetto)']]:[];
+ return [['',L.length?'Nessuno: dati inseriti a mano':'Nessuno (catalogo vuoto)'],...cur,...L.map(e=>[e.id,`${catName(e)}${e.forma?' · '+e.forma:''}${e.user?' · tua aggiunta':''}`])]}
+function catFields(n){const e=catGet(n.pr.cat);let f=fld('cat','Modello da catalogo',n.pr.cat||'',{k:'pr.cat',opts:catOpts(n)});
+ if(e&&e.tipo==='fancoil'&&e.vel)f+=fld('vel','Velocità',fcVel(e,n).v,{k:'pr.vel',opts:e.vel.map(v=>[v.v,v.v])});
+ if(e&&e.tipo==='radiatore'){const o=catOut(n,true);f+=fld('nel','Numero di elementi',n.pr.nel??'',{k:'pr.nel',ph:o?`automatico: ${o.na}`:'automatico'})}
+ if(e)f+=fld('Pdal','Portata calcolata da',n.pr.Pdal||'',{k:'pr.Pdal',opts:[['','Potenza richiesta (fabbisogno)'],['modello','Resa del modello scelto']]});
+ return f+`<div class="full row">${n.t==='fancoil'?'<button id="catAuto" type="button">Scegli il modello in automatico</button>':''}<button id="bCat" type="button">Catalogo prodotti</button></div>`}
+function catPhoto(e,t){return `<div class="catph">${e.foto?`<img src="${esc(e.foto)}" alt="${esc(catName(e))}" referrerpolicy="no-referrer" loading="lazy" onload="this.nextElementSibling.style.display='none'" onerror="this.remove()">`:''}<canvas data-cic="${esc(t)}" width="152" height="152"></canvas></div>`}
+function catIcons(b){b.querySelectorAll('canvas[data-cic]').forEach(c=>{const g=c.getContext('2d');g.setTransform(4,0,0,4,0,0);g.clearRect(0,0,38,38);try{icon(g,c.dataset.cic,19,19,.95,0,null,ICT)}catch(e){}})}
+function catInfo(n,nr){const e=catGet(n.pr.cat),h=modeNow()==='heat',need=termLoad(n,h),o=catOut(n,h);let rows='',warn='';
+ const ok=o&&o.P>=need-1;
+ if(e.tipo==='radiatore'){if(!h)warn='<p class="note">Il radiatore non lavora in raffrescamento.</p>';else if(o)rows+=`<dt>ΔT acqua − ambiente</dt><dd>${nf(o.dT,1)} K</dd><dt>Resa per elemento</dt><dd>${nf(o.pe,1)} W (a ΔT 50 K: ${nf(radPe(e,50),1)} W)</dd><dt>Elementi</dt><dd>${o.nel}${n.pr.nel?' (a mano)':' (automatico)'}</dd><dt>Resa installata</dt><dd>${nf(o.P)} W</dd>`}
+ else if(o){rows+=`<dt>Velocità</dt><dd>${esc(o.sp.v)} · ${nf(o.sp.aria)} m³/h</dd><dt>Resa ${h?'riscaldamento':'raffreddamento'}</dt><dd>${nf(o.P)} W${h?` a ${nf(o.t,1)} °C medi`:' a 7/12 °C'}</dd>${!h&&o.Ps?`<dt>di cui sensibile</dt><dd>${nf(o.Ps)} W</dd>`:''}${nr&&nr.G?`<dt>Δp alla portata di ${nf(nr.G)} l/h</dt><dd>${nf(catDp(n,nr.G,h)/1000,1)} kPa</dd>`:''}${o.sp.Lp!=null?`<dt>Pressione sonora</dt><dd>${nf(o.sp.Lp)} dB(A)</dd>`:''}`;
+  if(h&&!o.ex)warn+='<p class="note">Resa interpolata tra i punti di catalogo sulla temperatura media dell’acqua.</p>';if(!h&&!o.ex)warn+='<p class="note">Il catalogo dà la resa a 7/12 °C: il circuito lavora a temperature diverse.</p>';if(n.pr.tubi==4)warn+='<p class="note">I dati di catalogo sono per l’impianto a 2 tubi.</p>'}
+ if(o&&need>0&&!(e.tipo==='radiatore'&&!h))warn=`<p class="note ${ok?'':'warnc'}">${ok?`Copre il fabbisogno di ${nf(need)} W.`:`Non copre il fabbisogno di ${nf(need)} W: scegli un modello più grande${e.tipo==='fancoil'?' o una velocità più alta':' o più elementi'}.`}</p>`+warn;
+ return `<h3>Modello</h3><div class="catbox">${catPhoto(e,n.t)}<div><b>${esc(catName(e))}</b>${e.forma?`<br><span class="note">${esc(e.forma)}</span>`:''}</div></div><dl class="kv">${rows}</dl>${warn}<p class="note">Fonte: ${esc(e.fonte||'non indicata')}${e.doc?` · <a href="${esc(e.doc)}" target="_blank" rel="noopener">scheda tecnica</a>`:''}${e.url?` · <a href="${esc(e.url)}" target="_blank" rel="noopener">pagina del produttore</a>`:''}</p>`}
+// scelta automatica del ventilconvettore: il più piccolo che copre i fabbisogni alla velocità media (poi alla massima); stessa serie se ne è già scelto uno
+function catAutoSel(){const n=NM.get(cur.sel?.id);if(!n||n.t!=='fancoil')return;const e0=catGet(n.pr.cat),modes=[true,false].filter(h=>termLoad(n,h)>0);
+ const L=catAll().filter(e=>e.tipo==='fancoil'&&e.vel&&e.vel.length&&(!e0||e.serie===e0.serie));if(!L.length)return toast('Nessun ventilconvettore nel catalogo');
+ const fit=(e,vi)=>{const x={...n,pr:{...n.pr,cat:e.id,vel:e.vel[vi].v}};let s=0;for(const h of modes){const need=termLoad(n,h),o=catOut(x,h);if(!o||o.P<need-1)return null;s+=o.P-need}return s};
+ let best=null;for(const pass of ['med','max'])if(!best){for(const e of L){const vi=pass==='med'?fcDefV(e):e.vel.length-1,s=fit(e,vi);if(s!=null&&(!best||s<best.s))best={e,vi,s}}}
+ if(!best){const e=L.slice().sort((a,b)=>num(b.vel[b.vel.length-1].Pc,0)-num(a.vel[a.vel.length-1].Pc,0))[0];best={e,vi:e.vel.length-1};toast('Nessun modello copre il fabbisogno: scelto il più grande')}
+ commit(()=>{n.pr.cat=best.e.id;n.pr.vel=best.e.vel[best.vi].v})}
+/* ---- gestione del catalogo ---- */
+const CATCSV=['tipo','marca','serie','modello','forma','velocita','aria_m3h','Ph_45_40_W','Ph_50_40_W','Ph_70_60_W','Gh_lh','dph_kPa','Pc_W','Pcs_W','Gc_lh','dpc_kPa','Lp_dBA','P50_W','n','Km','interasse_mm','fonte','scheda','pagina','foto'];
+function catDialog(){const L=catAll(),by={};for(const e of L)(by[(e.tipo==='radiatore'?'Radiatori':'Ventilconvettori')+' · '+e.marca+' '+(e.serie||'')]??=[]).push(e);
+ const html=Object.keys(by).sort().map(k=>`<h3>${esc(k)}</h3><table>${by[k].map(e=>`<tr><td>${esc(e.modello)}${e.user?' <span class="note">tua aggiunta</span>':''}</td><td class="note">${e.tipo==='fancoil'?`${(e.vel||[]).length} velocità · fino a ${nf(Math.max(...(e.vel||[{}]).map(v=>num(v.Ph&&v.Ph['45/40'],0))))} W a 45/40`:`${nf(radPe(e,50),1)} W/el. a ΔT 50 · n ${nf(e.n,3)}`}</td><td>${e.doc?`<a href="${esc(e.doc)}" target="_blank" rel="noopener">scheda</a>`:''}</td><td>${e.user?`<button type="button" data-cdel="${esc(e.id)}">Elimina</button>`:''}</td></tr>`).join('')}</table>`).join('');
+ dialog(`<h2>Catalogo prodotti</h2><p class="note">${CATB.length} prodotti di base${CATSRC?' (aggiornati al '+esc(CATSRC.split('-').reverse().join('/'))+')':''} dalle schede dei produttori, con la fonte; ${CATU.length} aggiunti da te, salvati in questo browser. I prodotti usati vengono salvati anche nel file di progetto.</p><div class="row"><button type="button" id="cAdd" class="on">Aggiungi prodotto</button><button type="button" id="cImp">Importa (CSV o JSON)</button><button type="button" id="cExp">Esporta le tue aggiunte</button><button type="button" id="cTpl">Modello CSV</button></div><p class="note">Da Excel: salva il foglio come CSV con le colonne del modello (potenze in W, una riga per velocità). Le righe con stessa marca e modello diventano le velocità dello stesso prodotto.</p><div class="scroll" style="max-height:50vh">${html||'<p class="note">Catalogo vuoto.</p>'}</div><div class="row"><button type="button" data-x>Chiudi</button></div>`,b=>{
+  b.querySelector('#cAdd').onclick=catAdd;b.querySelector('#cExp').onclick=()=>saveFile('catalogo-tubesize-aggiunte.json',JSON.stringify({versione:1,prodotti:CATU},null,1),'application/json');
+  b.querySelector('#cTpl').onclick=()=>saveFile('catalogo-modello.csv','\ufeff'+CATCSV.join(';')+'\r\nfancoil;Marca;Serie;Modello 1;Cassetta;MED;400;2000;2200;4000;350;8;2300;1700;400;10;35;;;;;Catalogo XY rev. 2026;https://…;https://…;https://…\r\nradiatore;Marca;Serie;Modello 600;Alluminio;;;;;;;;;;;;;140;1,30;;600;Scheda XY EN 442;https://…;https://…;https://…','text/csv');
+  b.querySelector('#cImp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.csv,.json,.txt';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const t=await f.text(),L=/^\s*[\[{]/.test(t)?catFromJson(t):catFromCsv(t);if(!L.length)throw new Error('nessun prodotto riconosciuto');catMerge(L);toast(`${L.length} prodotti importati`);catDialog()}catch(err){dialog(`<h2>Importazione non riuscita</h2><p class="note">${esc(err.message||String(err))}</p><div class="row"><button data-x>Chiudi</button></div>`)}};i.click()};
+  b.querySelectorAll('[data-cdel]').forEach(x=>x.onclick=()=>{CATU=CATU.filter(e=>e.id!==x.dataset.cdel);catSaveU();catDialog();renderPanel()})})}
+function catMerge(L){for(const e of L){const i=CATU.findIndex(x=>x.id===e.id);if(i>=0)CATU[i]=e;else CATU.push(e)}catSaveU();changed()}
+const catId=(m,mo)=>'u-'+(m+'-'+mo).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function catFromJson(t){const j=JSON.parse(t),L=Array.isArray(j)?j:j.prodotti;if(!Array.isArray(L))throw new Error('il file non contiene un elenco di prodotti');
+ return L.filter(e=>e&&(e.tipo==='fancoil'||e.tipo==='radiatore')&&e.modello).map(e=>{const {user,...x}=e;return {...x,id:x.id||catId(x.marca||'',x.modello),marca:x.marca||''}})}
+function catFromCsv(t){const ln=t.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());if(ln.length<2)throw new Error('il file è vuoto');const sep=ln[0].includes(';')?';':',';
+ const sp=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
+ const H=sp(ln[0]).map(h=>h.toLowerCase()),ix=k=>H.indexOf(k.toLowerCase()),need=['tipo','marca','modello','fonte'];for(const k of need)if(ix(k)<0)throw new Error(`manca la colonna "${k}"`);
+ const M=new Map(),N=v=>v==null||v===''?null:num(v,null);
+ for(const l of ln.slice(1)){const r=sp(l),g=k=>{const i=ix(k);return i>=0?r[i]:''},tipo=g('tipo').toLowerCase().startsWith('rad')?'radiatore':'fancoil',marca=g('marca'),mo=g('modello');if(!mo)continue;
+  if(!g('fonte'))throw new Error(`${marca} ${mo}: manca la fonte dei dati`);const id=catId(marca,mo);
+  let e=M.get(id);if(!e){e={id,tipo,marca,serie:g('serie'),modello:mo,forma:g('forma'),fonte:g('fonte'),doc:g('scheda'),url:g('pagina'),foto:g('foto')};if(tipo==='fancoil'){e.tubi=2;e.vel=[]}else{e.P50=N(g('P50_W'));e.n=N(g('n'))||1.3;const km=N(g('Km'));if(km)e.Km=km;e.interasse=N(g('interasse_mm'))}M.set(id,e)}
+  if(tipo==='fancoil')e.vel.push({v:g('velocita')||String(e.vel.length+1),aria:N(g('aria_m3h')),Ph:{'45/40':N(g('Ph_45_40_W')),'50/40':N(g('Ph_50_40_W')),'70/60':N(g('Ph_70_60_W'))},Gh:N(g('Gh_lh')),dph:N(g('dph_kPa')),Pc:N(g('Pc_W')),Pcs:N(g('Pcs_W')),Gc:N(g('Gc_lh')),dpc:N(g('dpc_kPa')),Lp:N(g('Lp_dBA'))})}
+ const L=[...M.values()];for(const e of L)if(e.tipo==='radiatore'&&!(e.P50>0||e.Km>0))throw new Error(`${e.marca} ${e.modello}: manca la resa a ΔT 50 K`);return L}
+async function catAdd(){const t=await ask('Nuovo prodotto',[{l:'Tipo',opts:[['fancoil','Ventilconvettore (una velocità; le altre da CSV)'],['radiatore','Radiatore a elementi']]}]);if(!t)return;
+ const fc=t[0]==='fancoil',F=fc?[{l:'Marca'},{l:'Serie'},{l:'Modello'},{l:'Velocità',v:'MED'},{l:'Resa risc. 45/40 °C (W)'},{l:'Resa risc. 50/40 °C (W)'},{l:'Resa risc. 70/60 °C (W)'},{l:'Portata acqua risc. 45/40 (l/h)'},{l:'Δp acqua risc. (kPa)'},{l:'Resa raffr. totale 7/12 °C (W)'},{l:'Resa raffr. sensibile (W)'},{l:'Portata acqua raffr. (l/h)'},{l:'Δp acqua raffr. (kPa)'},{l:'Fonte dei dati (catalogo, revisione)'},{l:'Link alla scheda tecnica'},{l:'Link alla foto sul sito del produttore'}]
+  :[{l:'Marca'},{l:'Serie'},{l:'Modello'},{l:'Resa per elemento a ΔT 50 K (W)'},{l:'Esponente n',v:'1,3'},{l:'Interasse (mm)'},{l:'Fonte dei dati (scheda, norma EN 442)'},{l:'Link alla scheda tecnica'},{l:'Link alla foto sul sito del produttore'}];
+ const r=await ask(fc?'Nuovo ventilconvettore':'Nuovo radiatore',F);if(!r)return;const N=v=>v===''?null:num(v,null);
+ if(!r[2]||!r[fc?13:6])return dialog('<h2>Dati mancanti</h2><p class="note">Servono almeno il modello e la fonte dei dati.</p><div class="row"><button data-x>Chiudi</button></div>');
+ const e=fc?{id:catId(r[0],r[2]),tipo:'fancoil',marca:r[0],serie:r[1],modello:r[2],tubi:2,fonte:r[13],doc:r[14],foto:r[15],vel:[{v:r[3]||'MED',Ph:{'45/40':N(r[4]),'50/40':N(r[5]),'70/60':N(r[6])},Gh:N(r[7]),dph:N(r[8]),Pc:N(r[9]),Pcs:N(r[10]),Gc:N(r[11]),dpc:N(r[12])}]}
+  :{id:catId(r[0],r[2]),tipo:'radiatore',marca:r[0],serie:r[1],modello:r[2],P50:N(r[3]),n:N(r[4])||1.3,interasse:N(r[5]),fonte:r[6],doc:r[7],foto:r[8]};
+ if(!fc&&!(e.P50>0))return dialog('<h2>Dati mancanti</h2><p class="note">Serve la resa per elemento a ΔT 50 K.</p><div class="row"><button data-x>Chiudi</button></div>');
+ catMerge([e]);toast('Prodotto aggiunto');catDialog()}
 
 /* ================= Selezione multipla ================= */
 function selSet(){const S={n:new Set(),p:new Set()};if(cur.multi){cur.multi.n.forEach(x=>S.n.add(x));cur.multi.p.forEach(x=>S.p.add(x))}else if(cur.sel)S[cur.sel.k==='n'?'n':'p'].add(cur.sel.id);return S}
@@ -1573,6 +1666,7 @@ function panelProp(b){
   const ln=linkLine(n),same=P.nodes.filter(x=>x.t==='link'&&x.id!==n.id&&colKey(x)&&colKey(x)===colKey(n)&&linkLine(x)===ln);
   link=`<h3>Collegamento tra piani</h3><p class="note">Le colonne con lo stesso nome sono la stessa colonna: tubesize le collega da sola tra piani consecutivi${DUAL()?', tenendo separate mandata e ritorno':''}.${same.length?` Stessa colonna su: ${esc([...new Set(same.map(x=>SM.get(x.s)?.name))].join(', '))}.`:''}${DUAL()?` Linea: ${ln==='M'?'mandata':ln==='R'?'ritorno':'non ancora definita'}.`:''}</p>${lk.map(x=>`<div class="row"><span class="tag">${esc(SM.get(x.o.s)?.name)} · ${nf(plen(x.p),2)} m${x.p.auto?' · automatico':''}</span><button data-go="${x.o.id}">Vai</button><button data-sel="${x.p.id}">Tubo</button></div>`).join('')||'<p class="note">Non ancora collegata: inserisci una colonna con lo stesso nome su un altro piano.</p>'}
   ${P.sheets.length>1?`<div class="f">${fld('lkS','Collega a',P.sheets.find(x=>x.id!==n.s)?.id,{opts:P.sheets.filter(x=>x.id!==n.s).map(x=>[x.id,`${x.name} (${nf(x.elev,2)} m)`])})}</div><div class="row"><button id="lkB" class="on">Crea la stessa colonna sul piano</button></div>`:'<p class="note">Aggiungi un altro piano per collegare la colonna.</p>'}`}
+ if((n.t==='radiatore'||n.t==='fancoil')&&catGet(n.pr.cat))info+=catInfo(n,nr);
  if(n.t==='pannello'){const m2=modeNow(),fl=fluid(m2==='heat'?P.settings.heat.t:P.settings.cool.t),G=nr&&nr.G>0?nr.G:flow(termP(n,m2==='heat'),m2==='heat'?P.settings.heat.dt:P.settings.cool.dt,fl),pc=panelCalc(n,G,fl);
   info+=`<h3>Circuiti del pannello</h3><dl class="kv"><dt>Potenza</dt><dd>${nf(termP(n,m2==='heat'))} W</dd><dt>Serpentina</dt><dd>${nf(pc.Ls,1)} m</dd><dt>Circuiti</dt><dd>${pc.nc} da ${nf(pc.Lc,1)} m</dd><dt>Portata per circuito</dt><dd>${nf(pc.Gc)} l/h · ${nf(pc.v,2)} m/s</dd><dt>Δp circuito</dt><dd>${nf(pc.dpC/1000,1)} kPa</dd><dt>Δp totale pannello</dt><dd>${nf(pc.dp/1000,1)} kPa</dd><dt>Tubo totale</dt><dd>${nf(pc.Lt,0)} m</dd></dl>${pc.Lc>num(n.pr.Lmax,100)+.5?'<p class="note">Il circuito supera la lunghezza massima: aumenta il numero di circuiti.</p>':''}${pc.v>.6?'<p class="note">Velocità alta nei circuiti: aumenta i circuiti o il diametro.</p>':''}<h3>Area di posa</h3><p class="note">${panPoly(n)?`Area disegnata: ${nf(panArea(n),1)} m².`:'Nessuna area: la superficie è quella inserita a mano.'} Il pannello (il simbolo) è l’attacco al collettore.</p><div class="row"><button id="panDraw" class="on">Disegna area</button>${ROOMOF.get(n.id)&&ROOMOF.get(n.id).poly?'<button id="panRoom">Tutto il locale</button>':''}${panPoly(n)?'<button id="panClr">Rimuovi area</button>':''}<button id="panTrace" class="on">Traccia radiante</button><button id="panCoil">${P.settings.coil===false?'Mostra':'Nascondi'} circuiti</button></div>${n.pr.lay?(layFresh(n)?`<p class="note">Circuiti tracciati dal collettore: le lunghezze sono quelle reali del tracciato.</p>`:`<p class="note"><b>Il tracciato non è aggiornato</b> (area, passo, tubo o collettore cambiati): premi Traccia radiante.</p>`):`<p class="note">${NM.get(n.pr.coll)?'Circuiti non ancora tracciati: premi Traccia radiante.':'Scegli il collettore radiante (o posane uno sulla pianta) e premi Traccia radiante.'}</p>`}`}
  if(n.t==='radiante'){const ps=collPanels(n);if(ps.length){const m2=modeNow(),h2=m2==='heat',fl=fluid(h2?P.settings.heat.t:P.settings.cool.t),G=nr&&nr.G>0?nr.G:flow(termP(n,h2),h2?P.settings.heat.dt:P.settings.cool.dt,fl),rd=radDp(n,G,fl);let rows='',all=[];
@@ -1618,9 +1712,11 @@ function panelProj(b){const S=P.settings;
  ${S.regime==='both'?fld('view','Valori mostrati',S.view,{opts:[['heat','Riscaldamento'],['cool','Raffrescamento']]}):''}
  ${fld('heat.dt','ΔT riscaldamento (K)',S.heat.dt)}${fld('heat.t','T media riscaldamento (°C)',S.heat.t)}
  ${fld('cool.dt','ΔT raffrescamento (K)',S.cool.dt)}${fld('cool.t','T media raffrescamento (°C)',S.cool.t)}
+ ${fld('tai','T ambiente per la resa dei terminali (°C)',S.tai??'',{ph:'20'})}
  ${fld('gly','Glicole etilenico',S.gly,{opts:GLY.map(g=>[g,g?g+' %':'Acqua'])})}
  ${fld('linee','Linee disegnate',S.lines==='dual'?(S.autoR?'auto':'dual'):S.bitubo?'u2':'u1',{opts:[['auto','Mandata e ritorno separati, ritorno automatico'],['dual','Mandata e ritorno separati, disegnati a mano'],['u2','Linea unica = mandata + ritorno (×2)'],['u1','Linea unica = singolo tubo']]})}
  </div>
+ <h3>Catalogo prodotti</h3><p class="note">Radiatori e ventilconvettori con i dati delle schede dei produttori. Puoi aggiungere i tuoi prodotti e importarli da CSV.</p><div class="row"><button id="bCat" type="button">Apri il catalogo</button></div>
  <h3>Criteri di dimensionamento</h3><div class="f" data-obj="set">${fld('rMax','Perdita unitaria max (Pa/m)',S.rMax)}<span class="note">${nf(S.rMax/9.80665,1)} mm c.a./m</span></div>
  <table><tr><th>Ø interno fino a (mm)</th><th class="n">v max (m/s)</th></tr>${S.vmax.map((r,i)=>`<tr><td>${r[0]>=999?'oltre':nf(r[0],1)}</td><td class="n"><input data-vm="${i}" value="${String(r[1]).replace('.',',')}" style="width:80px;text-align:right" aria-label="velocità massima"></td></tr>`).join('')}</table>
  <h3>Perdite localizzate ξ</h3><div class="f" data-obj="set">
@@ -1992,7 +2088,7 @@ function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,
   if(['src','dec','pump','col','acc'].includes(r))add('Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}${r==='pump'?pl:''}`,dimOf(n),'pz',1);
   if(r==='term'&&n.t==='pannello'){const fl=fluid(P.settings.heat.t),G=flow(termP(n,true),P.settings.heat.dt,fl),pc=panelCalc(n,G,fl);
    add('Pannelli radianti',`Pannello radiante a ${n.pr.tipo||'pavimento'} (passo ${nf(num(n.pr.passo,15))} cm)`,'superficie','m²',panArea(n));add('Pannelli radianti','Tubo PE-X per circuiti radianti',n.pr.tubo||'17x2','m',pc.Lt*w);add('Pannelli radianti','Uscita collettore (coppia M/R)',n.pr.tubo||'17x2','pz',pc.nc)}
-  else if(r==='term'){const pw=Math.max(termP(n,true),termP(n,false));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}
+  else if(r==='term'){const e=catGet(n.pr.cat);if(e&&e.tipo==='radiatore'){const o=catOut(n,true);add('Terminali',`${c.l} ${e.marca} ${e.modello}`,`${o?o.nel:'—'} elementi`,'pz',1)}else if(e){const sp=fcVel(e,n);add('Terminali',`${c.l} ${e.marca} ${e.modello}`,`velocità ${sp?sp.v:'—'}`,'pz',1)}else{const pw=Math.max(termP(n,true),termP(n,false));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}}
  rows.sort((a,b)=>a.cat.localeCompare(b.cat)||a.desc.localeCompare(b.desc)||a.dim.localeCompare(b.dim,'it',{numeric:true}));return rows}
 function panelBom(b){const rows=bom();let lastC='';
  b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button><button id="bomDxf">Esporta DXF per AutoCAD</button></div>
@@ -2000,7 +2096,7 @@ function panelBom(b){const rows=bom();let lastC='';
 function exportCsv(k){if(!R)return;const m=modeNow(),MR=R.m[m];let lines=[];
  if(k==='bom'){lines.push('Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
  if(k==='pipe'){lines.push('Da;A;Materiale;Dimensione;Posa;Quota m;Ø int mm;L m;Portata l/h;v m/s;r Pa/m;Δp continue kPa;Δp localizzate kPa;Δp tratto kPa;Δp cumulata kPa');pipeRows(m).forEach(r=>{const pp=P.pipes.find(x=>x.id===r.id)||{};lines.push([r.from,r.to,r.mat,r.size,pp.posa?POSAL[pp.posa]:'',pp.q??'',cf(r.Di,1),cf(r.L,2),cf(r.G,0),cf(r.v,3),cf(r.r,1),cf(r.dpd/1000,3),cf(r.dpl/1000,3),cf(r.dp/1000,3),cf(r.cum/1000,3)].join(';'))})}
- if(k==='term'){lines.push('Terminale;Tipo;Piano;Locale;Potenza W;Portata l/h;Δp cumulata kPa;Δp da bilanciare kPa;Posa;Quota m');P.nodes.filter(n=>['term','dec'].includes(role(n))&&MR.n[n.id]).forEach(n=>{const r=MR.n[n.id];lines.push([n.pr.name,CAT[n.t].l,SM.get(n.s)?.name,ROOMOF.get(n.id)?.name||'',cf(role(n)==='term'?termP(n,m==='heat'):0,0),cf(r.G,0),cf(r.cum/1000,2),cf((r.res||0)/1000,2),n.pr.posa?POSAL[n.pr.posa]:'',n.pr.q??''].join(';'))})}
+ if(k==='term'){lines.push('Terminale;Tipo;Modello;Piano;Locale;Potenza W;Portata l/h;Δp cumulata kPa;Δp da bilanciare kPa;Posa;Quota m');P.nodes.filter(n=>['term','dec'].includes(role(n))&&MR.n[n.id]).forEach(n=>{const r=MR.n[n.id];lines.push([n.pr.name,CAT[n.t].l,catLabel(n),SM.get(n.s)?.name,ROOMOF.get(n.id)?.name||'',cf(role(n)==='term'?termP(n,m==='heat'):0,0),cf(r.G,0),cf(r.cum/1000,2),cf((r.res||0)/1000,2),n.pr.posa?POSAL[n.pr.posa]:'',n.pr.q??''].join(';'))})}
  saveFile(`${fname()}-${k}.csv`,'﻿'+lines.join('\r\n'),'text/csv')}
 
 /* ================= Header ================= */
@@ -2065,7 +2161,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
-window.__ts={get VECS(){return VECS},AD,traceRadiant,icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
+window.__ts={get VECS(){return VECS},AD,traceRadiant,icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM,get CATB(){return CATB},catGet,catOut,catDialog,serialize,bom,sel:(id)=>{cur.sel={k:'n',id};cur.ptab='prop';renderTabs();renderPanel()},tab:t=>{cur.ptab=t;renderTabs();renderPanel()}};
 }
 </script>
 </body>
