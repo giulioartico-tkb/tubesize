@@ -493,18 +493,25 @@ function layoutPanel(n,opt={}){const sh=SM.get(n.s),k=sh.ppm,pl=panPoly(n),c=NM.
  const fl=fluid(P.settings.heat.t),Ptot=termP(n,true),Atot=rects.reduce((t,r)=>t+(r[2]-r[0])*(r[3]-r[1]),0)||1,Gtot=flow(Ptot,P.settings.heat.dt,fl),D=(PTUBI[n.pr.tubo]||PTUBI['17x2'])[1];
  let extra=opt.extra||0,circ=[];
  for(let it=0;it<10;it++){circ=[];let worst=0;
-  for(const r of rects){const Ar=(r[2]-r[0])*(r[3]-r[1])/(k*k),cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,add=opt.addL!=null?opt.addL:(Math.abs(C[0]-cx)+Math.abs(C[1]-cy))/k*.8+1;
-   const long=(r[2]-r[0])>=(r[3]-r[1]),maxN=Math.max(1,Math.floor(Math.max(r[2]-r[0],r[3]-r[1])/(6*p))),nr=Math.min(maxN,Math.max(1,Math.ceil((Ar/(p/k))/Math.max(10,Lmax-2*add)))+extra);
-   for(let j=0;j<nr;j++){let q=long?[r[0]+(r[2]-r[0])*j/nr,r[1],r[0]+(r[2]-r[0])*(j+1)/nr,r[3]]:[r[0],r[1]+(r[3]-r[1])*j/nr,r[2],r[1]+(r[3]-r[1])*(j+1)/nr];
+  for(const r0 of rects){const r=r0.slice(),Ar=(r[2]-r[0])*(r[3]-r[1])/(k*k),cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,add=opt.addL!=null?opt.addL:(Math.abs(C[0]-cx)+Math.abs(C[1]-cy))/k*.8+1;
+   // lato d'ingresso: quello più facile da raggiungere (campo dei percorsi) o il più vicino al collettore
+   const sides=[['t',[cx,r[1]]],['b',[cx,r[3]]],['l',[r[0],cy]],['r',[r[2],cy]]];let side='t',sv=1e18;
+   const need=Math.max(1,Math.ceil((Ar/(p/k))/Math.max(10,Lmax-2*add)))+extra,cap=sd=>Math.floor(((sd==='t'||sd==='b')?r[2]-r[0]:r[3]-r[1])/(6*p));
+   const sc=sides.map(([sd,pt])=>({sd,v:opt.cost?opt.cost(back(pt)):Math.hypot(C[0]-pt[0],C[1]-pt[1])})).sort((a,b)=>a.v-b.v);
+   // il lato più facile da raggiungere che sia abbastanza lungo per affiancare tutte le strisce; altrimenti il più lungo
+   const okS=sc.find(x=>cap(x.sd)>=need)||sc.slice().sort((a,b)=>cap(b.sd)-cap(a.sd)||a.v-b.v)[0];side=okS.sd;
+   let hz=side==='t'||side==='b';let sl=hz?r[2]-r[0]:r[3]-r[1],nr=Math.min(Math.max(1,Math.floor(sl/(6*p))),need);
+   // strisce affiancate che toccano tutte il lato d'ingresso; lungo quel lato resta la fascia per le adduzioni delle strisce più lontane (5 cm a tubo)
+   const band=nr>1?(2*(nr-1)*.05+.03)*k:0,dep=hz?r[3]-r[1]:r[2]-r[0];if(band&&dep-band>4*p){if(side==='t')r[1]+=band;else if(side==='b')r[3]-=band;else if(side==='l')r[0]+=band;else r[2]-=band}else if(band){hz=!hz;sl=hz?r[2]-r[0]:r[3]-r[1];nr=Math.min(Math.max(1,Math.floor(sl/(6*p))),need)}
+   for(let j=0;j<nr;j++){let q=hz?[r[0]+(r[2]-r[0])*j/nr,r[1],r[0]+(r[2]-r[0])*(j+1)/nr,r[3]]:[r[0],r[1]+(r[3]-r[1])*j/nr,r[2],r[1]+(r[3]-r[1])*(j+1)/nr];
     // distanza dalle pareti sui lati di confine, mezzo passo verso i circuiti vicini
     const ins=(x,y,dx,dy)=>onB(x+dx*1.5,y+dy*1.5)?w:p/2;const mx=(q[0]+q[2])/2,my=(q[1]+q[3])/2;
     const l=q[0]+ins(q[0],my,-1,0),t=q[1]+ins(mx,q[1],0,-1),rr=q[2]-ins(q[2],my,1,0),b=q[3]-ins(mx,q[3],0,1);if(rr-l<2*p||b-t<2*p)continue;
     // spirale controcorrente: mandata verso l'interno a passo 2p, ritorno intercalato verso l'esterno
     let M=spiralIn(0,0,rr-l,b-t,2*p),Rr=spiralIn(p,p,rr-l-p,b-t-p,2*p);
-    // l'ingresso va nell'angolo più vicino al collettore
-    let fx=Math.abs(C[0]-l)>Math.abs(C[0]-rr),fy=Math.abs(C[1]-t)>Math.abs(C[1]-b);
-    // con il campo dei percorsi: l'ingresso va nell'angolo più facile da raggiungere dal collettore
-    if(opt.cost){let bv=1e18;for(const X of [0,1])for(const Y of [0,1]){const v=opt.cost(back([X?rr:l,Y?b:t]));if(v<bv-1e-6){bv=v;fx=!!X;fy=!!Y}}}
+    // ingresso in un angolo del lato d'ingresso: dei due, il più facile da raggiungere
+    let fx=side==='r',fy=side==='b';const cv=pt=>opt.cost?opt.cost(back(pt)):Math.hypot(C[0]-pt[0],C[1]-pt[1]);
+    if(hz)fx=cv([rr,fy?b:t])<cv([l,fy?b:t]);else fy=cv([fx?rr:l,b])<cv([fx?rr:l,t]);
     const map=pt=>[fx?rr-pt[0]:l+pt[0],fy?b-pt[1]:t+pt[1]];M=M.map(map);Rr=Rr.map(map);
     const Rout=Rr.slice().reverse(),coil=M.concat(Rout);
     circ.push({coil,q:[l,t,rr,b],A:(rr-l+p)*(b-t+p)/(k*k)})}}
@@ -584,6 +591,7 @@ function adRoute(G,S,T,own){const {g,dirs}=G,ND=dirs.length,F=G.F;
  return cl}
 // lunghezza (m) di un percorso sopra serpentine di altri circuiti
 function adOver(G,path,own){const g=G.g;let L=0;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/(g*.5)));for(let t=0;t<n;t++){const x=a[0]+(b[0]-a[0])*(t+.5)/n,y=a[1]+(b[1]-a[1])*(t+.5)/n,ci=Math.floor((x-G.x0)/g),cj=Math.floor((y-G.y0)/g);if(ci<0||cj<0||ci>=G.W||cj>=G.H)continue;const co=G.coil[cj*G.W+ci];if(co>=0&&co!==own&&!G.cor[cj*G.W+ci]&&(own<0||G.cids[co].pi!==G.cids[own].pi))L+=l/n}}return L/G.k}
+function adOwn(G,path,own){const g=G.g;let L=0;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/(g*.5)));for(let t=0;t<n;t++){const x=a[0]+(b[0]-a[0])*(t+.5)/n,y=a[1]+(b[1]-a[1])*(t+.5)/n,ci=Math.floor((x-G.x0)/g),cj=Math.floor((y-G.y0)/g);if(ci<0||cj<0||ci>=G.W||cj>=G.H)continue;const co=G.coil[cj*G.W+ci];if(co>=0&&co!==own&&own>=0&&G.cids[co].pi===G.cids[own].pi)L+=l/n}}return L/G.k}
 // traccia tutte le adduzioni di un collettore; restituisce i percorsi per circuito
 // tutte le adduzioni di un collettore: albero dei percorsi di costo minimo dal collettore (i circuiti che vanno nella stessa direzione
 // condividono il tracciato), poi ogni tubo prende la sua corsia nel fascio, a 10 cm, nello stesso ordine lungo tutto il percorso (senza incroci)
@@ -612,7 +620,7 @@ function adRouteAll(G,c,lays){const k=G.k,g=G.g,list=[],ND=G.dirs.length;lays.fo
   let cl=[pts[0]];for(let i=1;i<pts.length;i++){const a=cl[cl.length-1];if(Math.hypot(pts[i][0]-a[0],pts[i][1]-a[1])>.05*g)cl.push(pts[i])}
   for(let ch=1;ch;){ch=0;for(let i=1;i+1<cl.length;i++){const a=cl[i-1],b=cl[i],q=cl[i+1],cr=Math.abs((b[0]-a[0])*(q[1]-b[1])-(b[1]-a[1])*(q[0]-b[0]));if(cr<.01*Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(q[0]-b[0],q[1]-b[1])+1e-9){cl.splice(i,1);ch=1;break}}}
   p.path=cl}
- for(const x of list){const pm=pipes.find(p=>p.x===x&&p.kind==='M'),pr=pipes.find(p=>p.x===x&&p.kind==='R');x.aM=pm.path;x.aR=pr.path.slice().reverse();x.over=adOver(G,x.aM,x.id)+adOver(G,x.aR,x.id);if(AD.dbg&&x.over>.3)AD.dbg.push([lays[x.pi]&&x.pi,x.j,+x.over.toFixed(1),AD.stamp])}
+ for(const x of list){const pm=pipes.find(p=>p.x===x&&p.kind==='M'),pr=pipes.find(p=>p.x===x&&p.kind==='R');x.aM=pm.path;x.aR=pr.path.slice().reverse();x.over=adOver(G,x.aM,x.id)+adOver(G,x.aR,x.id);x.own=adOwn(G,x.aM,x.id)+adOwn(G,x.aR,x.id);if(AD.dbg&&x.over>.3)AD.dbg.push([lays[x.pi]&&x.pi,x.j,+x.over.toFixed(1),AD.stamp])}
  return {list,fail}}
 // fasce da lasciare libere in ogni pannello: i tratti delle adduzioni (degli altri circuiti) che cadono nel pannello
 function adStrips(G,pans,lays,res){const out=pans.map(()=>[]),hw=.06*G.k+.5*Math.max(...lays.map(L=>L.p||.15))*G.k;
@@ -644,11 +652,11 @@ function traceRadiant(mk){const cols=P.nodes.filter(n=>n.t==='radiante');
    const k=s.ppm,fl=fluid(P.settings.heat.t);let over=0;
    rs.forEach((r,pi)=>{const L=lays[pi],D=(PTUBI[r.n.pr.tubo]||PTUBI['17x2'])[1];L.circ.forEach((ci,j)=>{const x=res.list.find(y=>y.pi===pi&&y.j===j);const R1=q=>[+q[0].toFixed(1),+q[1].toFixed(1)];
      if(x){ci.aM=x.aM.map(R1);ci.aR=x.aR.map(R1);over+=x.over}ci.L=+(ci.Lc+(plLen(ci.aM)+plLen(ci.aR))/k).toFixed(2);delete ci._q;delete ci.G});
-    r.L=L;r.n.pr.lay=L});OV.set(c,{over,fail:res.fail})}});
+    r.L=L;r.n.pr.lay=L});OV.set(c,{over,own:res.list.reduce((t,x)=>t+(x.own||0),0),fail:res.fail})}});
  rep.forEach(r=>{r.L=r.n.pr.lay});
  const byC=new Map();for(const r of rep){if(!byC.has(r.c))byC.set(r.c,[]);byC.get(r.c).push(r)}
  const fl=fluid(P.settings.heat.t);
- dialog(`<h2>Circuiti tracciati</h2>${[...byC].map(([c,rs])=>{const all=rs.flatMap(r=>r.L.circ.map(x=>({...x,Lmax:num(r.n.pr.Lmax,100),rm:ROOMOF.get(r.n.id)?.name||r.n.pr.name}))),Lm=Math.max(...all.map(x=>x.L)),over=all.filter(x=>x.L>x.Lmax+.5);return `<p class="note"><b>${esc(c.pr.name||'Collettore')}</b>: ${all.length} circuiti su ${rs.length} pannelli · circuito più lungo ${nf(Lm,1)} m · tubo ${nf(all.reduce((t,x)=>t+x.L,0),0)} m.</p>${over.length?`<p class="note warnc">${over.length} circuiti superano la lunghezza massima (${esc([...new Set(over.map(x=>x.rm))].slice(0,5).join(', '))}): le adduzioni dal collettore sono troppo lunghe. Avvicina il collettore o posane un altro più vicino a quei locali.</p>`:''}${(()=>{const o=OV.get(c);if(!o)return '';const low=rs.filter(r=>panArea(r.n)>4&&r.L.cov<.6*panArea(r.n));return (low.length?`<p class="note warnc">In ${esc(low.slice(0,5).map(r=>ROOMOF.get(r.n.id)?.name||r.n.pr.name).join(', '))} le adduzioni degli altri locali occupano molta superficie (serpentina su meno del 60%): conviene spostare il collettore in un corridoio o vicino a una parete, o aggiungerne uno.</p>`:'')+(o.over>1?`<p class="note warnc">${nf(o.over,1)} m di adduzioni passano comunque sopra serpentine di altri locali: non c’è un passaggio libero. Sposta il collettore o aggiungine uno.</p>`:'')+(o.fail?`<p class="note warnc">${o.fail} adduzioni non hanno trovato un percorso dentro l’edificio: sono tracciate dritte, controllale.</p>`:'')})()}`}).join('')}<p class="note">Adduzioni parallele o ortogonali alle pareti di ogni locale (anche nelle ali inclinate), affiancate a 5 cm, di preferenza nei corridoi e lungo le pareti: dove attraversano un locale la sua serpentina lascia libera la fascia. Schema a spirale controcorrente (mandata verso il centro, ritorno intercalato verso l’esterno), distanza dalle pareti ${UFH.wall} cm (modificabile nel pannello), circuiti divisi per restare entro la lunghezza massima e circa ${UFH.dpMax} kPa. Il dettaglio dei circuiti è nel pannello del collettore.</p><div class="row"><button data-x class="on">OK</button></div>`)}}
+ dialog(`<h2>Circuiti tracciati</h2>${[...byC].map(([c,rs])=>{const all=rs.flatMap(r=>r.L.circ.map(x=>({...x,Lmax:num(r.n.pr.Lmax,100),rm:ROOMOF.get(r.n.id)?.name||r.n.pr.name}))),Lm=Math.max(...all.map(x=>x.L)),over=all.filter(x=>x.L>x.Lmax+.5);return `<p class="note"><b>${esc(c.pr.name||'Collettore')}</b>: ${all.length} circuiti su ${rs.length} pannelli · circuito più lungo ${nf(Lm,1)} m · tubo ${nf(all.reduce((t,x)=>t+x.L,0),0)} m.</p>${over.length?`<p class="note warnc">${over.length} circuiti superano la lunghezza massima (${esc([...new Set(over.map(x=>x.rm))].slice(0,5).join(', '))}): le adduzioni dal collettore sono troppo lunghe. Avvicina il collettore o posane un altro più vicino a quei locali.</p>`:''}${(()=>{const o=OV.get(c);if(!o)return '';const low=rs.filter(r=>panArea(r.n)>4&&r.L.cov<.6*panArea(r.n));return (low.length?`<p class="note warnc">In ${esc(low.slice(0,5).map(r=>ROOMOF.get(r.n.id)?.name||r.n.pr.name).join(', '))} le adduzioni degli altri locali occupano molta superficie (serpentina su meno del 60%): conviene spostare il collettore in un corridoio o vicino a una parete, o aggiungerne uno.</p>`:'')+(o.own>1?`<p class="note warnc">${nf(o.own,1)} m di adduzioni passano sopra altre serpentine dello stesso locale (locali con più zone): controllale.</p>`:'')+(o.over>1?`<p class="note warnc">${nf(o.over,1)} m di adduzioni passano comunque sopra serpentine di altri locali: non c’è un passaggio libero. Sposta il collettore o aggiungine uno.</p>`:'')+(o.fail?`<p class="note warnc">${o.fail} adduzioni non hanno trovato un percorso dentro l’edificio: sono tracciate dritte, controllale.</p>`:'')})()}`}).join('')}<p class="note">Adduzioni parallele o ortogonali alle pareti di ogni locale (anche nelle ali inclinate), affiancate a 5 cm, di preferenza nei corridoi e lungo le pareti: dove attraversano un locale la sua serpentina lascia libera la fascia. Schema a spirale controcorrente (mandata verso il centro, ritorno intercalato verso l’esterno), distanza dalle pareti ${UFH.wall} cm (modificabile nel pannello), circuiti divisi per restare entro la lunghezza massima e circa ${UFH.dpMax} kPa. Il dettaglio dei circuiti è nel pannello del collettore.</p><div class="row"><button data-x class="on">OK</button></div>`)}}
 function drawPoly(g,pts,rad){if(pts.length<2)return;const S=pts.map(q=>w2s(q[0],q[1]));g.beginPath();g.moveTo(S[0][0],S[0][1]);for(let i=1;i<S.length-1;i++){const a=S[i-1],c=S[i],d=S[i+1],l1=Math.hypot(c[0]-a[0],c[1]-a[1]),l2=Math.hypot(d[0]-c[0],d[1]-c[1]),cr=Math.abs((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/((l1*l2)||1);if(cr<.02||l1<.5||l2<.5){g.lineTo(c[0],c[1]);continue}g.arcTo(c[0],c[1],d[0],d[1],Math.min(rad,.45*l1,.45*l2))}g.lineTo(S[S.length-1][0],S[S.length-1][1]);g.stroke()}
 
 /* ---- Posizione dei componenti in linea: mandata, ritorno o entrambi ---- */
