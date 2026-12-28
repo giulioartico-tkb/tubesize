@@ -380,7 +380,7 @@ const reindex=()=>{NM=new Map(P.nodes.map(n=>[n.id,n]));SM=new Map(P.sheets.map(
 function defSettings(){return {regime:'heat',view:'heat',heat:{dt:10,t:60},cool:{dt:5,t:10},gly:0,bitubo:true,rMax:150,
  vmax:[[16.5,.7],[22,.8],[28,.9],[37,1],[43,1.1],[54,1.2],[70,1.4],[82,1.6],[999,2]],
  xi:{curve:'normale',der:1,conf:1,pass:0,doppia:3,red:.5,enl:1},waste:10,mat:'multistrato',ortho:true,lp:true,ln:true,lt:true}}
-function blank(){return {v:1,name:'Nuovo progetto',seq:2,rooms:[],settings:Object.assign(defSettings(),{lines:'dual',bitubo:false}),sheets:[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:false,op:.85}],nodes:[],pipes:[]}}
+function blank(){return {v:1,name:'Nuovo progetto',seq:2,rooms:[],settings:Object.assign(defSettings(),{lines:'dual',bitubo:false,autoR:true}),sheets:[{id:'s1',name:'Piano terra',elev:0,ppm:40,bg:false,op:.85}],nodes:[],pipes:[]}}
 
 /* ================= Calcolo ================= */
 const interp=(t,a)=>{t=clamp(t,10,90);const i=Math.min(7,Math.floor((t-10)/10)),f=(t-10-i*10)/10;return a[i]+(a[i+1]-a[i])*f};
@@ -871,7 +871,7 @@ function syncRisers(){
 function riserWarn(R){if(!R||P.sheets.length<2)return;const seen=new Set();for(const n of P.nodes){if(n.t!=='link'||!pipesOf(n.id).length)continue;const k=colKey(n)+'|'+linkLine(n);
  if(pipesOf(n.id).some(p=>{const o=NM.get(p.a===n.id?p.b:p.a);return o&&o.s!==n.s})||seen.has(k))continue;seen.add(k);
  R.warn.push(`Colonna ${n.pr.name||'senza nome'}${DUAL()&&linkLine(n)?(linkLine(n)==='M'?' (mandata)':' (ritorno)'):''}: c’è solo su ${SM.get(n.s)?.name||'un piano'}. Inserisci una colonna con lo stesso nome sugli altri piani per collegarla.`)}}
-function changed(){reindex();syncRisers();indexRooms();try{R=calc();riserWarn(R)}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
+function changed(){reindex();if(pruneTwins())cleanup();syncRisers();indexRooms();try{R=calc();riserWarn(R)}catch(e){console.error(e);R=null}dirty=true;renderPanel();autosave()}
 let asT=0;function autosave(){clearTimeout(asT);asT=setTimeout(()=>{try{localStorage.setItem(LSK,serialize(true))}catch(e){try{localStorage.setItem(LSK,serialize(false))}catch(_){}}},600)}
 function serialize(img=true){const o=JSON.parse(snap());if(img){o.images={};o.vectors={};for(const s of P.sheets){if(IMGS[s.id])o.images[s.id]=IMGS[s.id].src;if(VECS[s.id]&&IMGS[s.id])o.vectors[s.id]=VECS[s.id]}}return JSON.stringify(o)}
 function load(o){
@@ -939,11 +939,44 @@ function addPipe(a,b,mat,ap,bp){const p={id:pid(),a,b,mat:mat||P.settings.mat};i
 function splitPipe(p,q){const n=addNode('nodo',q[0],q[1],NM.get(p.a).s);const L=p.len!=null&&p.len!==''?num(p.len,0):null,a=NM.get(p.a),b=NM.get(p.b);
  const t=Math.hypot(q[0]-a.x,q[1]-a.y)/(Math.hypot(b.x-a.x,b.y-a.y)||1);
  const p1=Object.assign({},p,{id:pid(),b:n.id}),p2=Object.assign({},p,{id:pid(),a:n.id});delete p1.bp;delete p2.ap;if(L!=null){p1.len=+(L*t).toFixed(2);p2.len=+(L*(1-t)).toFixed(2)}
- P.pipes.splice(P.pipes.indexOf(p),1,p1,p2);return n}
+ P.pipes.splice(P.pipes.indexOf(p),1,p1,p2);NM.set(n.id,n);if(AUTOR()&&!p.rof)splitTwin(p,n,p1,p2);return n}
+/* ---- Ritorno automatico: a due linee si traccia la mandata e il ritorno si disegna da solo, parallelo e collegato ai pin R.
+   Il ritorno resta fatto di tubi e nodi normali: si sposta, si modifica e si cancella come gli altri. tubo.rof / nodo.rof = mandata da cui nasce. */
+const AUTOR=()=>DUAL()&&!!P.settings.autoR,ROFF=.25;// m tra mandata e ritorno
+function twinNode(n){return n&&P.nodes.find(x=>x.rof===n.id)}
+function twinEnd(n,pk){const ps=pinsOf(n);
+ if(pk){const q=ps.find(x=>x.id===pk);if(q&&q.line==='M'){const r=pk.replace(/M$/,'R');if(ps.some(x=>x.id===r))return {n,pk:r}}}
+ let tn=twinNode(n);if(tn)return {n:tn};
+ if(n.t==='link'){if(!n.pr.line)n.pr.line='M';tn=P.nodes.find(x=>x.t==='link'&&x.s===n.s&&x.id!==n.id&&colKey(x)===colKey(n)&&linkLine(x)==='R');
+  if(!tn){tn=addNode('link',n.x,n.y,n.s);tn.pr=Object.assign({},n.pr,{line:'R'})}if(!tn.rof)tn.rof=n.id;return {n:tn}}
+ tn=addNode('nodo',n.x,n.y,n.s);tn.rof=n.id;return {n:tn}}
+function mPipes(n){const tw=new Set(P.pipes.filter(p=>p.rof).map(p=>p.rof));return pipesOf(n.id).filter(p=>tw.has(p.id))}
+function placeTwin(n){const tn=twinNode(n);if(!tn||tn.rman||tn.s!==n.s)return;const sh=SM.get(n.s),d=(tn.t==='link'?.7:ROFF)*((sh&&sh.ppm)||40);
+ const dir=(p,o)=>{const a=NM.get(p.a),b=NM.get(p.b),dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1;return [dx/l,dy/l]};
+ const ps=mPipes(n),inn=ps.filter(p=>p.b===n.id),out=ps.filter(p=>p.a===n.id);
+ let u1=inn.length?dir(inn[0]):out.length?dir(out[0]):null;if(!u1){tn.x=n.x;tn.y=n.y+d;return}
+ let u2=u1,best=2;for(const p of [...out,...inn.slice(1)]){const u=dir(p),c=Math.abs(u[0]*u1[0]+u[1]*u1[1]);if(c<best-1e-6){best=c;u2=u}}
+ const n1=[-u1[1],u1[0]],n2=[-u2[1],u2[0]],k=1+n1[0]*n2[0]+n1[1]*n2[1];
+ const m=k<.2?n1:[(n1[0]+n2[0])/k,(n1[1]+n2[1])/k];tn.x=n.x+m[0]*d;tn.y=n.y+m[1]*d}
+function retwin(ids){const set=new Set();for(const id of ids){const n=NM.get(id);if(!n)continue;set.add(n);for(const p of mPipes(n)){const o=NM.get(p.a===id?p.b:p.a);if(o)set.add(o)}}set.forEach(placeTwin)}
+function mkReturn(p){const A=NM.get(p.a),B=NM.get(p.b);if(!A||!B)return;
+ for(const [n,k] of [[A,'ap'],[B,'bp']])if(!p[k]){const m=pinsOf(n).filter(x=>x.line==='M');if(m.length){const used=new Set(pipesOf(n.id).map(x=>x.a===n.id?x.ap:x.bp));p[k]=(m.find(x=>!used.has(x.id))||m[0]).id}}
+ const ea=twinEnd(A,p.ap),eb=twinEnd(B,p.bp);if(ea.n===eb.n&&ea.pk===eb.pk)return;
+ const tp=addPipe(ea.n.id,eb.n.id,p.mat,ea.pk,eb.pk);tp.rof=p.id;if(p.posa)tp.posa=p.posa;if(p.posa===undefined)delete tp.posa;
+ reindex();retwin([A.id,B.id])}
+// a mandata divisa (T o componente in linea): si divide anche il ritorno, alla stessa altezza
+function splitTwin(p,n,p1,p2){const tw=P.pipes.filter(x=>x.rof===p.id);if(!tw.length)return;const a=NM.get(p1.a),b=NM.get(p2.b);
+ const par=(x,y)=>{const dx=b.x-a.x,dy=b.y-a.y;return ((x-a.x)*dx+(y-a.y)*dy)/((dx*dx+dy*dy)||1)},tn0=par(n.x,n.y);
+ let best=null,bd=1e18,bq=null;for(const x of tw){const A=NM.get(x.a),B=NM.get(x.b);if(!A||!B)continue;const dx=B.x-A.x,dy=B.y-A.y,t=clamp(((n.x-A.x)*dx+(n.y-A.y)*dy)/((dx*dx+dy*dy)||1),.02,.98),q=[A.x+t*dx,A.y+t*dy],dd=Math.hypot(q[0]-n.x,q[1]-n.y);if(dd<bd){bd=dd;best=x;bq=q}}
+ if(best){const j=splitPipe(best,bq);j.rof=n.id}
+ for(const x of P.pipes.filter(x=>x.rof===p.id)){const A=NM.get(x.a),B=NM.get(x.b);if(!A||!B)continue;x.rof=par((A.x+B.x)/2,(A.y+B.y)/2)<tn0?p1.id:p2.id}}
+function pruneTwins(){if(!AUTOR())return false;const ids=new Set(P.pipes.map(p=>p.id)),nids=new Set(P.nodes.map(n=>n.id));const n0=P.pipes.length;
+ P.pipes=P.pipes.filter(p=>!p.rof||ids.has(p.rof));P.nodes.forEach(n=>{if(n.rof&&!nids.has(n.rof))delete n.rof});return P.pipes.length!==n0}
 function pipesOf(id){return P.pipes.filter(p=>p.a===id||p.b===id)}
 function delNode(n){const ps=pipesOf(n.id);
  if(ps.length===2&&n.t!=='nodo'){setType(n,'nodo');return}
- if(ps.length===2&&n.t==='nodo'){const [p1,p2]=ps,o1=p1.a===n.id?p1.b:p1.a,o2=p2.a===n.id?p2.b:p2.a;p1.a=o1;p1.b=o2;if(p1.len!=null||p2.len!=null)p1.len=null;P.pipes=P.pipes.filter(p=>p!==p2)}
+ if(ps.length===2&&n.t==='nodo'){const [p1,p2]=ps,o1=p1.a===n.id?p1.b:p1.a,o2=p2.a===n.id?p2.b:p2.a,tn=AUTOR()&&twinNode(n);p1.a=o1;p1.b=o2;if(p1.len!=null||p2.len!=null)p1.len=null;P.pipes=P.pipes.filter(p=>p!==p2);
+  if(tn){P.pipes.forEach(x=>{if(x.rof===p2.id)x.rof=p1.id});if(tn.t==='nodo'&&pipesOf(tn.id).length===2){delete tn.rof;delNode(tn)}}}
  else P.pipes=P.pipes.filter(p=>p.a!==n.id&&p.b!==n.id);
  P.nodes=P.nodes.filter(x=>x!==n);cleanup()}
 function cleanup(){const used=new Set();P.pipes.forEach(p=>{used.add(p.a);used.add(p.b)});P.nodes=P.nodes.filter(n=>n.t!=='nodo'||used.has(n.id));reindex()}
@@ -1045,6 +1078,7 @@ function render(){
   const [ax,ay]=p.ap?pinXY(a,p.ap):w2s(a.x,a.y),[bx,by]=p.bp?pinXY(b,p.bp):w2s(b.x,b.y),rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id];
   let col='#a39aa0',w=2;if(rp&&rp.D){w=clamp(1.5+rp.D*.06,2,7);col=res?ucol(res.util):'#256652'}
   if(isSelP(p.id)){g.strokeStyle='rgba(59,254,186,.75)';g.lineWidth=w+8;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+  const lnP=DUAL()?(rp&&rp.line||lineOfPipe(p)):'';if(lnP==='M'||lnP==='R'){g.strokeStyle=lnP==='M'?'rgba(229,72,77,.55)':'rgba(62,123,250,.55)';g.lineWidth=w+3.5;g.lineCap='round';g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
   g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.setLineDash(rp&&!rp.loop?(rp.line==='R'?[10,5]:[]):[3,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   if(rp&&R.run[p.id]){const k=R.run[p.id],L=Math.hypot(bx-ax,by-ay);if(!runBest[k]||runBest[k].L<L)runBest[k]={L,p,ax,ay,bx,by}}}
  // nodi
@@ -1104,7 +1138,7 @@ function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
 const HINTS={align:'Allinea la piantina: clicca un angolo sulla piantina (aggancio alle linee del DWG/PDF), poi lo stesso angolo sui locali IFC (aggancio ai vertici). Ripeti con un secondo angolo lontano. Esc annulla.',area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
-function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=HINTS[t];cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
+function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=(HINTS[t]+(t==='pipe'&&P&&AUTOR()?' Ritorno automatico: traccia la mandata (bordo rosso), il ritorno tratteggiato (bordo blu) si disegna da solo e puoi spostarlo o modificarlo.':''));cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const {x,y}=evp(e),v=V(),f=Math.exp(-e.deltaY*.0015),z=clamp(v.z*f,.02,40);v.ox=x-(x-v.ox)*z/v.z;v.oy=y-(y-v.oy)*z/v.z;v.z=z;dirty=true;scaleInfo()},{passive:false});
@@ -1129,8 +1163,9 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
 cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;draw.snap=cur.tool==='pipe'&&P?snapAt(m):null;
  if(drag&&drag.k==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const v=V();v.ox=drag.ox+dx;v.oy=drag.oy+dy}
  if(drag&&drag.k==='box'){drag.x1=m.x;drag.y1=m.y}
- if(drag&&drag.k==='multi'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;const dx=m.w[0]-drag.w0[0],dy=m.w[1]-drag.w0[1];drag.ids.forEach((id,i)=>{const o=NM.get(id);if(o){o.x=drag.org[i][0]+dx;o.y=drag.org[i][1]+dy}})}
- if(drag&&drag.k==='node'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;drag.n.x=m.w[0];drag.n.y=m.w[1];
+ if(drag&&drag.k==='multi'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;const dx=m.w[0]-drag.w0[0],dy=m.w[1]-drag.w0[1];drag.ids.forEach((id,i)=>{const o=NM.get(id);if(o){o.x=drag.org[i][0]+dx;o.y=drag.org[i][1]+dy}});
+  if(AUTOR()){const S=new Set(drag.ids);drag.ids.forEach(id=>{const o=NM.get(id);if(o&&o.rof&&!S.has(o.rof))o.rman=1});retwin(drag.ids.filter(id=>!NM.get(id)?.rof))}}
+ if(drag&&drag.k==='node'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;drag.n.x=m.w[0];drag.n.y=m.w[1];if(AUTOR()){if(drag.n.rof)drag.n.rman=1;else retwin([drag.n.id])}
   const o=hitNode(m.x,m.y,drag.n.id);drag.tgt=o}
  const w=m.w,s=sheet();$('#scl').textContent=`x ${nf(w[0]/s.ppm,2)} m · y ${nf(w[1]/s.ppm,2)} m · scala ${nf(s.ppm,1)} px/m`;dirty=true});
 cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
@@ -1146,15 +1181,15 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
 function hitPipeEx(x,y,skip,nid){let best=null,bd=8;for(const p of P.pipes){if(skip.has(p.id)||p.a===nid||p.b===nid)continue;const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b||a.s!==cur.sheet||b.s!==cur.sheet)continue;const [ax,ay]=w2s(a.x,a.y),[bx,by]=w2s(b.x,b.y),dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1,t=clamp(((x-ax)*dx+(y-ay)*dy)/L2,.02,.98),px=ax+t*dx,py=ay+t*dy,d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best={p,q:s2w(px,py)}}}return best}
 /* Aggancio: mentre si traccia, il punto si aggancia a un pin, a un nodo/angolo o a un tubo vicino (crea la T). A due linee solo sulla stessa linea (M con M, R con R). */
 const SNAP_N=16,SNAP_P=14;
-function lineOfPipe(p){const rp=R&&R.pipe[p.id];if(rp&&rp.line)return rp.line;for(const [id,pk] of [[p.a,p.ap],[p.b,p.bp]]){const n=NM.get(id),q=n&&pk&&pinsOf(n).find(x=>x.id===pk);if(q&&q.line)return q.line}return null}
+function lineOfPipe(p){if(p.rof)return 'R';const rp=R&&R.pipe[p.id];if(rp&&rp.line)return rp.line;for(const [id,pk] of [[p.a,p.ap],[p.b,p.bp]]){const n=NM.get(id),q=n&&pk&&pinsOf(n).find(x=>x.id===pk);if(q&&q.line)return q.line}return null}
 function lineOfNode(id){for(const p of pipesOf(id)){const l=lineOfPipe(p);if(l)return l}return null}
-function drawLine(){if(!DUAL()||!draw.last)return null;if(draw.line)return draw.line;const a=NM.get(draw.last);if(!a)return null;if(draw.lastPin){const q=pinsOf(a).find(x=>x.id===draw.lastPin);if(q&&q.line)return q.line}return CAT[a.t]?.role==='j'?lineOfNode(a.id):null}
+function drawLine(){if(!DUAL()||!draw.last)return null;if(draw.line)return draw.line;const a=NM.get(draw.last);if(!a)return null;if(draw.lastPin){const q=pinsOf(a).find(x=>x.id===draw.lastPin);if(q&&q.line)return q.line}return CAT[a.t]?.role==='j'?(AUTOR()&&a.t==='nodo'&&mPipes(a).length?'M':lineOfNode(a.id)):null}
 function snapAt(m){
  const hp0=hitPin(m.x,m.y);if(hp0)return {k:'node',n:hp0.n,pk:hp0.pk};
  const ln=drawLine(),okL=l=>!ln||!l||l===ln,a=draw.last&&NM.get(draw.last),A=a&&a.s===cur.sheet?a:null;
  let q=A?orthoPt(A,m.w,m.shift):m.w;const [qx,qy]=w2s(...q);
  // nodi e angoli
- let bn=null,bd=SNAP_N;for(const n of P.nodes){if(n.s!==cur.sheet||n.id===draw.last)continue;const [sx,sy]=w2s(n.x,n.y),d=Math.min(Math.hypot(sx-m.x,sy-m.y),Math.hypot(sx-qx,sy-qy));if(d<bd&&(n.t!=='nodo'||okL(lineOfNode(n.id)))){bd=d;bn=n}}
+ let bn=null,bd=SNAP_N;for(const n of P.nodes){if(n.s!==cur.sheet||n.id===draw.last)continue;const [sx,sy]=w2s(n.x,n.y),d=Math.min(Math.hypot(sx-m.x,sy-m.y),Math.hypot(sx-qx,sy-qy));if(d<bd&&(n.t!=='nodo'||okL(n.rof?'R':lineOfNode(n.id)))){bd=d;bn=n}}
  if(bn)return {k:'node',n:bn,pk:bn.t==='nodo'?null:nearPin(bn,m.x,m.y)};
  // tubi: prima l'incrocio con la direzione ortogonale, poi il punto più vicino
  let best=null,bp=SNAP_P;
@@ -1172,7 +1207,8 @@ function pipeClick(m){
  commit(()=>{let t;
   if(hn)t=hn;else t=sn.k==='pipe'?splitPipe(sn.p,sn.q):addNode('nodo',sn.q[0],sn.q[1]);
   let added=false;if(draw.last&&draw.last!==t.id&&NM.get(draw.last)){addPipe(draw.last,t.id,$('#mat').value,draw.lastPin,pk);added=true}
-  const ln=drawLine()||(pk&&(pinsOf(t).find(x=>x.id===pk)||{}).line)||(t.t==='nodo'?lineOfNode(t.id):null);
+  const ln=drawLine()||(pk&&(pinsOf(t).find(x=>x.id===pk)||{}).line)||(t.t==='nodo'?(AUTOR()&&mPipes(t).length?'M':lineOfNode(t.id)):null);
+  if(added&&AUTOR()&&ln==='M')mkReturn(P.pipes[P.pipes.length-1]);
   draw.last=t.id;draw.lastPin=pk;draw.line=ln||null;if(added&&role(t)==='term'){draw.last=null;draw.lastPin=null;draw.line=null}});
 }
 function autoPins(n){const pins=pinsOf(n);if(!pins.length)return;const ps=pipesOf(n.id),[nx,ny]=w2s(n.x,n.y);
@@ -1419,7 +1455,7 @@ function panelProj(b){const S=P.settings;
  ${fld('heat.dt','ΔT riscaldamento (K)',S.heat.dt)}${fld('heat.t','T media riscaldamento (°C)',S.heat.t)}
  ${fld('cool.dt','ΔT raffrescamento (K)',S.cool.dt)}${fld('cool.t','T media raffrescamento (°C)',S.cool.t)}
  ${fld('gly','Glicole etilenico',S.gly,{opts:GLY.map(g=>[g,g?g+' %':'Acqua'])})}
- ${fld('linee','Linee disegnate',S.lines==='dual'?'dual':S.bitubo?'u2':'u1',{opts:[['dual','Mandata e ritorno separati'],['u2','Linea unica = mandata + ritorno (×2)'],['u1','Linea unica = singolo tubo']]})}
+ ${fld('linee','Linee disegnate',S.lines==='dual'?(S.autoR?'auto':'dual'):S.bitubo?'u2':'u1',{opts:[['auto','Mandata e ritorno separati, ritorno automatico'],['dual','Mandata e ritorno separati, disegnati a mano'],['u2','Linea unica = mandata + ritorno (×2)'],['u1','Linea unica = singolo tubo']]})}
  </div>
  <h3>Criteri di dimensionamento</h3><div class="f" data-obj="set">${fld('rMax','Perdita unitaria max (Pa/m)',S.rMax)}<span class="note">${nf(S.rMax/9.80665,1)} mm c.a./m</span></div>
  <table><tr><th>Ø interno fino a (mm)</th><th class="n">v max (m/s)</th></tr>${S.vmax.map((r,i)=>`<tr><td>${r[0]>=999?'oltre':nf(r[0],1)}</td><td class="n"><input data-vm="${i}" value="${String(r[1]).replace('.',',')}" style="width:80px;text-align:right" aria-label="velocità massima"></td></tr>`).join('')}</table>
@@ -1437,7 +1473,7 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(el.dataset.vm!=null){const i=+el.dataset.vm;commit(()=>{P.settings.vmax[i][1]=num(el.value,P.settings.vmax[i][1])});return}
  if(!box)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='set')commit(()=>{const S=P.settings,path=k.split('.');let o=S;while(path.length>1)o=o[path.shift()];const kk=path[0];
-  if(k==='linee'){S.lines=v==='dual'?'dual':'single';S.bitubo=v==='u2';return}
+  if(k==='linee'){S.lines=v==='dual'||v==='auto'?'dual':'single';S.bitubo=v==='u2';S.autoR=v==='auto';return}
   o[kk]=['regime','view','xi.curve','posaDef'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt','coil'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
  if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:k==='light'?v==='1':num(v,s[k])});renderSheets()}});
 async function projAct(a,id){
