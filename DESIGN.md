@@ -11,36 +11,25 @@ La regola che vale sopra tutte è che tubesize è **monocromatico**. Si usa un s
 
 ## 1. Logo
 
-### Marchio: la "s" a tubo
+### Logotipo
 
-Il marchio è una **s minuscola disegnata come un tubo**. È fatta di due curve a 90° (due gomiti), come una tubazione che cambia direzione. A metà altezza c'è una **riduzione**: il tratto superiore è spesso (4,4 unità), quello inferiore è sottile (2,6 unità) e una piccola raccordatura conica li unisce. La "s" sta per *size*, e la riduzione racconta il dimensionamento dei diametri.
+Il logo è la scritta **`tubesize`** fornita da Giulio: lettere minuscole morbide e fuse tra loro, come un tubo continuo. La "t" si salda alla "u", la "b" alla "e", la "s" scorre nella "i". È vettorializzato dall'immagine originale e si usa sempre monocromatico.
 
 | File | Uso |
 |---|---|
-| `assets/logo.svg` | App icon / favicon: marchio menta su quadrato prugna, raggio 8/32 |
-| `assets/logo-mark.svg` | Marchio menta senza fondo, per superfici scure |
-| `assets/logo-mark-dark.svg` | Marchio prugna senza fondo, per superfici chiare o menta |
-
-Geometria (viewBox 32×32):
-
-- tratto superiore: da (23,5; 7,5) verso sinistra, poi un gomito di raggio 4,25 fino a y = 16. Spessore 4,4, terminale tondo;
-- riduzione: trapezio da x 14,5 a x 17,7, da 4,4 a 2,6 di altezza;
-- tratto inferiore: poi un gomito di raggio 4,25 fino a (8,5; 24,5). Spessore 2,6, terminale tondo.
-
-### Logotipo
-
-- Testo **`tubesize`**, sempre minuscolo, in una parola sola.
-- Font Inter 600, tracking **−0,045 em**: stretto, fluido, come il logotipo dell'artefatto.
-- Colore: menta `#3BFEBA` sul fondo scuro, prugna `#140B0F` sul fondo menta o chiaro.
-- Marchio e logotipo sono allineati sulla linea mediana, a una distanza pari a ¼ dell'altezza del marchio.
+| `assets/logo-wordmark.svg` | Logotipo menta, per superfici scure (versione primaria) |
+| `assets/logo-wordmark-dark.svg` | Logotipo prugna, per superfici chiare o menta |
+| `assets/logo.svg` | Favicon e icona: la "t" del logotipo, menta su quadrato prugna con raggio 14/64 |
 
 ### Regole
 
-- Il marchio è monocromatico: niente sfumature, ombre colorate o contorni.
-- Area di rispetto attorno al marchio: almeno metà del suo lato.
-- Dimensione minima: 16 px per la favicon, 24 px nell'interfaccia.
-- Combinazioni ammesse: menta su prugna (versione primaria), prugna su menta e prugna su bianco.
-- Non ammesse: menta su bianco (contrasto troppo basso) e il marchio su foto o planimetrie.
+- Il logo è monocromatico: niente sfumature sulle lettere, ombre colorate o contorni.
+- **Favicon:** sotto i 48 px la scritta intera non si legge, quindi l'icona usa solo la "t" iniziale, ritagliata dallo stesso tracciato.
+- **Area di rispetto:** almeno l'altezza della "e" su ogni lato.
+- **Altezza minima** del logotipo: 16 px. Nella toolbar è alto 21 px.
+- **Combinazioni ammesse:** menta su prugna (versione primaria), prugna su menta e prugna su bianco.
+- **Non ammesse:** menta su bianco (contrasto troppo basso) e il logo su foto o planimetrie.
+- Non si ricompone la scritta con un font: si usa sempre il tracciato SVG.
 
 ---
 
@@ -115,7 +104,7 @@ Tutte le coppie usate per il testo superano 4,5 : 1.
 ## 3. Tipografia
 
 - **Famiglia:** `-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif`. Su Apple si usa SF Pro, come chiedono le HIG; altrove Inter, che è anche il font dell'artefatto.
-- **Logotipo:** Inter 600, −0,045 em.
+- **Logotipo:** non è un font: è il tracciato SVG di `assets/logo-wordmark.svg`.
 - I numeri tecnici usano sempre `font-variant-numeric: tabular-nums`.
 
 Scala (dimensioni di macOS):
@@ -136,7 +125,7 @@ Scala (dimensioni di macOS):
 
 ```
 ┌───────────── toolbar 54 px (materiale traslucido) ─────────────┐
-│ [s] tubesize  Nome progetto   [▸ ╱ ⟂ ✥] [∟] [⤢]    ↶ ↷ │ ⊕ ▭ ⇩ ⌂ │
+│ tubesize  Nome progetto   [▸ ╱ ⟂ ✥] [∟] [⤢]    ↶ ↷ │ ⊕ ▭ ⇩ ⌂ │
 ├──────────┬──────────────────────────────────┬───────────────────┤
 │Componenti│  Piani (pill)        Tubo nuovo ▾ │ [Prop|Prog|Ris|Dist]│
 │ [Cerca]  │ ┌──────────────────────────────┐ │                   │
