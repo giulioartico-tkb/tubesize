@@ -637,7 +637,7 @@ function load(o){
  const imgs=P.images||{};delete P.images;IMGS={};
  for(const [k,src] of Object.entries(imgs))setImg(k,src);
  if(!P.sheets.length)P.sheets=blank().sheets;
- cur.sheet=P.sheets[0].id;cur.sel=null;views={};draw.last=null;undo=[];redo=[];
+ cur.sheet=P.sheets[0].id;cur.sel=null;cur.multi=null;views={};draw.last=null;undo=[];redo=[];
  $('#pname').value=P.name;changed();fit();renderSheets();
 }
 /* Sfondo chiaro: la piantina in scala di grigi, schiarita (nero → grigio chiaro), calcolata una volta e messa in cache */
@@ -768,7 +768,7 @@ function render(){
  for(const p of P.pipes){const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b||a.s!==s.id||b.s!==s.id)continue;
   const [ax,ay]=p.ap?pinXY(a,p.ap):w2s(a.x,a.y),[bx,by]=p.bp?pinXY(b,p.bp):w2s(b.x,b.y),rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id];
   let col='#a39aa0',w=2;if(rp&&rp.D){w=clamp(1.5+rp.D*.06,2,7);col=res?ucol(res.util):'#256652'}
-  if(sel&&sel.k==='p'&&sel.id===p.id){g.strokeStyle='rgba(59,254,186,.75)';g.lineWidth=w+8;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+  if(isSelP(p.id)){g.strokeStyle='rgba(59,254,186,.75)';g.lineWidth=w+8;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
   g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.setLineDash(rp&&!rp.loop?(rp.line==='R'?[10,5]:[]):[3,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   if(rp&&R.run[p.id]){const k=R.run[p.id],L=Math.hypot(bx-ax,by-ay);if(!runBest[k]||runBest[k].L<L)runBest[k]={L,p,ax,ay,bx,by}}}
  // nodi
@@ -777,7 +777,7 @@ function render(){
  const nlabels=[];
  for(const n of P.nodes){if(n.s!==s.id)continue;const [x,y]=w2s(n.x,n.y);let a=0;
   if(CAT[n.t]?.role==='in'||n.t==='pompa'){const p=pipesOf(n.id).find(p=>{const o=NM.get(p.a===n.id?p.b:p.a);return o&&o.s===n.s});if(p){const o=NM.get(p.a===n.id?p.b:p.a);a=Math.atan2(o.y-n.y,o.x-n.x)}}
-  if(sel&&sel.k==='n'&&sel.id===n.id){g.fillStyle='rgba(59,254,186,.55)';g.beginPath();g.arc(x,y,20*zs,0,7);g.fill()}
+  if(isSelN(n.id)){g.fillStyle='rgba(59,254,186,.55)';g.beginPath();g.arc(x,y,20*zs,0,7);g.fill()}
   if(n.t==='nodo'){const nfx=R&&R.nf[n.id];if((deg[n.id]||0)>2){g.beginPath();g.arc(x,y,6.5,0,7);g.fillStyle='#256652';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.moveTo(x-3.2,y-2.2);g.lineTo(x+3.2,y-2.2);g.moveTo(x,y-2.2);g.lineTo(x,y+3.2);g.stroke()}
    else if((deg[n.id]||0)!==2||(draw.last===n.id))icon(g,'nodo',x,y,1,0,'#6b5d63');
    else if(cur.tool==='pipe'){g.beginPath();g.arc(x,y,4,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#256652';g.lineWidth=1.6;g.stroke()}
@@ -818,13 +818,14 @@ function render(){
   g.strokeStyle='#256652';g.lineWidth=2;g.setLineDash([7,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   const L=Math.hypot(q[0]-a.x,q[1]-a.y)/s.ppm;g.font='700 12px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#140B0F';g.fillText(`${nf(L,2)} m`,bx+10,by+8)}}
  if(cur.tool==='cal'&&draw.cal){const [ax,ay]=w2s(...draw.cal);g.strokeStyle='#256652';g.lineWidth=2;g.beginPath();g.arc(ax,ay,5,0,7);g.stroke();if(mouse){const [bx,by]=w2s(...mouse.w);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}}
+ if(drag&&drag.k==='box'){g.fillStyle='rgba(59,254,186,.12)';g.strokeStyle='#256652';g.lineWidth=1;g.setLineDash([5,4]);const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.setLineDash([])}
  if(mouse&&(cur.tool==='comp')){g.globalAlpha=.55;icon(g,cur.comp,mouse.x,mouse.y,zs,0);g.globalAlpha=1}
 }
 function orthoPt(a,w,shift){if(!P.settings.ortho||shift)return w;const dx=w[0]-a.x,dy=w[1]-a.y,L=Math.hypot(dx,dy),an=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4;const l=L*Math.cos(Math.atan2(dy,dx)-an);return [a.x+l*Math.cos(an),a.y+l*Math.sin(an)]}
 function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
-const HINTS={select:'Seleziona: clic su tubi e componenti, trascina per spostare. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
+const HINTS={select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
 function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=HINTS[t];cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -833,8 +834,13 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
  if(e.button===1||e.button===2||space||cur.tool==='pan'){drag={k:'pan',x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,btn:e.button,moved:false};return}
  if(e.button!==0)return;
  if(cur.tool==='select'){const n=hitNode(m.x,m.y);
-  if(n){cur.sel={k:'n',id:n.id};drag={k:'node',n,pre:snap(),moved:false,x:e.clientX,y:e.clientY}}
-  else{const h=hitPipe(m.x,m.y);if(h)cur.sel={k:'p',id:h.p.id};else{cur.sel=null;drag={k:'pan',x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,btn:0,moved:false}}}
+  const mod=e.shiftKey||e.ctrlKey||e.metaKey,h=n?null:hitPipe(m.x,m.y);
+  if(mod){if(n)toggleSel('n',n.id);else if(h)toggleSel('p',h.p.id);else drag={k:'box',x0:m.x,y0:m.y,x1:m.x,y1:m.y,add:true}}
+  else if(n){if(cur.multi&&cur.multi.n.has(n.id)){const ids=new Set(cur.multi.n);for(const pid of cur.multi.p){const p=P.pipes.find(x=>x.id===pid);if(p){ids.add(p.a);ids.add(p.b)}}
+    const mv=[...ids].filter(id=>NM.get(id)?.s===cur.sheet);drag={k:'multi',ids:mv,org:mv.map(id=>{const o=NM.get(id);return [o.x,o.y]}),w0:m.w,pre:snap(),moved:false,x:e.clientX,y:e.clientY}}
+   else{cur.multi=null;cur.sel={k:'n',id:n.id};drag={k:'node',n,pre:snap(),moved:false,x:e.clientX,y:e.clientY}}}
+  else if(h){cur.multi=null;cur.sel={k:'p',id:h.p.id}}
+  else{cur.multi=null;cur.sel=null;drag={k:'pan',x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,btn:0,moved:false}}
   cur.ptab='prop';renderTabs();renderPanel();dirty=true;return}
  if(cur.tool==='pipe')return pipeClick(m);
  if(cur.tool==='comp')return compClick(m);
@@ -842,11 +848,15 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
 });
 cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;draw.snap=cur.tool==='pipe'&&P?snapAt(m):null;
  if(drag&&drag.k==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const v=V();v.ox=drag.ox+dx;v.oy=drag.oy+dy}
+ if(drag&&drag.k==='box'){drag.x1=m.x;drag.y1=m.y}
+ if(drag&&drag.k==='multi'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;const dx=m.w[0]-drag.w0[0],dy=m.w[1]-drag.w0[1];drag.ids.forEach((id,i)=>{const o=NM.get(id);if(o){o.x=drag.org[i][0]+dx;o.y=drag.org[i][1]+dy}})}
  if(drag&&drag.k==='node'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;drag.n.x=m.w[0];drag.n.y=m.w[1];
   const o=hitNode(m.x,m.y,drag.n.id);drag.tgt=o}
  const w=m.w,s=sheet();$('#scl').textContent=`x ${nf(w[0]/s.ppm,2)} m · y ${nf(w[1]/s.ppm,2)} m · scala ${nf(s.ppm,1)} px/m`;dirty=true});
 cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='pan'&&d.btn===2&&!d.moved&&cur.tool==='pipe'){draw.last=null;dirty=true}
+ if(d.k==='box'){if(Math.abs(d.x1-d.x0)+Math.abs(d.y1-d.y0)>4)boxSelect(d.x0,d.y0,d.x1,d.y1,d.add);renderPanel();dirty=true}
+ if(d.k==='multi'&&d.moved){undo.push(d.pre);redo=[];changed()}
  if(d.k==='node'&&d.moved){undo.push(d.pre);redo=[];
   if(d.tgt&&d.tgt.id!==d.n.id)merge(d.n,d.tgt);
   else if(!d.tgt&&d.n.t==='nodo'){const [sx,sy]=w2s(d.n.x,d.n.y),own=new Set(pipesOf(d.n.id).map(p=>p.id));const h=hitPipeEx(sx,sy,own,d.n.id);if(h){const j=splitPipe(h.p,h.q);merge(d.n,j);cur.sel={k:'n',id:j.id};d.tgt=j}}
@@ -899,19 +909,20 @@ async function calClick(m){if(!draw.cal){draw.cal=m.w;dirty=true;return}
 function scaleInfo(){const s=sheet();if(s)$('#scl').textContent=`scala ${nf(s.ppm,1)} px/m · zoom ${nf(V().z*100)}%`}
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#bSave').click();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();$('#bOpen').click();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'&&!e.target.closest('input,select,textarea')){e.preventDefault();setTool('select');selectAll();cur.ptab='prop';renderTabs();renderPanel();dirty=true;return}
  if(e.target.closest('input,select,textarea'))return;
  if(e.key===' '){space=true;e.preventDefault()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
- if(e.key==='Escape'){draw.last=null;draw.cal=null;if(cur.tool!=='pipe')setTool('select');dirty=true}
- if(e.key==='Delete'||e.key==='Backspace')delSel();
+ if(e.key==='Escape'){if(cur.multi){cur.multi=null;renderPanel()}draw.last=null;draw.cal=null;if(cur.tool!=='pipe')setTool('select');dirty=true}
+ if(e.key==='Delete'||e.key==='Backspace'){cur.multi?delMulti():delSel()}
  const k=e.key.toLowerCase();if(k==='v')setTool('select');if(k==='t')setTool('pipe');if(k==='h')setTool('pan');if(k==='f')fit();
  if(k==='o'){P.settings.ortho=!P.settings.ortho;$('#bOrtho').classList.toggle('on',P.settings.ortho)}});
 addEventListener('keyup',e=>{if(e.key===' ')space=false});
 function delSel(){const s=cur.sel;if(!s)return;commit(()=>{if(s.k==='n'){const n=NM.get(s.id);if(n)delNode(n)}else{P.pipes=P.pipes.filter(p=>p.id!==s.id);cleanup()}cur.sel=null})}
 function doUndo(){if(!undo.length)return;redo.push(snap());P=JSON.parse(undo.pop());afterHist()}
 function doRedo(){if(!redo.length)return;undo.push(snap());P=JSON.parse(redo.pop());afterHist()}
-function afterHist(){reindex();if(!SM.has(cur.sheet))cur.sheet=P.sheets[0].id;if(cur.sel&&!(cur.sel.k==='n'?NM.has(cur.sel.id):P.pipes.some(p=>p.id===cur.sel.id)))cur.sel=null;draw.last=null;changed();renderSheets()}
+function afterHist(){reindex();if(cur.multi)pruneSel();if(!SM.has(cur.sheet))cur.sheet=P.sheets[0].id;if(cur.sel&&!(cur.sel.k==='n'?NM.has(cur.sel.id):P.pipes.some(p=>p.id===cur.sel.id)))cur.sel=null;draw.last=null;changed();renderSheets()}
 
 /* ================= Barra strumenti, tavole ================= */
 const SHORT={pdc:'PdC',generatore:'Centrale',separatore:'Separat.',sottocentrale:'Sottocentr.',scambiatore:'Scambiat.',pompa:'Circolat.',vaso:'Vaso esp.',sfera:'Sfera',farfalla:'Farfalla',ritegno:'Ritegno',filtro:'Filtro Y',defangatore:'Defang.',bilanciamento:'Bilanc.',zona:'Zona',tre_vie:'3 vie',contatore:'Contab.',valvola_rad:'V. rad.',fancoil:'Fancoil',satellite:'Satellite',radiante:'Radiante',uta:'UTA',utenza:'Utenza',link:'Montante'};
@@ -946,20 +957,7 @@ $('#ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 const fld=(id,l,v,o={})=>`<label for="${id}">${esc(l)}</label>${o.opts?`<select id="${id}" data-k="${o.k||id}">${o.opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="${id}" data-k="${o.k||id}" value="${esc(v??'')}" placeholder="${esc(o.ph??'')}" ${o.ro?'readonly':''}>`}`;
 function modeNow(){return R&&R.modes.includes(P.settings.view)?P.settings.view:(R?R.modes[0]:'heat')}
 function renderPanel(){const b=$('#pbody');({prop:panelProp,proj:panelProj,res:panelRes,bom:panelBom})[cur.ptab](b)}
-function panelProp(b){
- const s=cur.sel;const m=modeNow(),MR=R?R.m[m]:null;
- if(!s&&cur.tool==='comp'&&GUIDE[cur.comp]){const c=CAT[cur.comp],pk=pinsOf({t:cur.comp,pr:c.pr}).filter(q=>q.l).map(q=>q.l).join(' · ');b.innerHTML=`<h2>${esc(c.l)}</h2><p class="note">Clicca su un tubo per inserirlo in linea, su un nodo per trasformarlo o nel vuoto per posarlo.</p><div class="guide"><b>Guida</b>${esc(GUIDE[cur.comp])}${pk?`<span>Attacchi: ${esc(pk)}</span>`:''}</div>`;return}
- if(!s){b.innerHTML=`<h2>Nessuna selezione</h2><p class="note">Scegli <b>Tubo</b> e clicca sulla pianta per tracciare la rete a segmenti. Inserisci la centrale e i terminali dalla barra a sinistra: portate, diametri e perdite si aggiornano a ogni modifica.</p>
- <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, sopra la tavola, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b> e collegala alla tavola del piano: la lunghezza è la differenza di quota.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
- <p class="note">Tasti: V seleziona · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
- if(s.k==='p'){const p=P.pipes.find(x=>x.id===s.id);if(!p){cur.sel=null;return panelProp(b)}const rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id],mat=MAT[p.mat]||MAT.multistrato,a=NM.get(p.a),bb=NM.get(p.b);
-  const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
-  b.innerHTML=`<h2>Tratto ${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
-  ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
-  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
-  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}</div>
-  <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
- const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
+function nodeFields(n){const c=CAT[n.t],r=c.role;
  let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'});
  if(n.t==='link'&&DUAL())f+=fld('line','Linea della colonna',n.pr.line||'',{k:'pr.line',opts:[['','Automatica (dai tubi collegati)'],['M','Mandata'],['R','Ritorno']]});
  if(n.t==='fancoil'||n.t==='uta')f+=fld('tubi','Collegamento',n.pr.tubi||2,{k:'pr.tubi',opts:[[2,'2 tubi (una batteria)'],[4,'4 tubi (batteria calda + fredda)']]});
@@ -968,6 +966,64 @@ function panelProp(b){
  if(r==='dec')f+=`<div class="full note">Lato primario (carico per il circuito a monte)</div>`+fld('dpP','Δp primario (kPa)',n.pr.dpP,{k:'pr.dpP'})+fld('dtHp','ΔT primario risc. (K)',n.pr.dtHp??'',{k:'pr.dtHp',ph:'del circuito a monte'})+fld('dtCp','ΔT primario raffr. (K)',n.pr.dtCp??'',{k:'pr.dtCp',ph:'del circuito a monte'})+`<div class="full note">Lato secondario (nuovo circuito)</div>`+fld('dpS','Δp secondario (kPa)',n.pr.dpS,{k:'pr.dpS'})+fld('dtH','ΔT sec. risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media sec. risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT sec. raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media sec. raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='in'){const D=(()=>{const p=pipesOf(n.id)[0];return p&&R&&R.pipe[p.id]?R.pipe[p.id].D:20})();
   f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+(DUAL()?'':fld('qty','Quantità sulla linea',n.pr.qty??c.pr.qty,{k:'pr.qty',opts:[[1,'1 (solo mandata o ritorno)'],[2,'2 (mandata e ritorno)']]}));}
+ return f}
+
+/* ================= Selezione multipla ================= */
+function selSet(){const S={n:new Set(),p:new Set()};if(cur.multi){cur.multi.n.forEach(x=>S.n.add(x));cur.multi.p.forEach(x=>S.p.add(x))}else if(cur.sel)S[cur.sel.k==='n'?'n':'p'].add(cur.sel.id);return S}
+const isSelN=id=>cur.multi?cur.multi.n.has(id):!!(cur.sel&&cur.sel.k==='n'&&cur.sel.id===id);
+const isSelP=id=>cur.multi?cur.multi.p.has(id):!!(cur.sel&&cur.sel.k==='p'&&cur.sel.id===id);
+function setMulti(S){const tot=S.n.size+S.p.size;if(tot===0){cur.multi=null;cur.sel=null}else if(tot===1){cur.multi=null;cur.sel=S.n.size?{k:'n',id:[...S.n][0]}:{k:'p',id:[...S.p][0]}}else{cur.multi=S;cur.sel=null}}
+function toggleSel(k,id){const S=selSet();S[k].has(id)?S[k].delete(id):S[k].add(id);setMulti(S)}
+function pruneSel(){if(!cur.multi)return;const S=cur.multi;for(const id of [...S.n])if(!NM.has(id))S.n.delete(id);const ps=new Set(P.pipes.map(p=>p.id));for(const id of [...S.p])if(!ps.has(id))S.p.delete(id);setMulti(S)}
+function boxSelect(x0,y0,x1,y1,add){const [ax,bx]=[Math.min(x0,x1),Math.max(x0,x1)],[ay,by]=[Math.min(y0,y1),Math.max(y0,y1)],inb=(x,y)=>x>=ax&&x<=bx&&y>=ay&&y<=by;
+ const S=add?selSet():{n:new Set(),p:new Set()};
+ for(const n of P.nodes){if(n.s!==cur.sheet)continue;const [x,y]=w2s(n.x,n.y);if(inb(x,y)&&n.t!=='nodo')S.n.add(n.id)}
+ for(const p of P.pipes){const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b||a.s!==cur.sheet||b.s!==cur.sheet)continue;const [x1,y1]=w2s(a.x,a.y),[x2,y2]=w2s(b.x,b.y);if(inb(x1,y1)&&inb(x2,y2))S.p.add(p.id)}
+ setMulti(S)}
+function selectAll(){const S={n:new Set(),p:new Set()};for(const n of P.nodes)if(n.s===cur.sheet&&n.t!=='nodo')S.n.add(n.id);for(const p of P.pipes){const a=NM.get(p.a),b=NM.get(p.b);if(a&&b&&a.s===cur.sheet&&b.s===cur.sheet)S.p.add(p.id)}setMulti(S)}
+// valori comuni: un campo con valori diversi resta vuoto e dice "valori diversi"
+function markMixed(box,vals){box.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,vs=vals(k),u=[...new Set(vs.map(v=>v==null?'':String(v)))];
+ if(u.length===1){if(el.tagName==='SELECT'){if([...el.options].some(o=>o.value===u[0]))el.value=u[0]}else el.value=u[0];return}
+ if(el.tagName==='SELECT'){const o=document.createElement('option');o.value='__mix';o.textContent='— valori diversi —';el.prepend(o);el.value='__mix'}else{el.value='';el.placeholder='valori diversi'}})}
+function panelMulti(b){const S=cur.multi,ns=[...S.n].map(id=>NM.get(id)).filter(Boolean),comps=ns.filter(n=>n.t!=='nodo'),ps=[...S.p].map(id=>P.pipes.find(p=>p.id===id)).filter(Boolean);
+ const types={};comps.forEach(n=>{types[n.t]=(types[n.t]||0)+1});const tk=Object.keys(types);
+ let h=`<h2>${ns.length+ps.length} elementi selezionati</h2><p class="note">${ps.length?`${ps.length} tubi`:''}${ps.length&&comps.length?' · ':''}${comps.length?`${comps.length} componenti`:''}. Le modifiche valgono per tutti; i campi con <i>valori diversi</i> restano come sono finché non li cambi. Maiusc o Ctrl + clic aggiunge o toglie, Maiusc + trascina seleziona un riquadro, Ctrl+A tutto il piano.</p>`;
+ if(ps.length){const mats=[...new Set(ps.map(p=>p.mat))],mat=MAT[mats[0]]||MAT.multistrato,one=mats.length===1;
+  const L=ps.reduce((t,p)=>t+plen(p),0);
+  const sizeOpts=[['auto','Automatico']].concat(one?mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]):[]);
+  h+=`<h3>Tubi (${ps.length}) · ${nf(L,2)} m</h3><div class="f" data-obj="mpipe">${fld('mmat','Materiale',one?mats[0]:'',{k:'mat',opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('msize','Diametro',ps[0].lock?ps[0].size:'auto',{k:'size',opts:sizeOpts})}${fld('mxb','Curve aggiuntive 90° (per tratto)',ps[0].xb??'',{k:'xb',ph:'0'})}${fld('mxx','ξ aggiuntivo (per tratto)',ps[0].xx??'',{k:'xx',ph:'0'})}</div>${one?'':'<p class="note">Per scegliere un diametro fisso porta prima tutti i tubi allo stesso materiale.</p>'}`}
+ if(comps.length){h+=`<h3>Componenti (${comps.length})</h3><div class="row">${tk.map(t=>`<button data-only="${t}">${esc(CAT[t].l)} · ${types[t]}</button>`).join('')}</div>`;
+  if(tk.length===1){h+=`<div class="f" data-obj="mnode">${nodeFields(comps[0]).replace(/<label for="name">[\s\S]*?<\/label><input id="name"[^>]*>/,'')}</div>`}
+  else h+=`<p class="note">Sono selezionati tipi diversi: clicca su un tipo qui sopra per tenere solo quello e modificarne le proprietà insieme.</p>`}
+ h+=`<div class="row">${ps.length&&comps.length?'<button data-only="__pipes">Solo i tubi</button>':''}<button id="mDel">Elimina selezionati</button><button id="mClr">Deseleziona</button></div>`;
+ b.innerHTML=h;
+ const bp=b.querySelector('[data-obj="mpipe"]');if(bp)markMixed(bp,k=>ps.map(p=>k==='size'?(p.lock&&p.size!=null?p.size:'auto'):p[k]));
+ const bn=b.querySelector('[data-obj="mnode"]');if(bn)markMixed(bn,k=>comps.map(n=>k==='t'?n.t:k.startsWith('pr.')?(n.pr[k.slice(3)]??''):''));
+}
+function multiChange(box,k,v){if(v==='__mix')return;const S=cur.multi;if(!S)return;
+ if(box.dataset.obj==='mpipe'){commit(()=>{for(const p of P.pipes){if(!S.p.has(p.id))continue;
+  if(k==='mat'){if(p.mat!==v){p.mat=v;p.lock=false;p.size=null}}
+  else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
+  else p[k]=v===''?null:num(v,0)}});return}
+ if(box.dataset.obj==='mnode'){commit(()=>{for(const id of S.n){const n=NM.get(id);if(!n||n.t==='nodo')continue;
+  if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=kk==='mode'||kk==='line'?v:(v===''?'':num(v,''))}}})}}
+function delMulti(){const S=cur.multi;if(!S)return;commit(()=>{P.pipes=P.pipes.filter(p=>!S.p.has(p.id));for(const id of S.n){const n=NM.get(id);if(n&&P.nodes.includes(n))delNode(n)}cleanup();cur.multi=null;cur.sel=null})}
+function panelProp(b){
+ if(cur.multi){pruneSel();if(cur.multi)return panelMulti(b)}
+ const s=cur.sel;const m=modeNow(),MR=R?R.m[m]:null;
+ if(!s&&cur.tool==='comp'&&GUIDE[cur.comp]){const c=CAT[cur.comp],pk=pinsOf({t:cur.comp,pr:c.pr}).filter(q=>q.l).map(q=>q.l).join(' · ');b.innerHTML=`<h2>${esc(c.l)}</h2><p class="note">Clicca su un tubo per inserirlo in linea, su un nodo per trasformarlo o nel vuoto per posarlo.</p><div class="guide"><b>Guida</b>${esc(GUIDE[cur.comp])}${pk?`<span>Attacchi: ${esc(pk)}</span>`:''}</div>`;return}
+ if(!s){b.innerHTML=`<h2>Nessuna selezione</h2><p class="note">Scegli <b>Tubo</b> e clicca sulla pianta per tracciare la rete a segmenti. Inserisci la centrale e i terminali dalla barra a sinistra: portate, diametri e perdite si aggiornano a ogni modifica.</p>
+ <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, sopra la tavola, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b> e collegala alla tavola del piano: la lunghezza è la differenza di quota.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
+ <p class="note">Tasti: V seleziona (Maiusc/Ctrl + clic o riquadro per la selezione multipla, Ctrl+A tutto il piano) · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
+ if(s.k==='p'){const p=P.pipes.find(x=>x.id===s.id);if(!p){cur.sel=null;return panelProp(b)}const rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id],mat=MAT[p.mat]||MAT.multistrato,a=NM.get(p.a),bb=NM.get(p.b);
+  const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
+  b.innerHTML=`<h2>Tratto ${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
+  ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
+  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
+  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}</div>
+  <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
+ const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
+ let f=nodeFields(n);
  let info='';
  if(rr)info=`<div class="big"><div><b>${nf(rr.G)} l/h</b><span>portata ${r==='dec'?'secondario':'circuito'} · ${nf(rr.P/1000,1)} kW</span></div><div><b>${nf(rr.H/1000,1)} kPa</b><span>prevalenza ${r==='dec'?'secondario':'richiesta'} · ${nf(rr.H/9806.65,2)} m c.a.</span></div></div><p class="note">Circuito sfavorito: ${esc(NM.get(rr.crit)?.pr.name||'—')}.</p>`;
  if(nr&&r!=='src'){
@@ -986,7 +1042,7 @@ function panelProp(b){
  const pinsTxt=pinsOf(n).filter(q=>q.l).map(q=>q.l).join(' · ');
  b.innerHTML=`<h2>${esc(n.pr.name||c.l)}</h2><p class="note">${esc(c.l)} · ${esc(SM.get(n.s)?.name||'')}</p>${GUIDE[n.t]?`<div class="guide"><b>Guida</b>${esc(GUIDE[n.t])}${pinsTxt?`<span>Attacchi: ${esc(pinsTxt)}</span>`:''}</div>`:''}${info}<h3>Dati</h3><div class="f" data-obj="node">${f}</div>${link}<div class="row"><button id="nDel">Elimina</button></div>`;
 }
-$('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[data-obj]');if(!box||!cur.sel)return;const k=el.dataset.k,v=el.value;
+$('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[data-obj]');if(box&&(box.dataset.obj==='mpipe'||box.dataset.obj==='mnode'))return multiChange(box,el.dataset.k,el.value);if(!box||!cur.sel)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='pipe'){const p=P.pipes.find(x=>x.id===cur.sel.id);if(!p)return;commit(()=>{
   if(k==='mat'){p.mat=v;p.lock=false;p.size=null}
   else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
@@ -994,6 +1050,9 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(box.dataset.obj==='node'){const n=NM.get(cur.sel.id);if(!n)return;commit(()=>{if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=kk==='name'||kk==='mode'||kk==='line'?v:(v===''?'':num(v,''))}})}});
 $('#pbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='pDel'||b.id==='nDel')return delSel();
+ if(b.id==='mDel')return delMulti();
+ if(b.id==='mClr'){cur.multi=null;cur.sel=null;renderPanel();dirty=true;return}
+ if(b.dataset.only&&cur.multi){const S=cur.multi;if(b.dataset.only==='__pipes')S.n.clear();else{S.p.clear();for(const id of [...S.n])if(NM.get(id)?.t!==b.dataset.only)S.n.delete(id)}setMulti(S);renderPanel();dirty=true;return}
  if(b.dataset.go){const o=NM.get(b.dataset.go);cur.sheet=o.s;cur.sel={k:'n',id:o.id};if(!views[o.s])fit();renderSheets();renderPanel();dirty=true}
  if(b.dataset.sel){cur.sel={k:'p',id:b.dataset.sel};renderPanel()}
  if(b.id==='lkB'){const n=NM.get(cur.sel.id),ts=$('#lkS').value;commit(()=>{let o=P.nodes.find(x=>x.s===ts&&x.t==='link'&&colKey(x)===colKey(n)&&linkLine(x)===linkLine(n));if(!o){o=addNode('link',n.x,n.y,ts);o.pr.name=n.pr.name;if(n.pr.line)o.pr.line=n.pr.line}})}
@@ -1187,7 +1246,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
-window.__ts={get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
+window.__ts={get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
 }
 </script>
 </body>
