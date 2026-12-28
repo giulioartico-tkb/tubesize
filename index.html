@@ -876,7 +876,7 @@ function syncRisers(){
   for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i];if(a.s===b.s)continue;if(f(a.id)!==f(b.id)){par.set(f(a.id),f(b.id));want.push([a.id,b.id])}}}
  const out=[...keep],used=new Set();let ch=false;
  for(const [a,b] of want){const ex=auto.find(p=>!used.has(p.id)&&((p.a===a&&p.b===b)||(p.a===b&&p.b===a)));
-  if(ex){used.add(ex.id);out.push(ex)}else{const ref=keep.find(p=>(p.a===a||p.b===a||p.a===b||p.b===b));out.push({id:pid(),a,b,mat:ref?ref.mat:($('#mat')?.value||P.settings.mat),auto:true});ch=true}}
+  if(ex){used.add(ex.id);out.push(ex)}else{const ref=keep.find(p=>(p.a===a||p.b===a||p.a===b||p.b===b));out.push({id:pid(),a,b,mat:ref?ref.mat:P.settings.mat,auto:true});ch=true}}
  if(auto.length!==used.size)ch=true;
  if(ch)P.pipes=out;return ch}
 function riserWarn(R){if(!R||P.sheets.length<2)return;const seen=new Set();for(const n of P.nodes){if(n.t!=='link'||!pipesOf(n.id).length)continue;const k=colKey(n)+'|'+linkLine(n);
@@ -946,7 +946,7 @@ function hitPipe(x,y){let best=null,bd=8;for(const p of P.pipes){const a=NM.get(
 function autoName(t){const c=CAT[t];if(!c.pre)return '';let i=1;const used=new Set(P.nodes.map(n=>n.pr.name));while(used.has(c.pre+i))i++;return c.pre+i}
 function addNode(t,x,y,s=cur.sheet){const n={id:nid(),t,s,x,y,pr:Object.assign({},CAT[t].pr,{name:autoName(t)})};P.nodes.push(n);NM.set(n.id,n);return n}
 function setType(n,t){const keep=n.t===t?n.pr:{};n.t=t;n.pr=Object.assign({},CAT[t].pr,{name:autoName(t)},keep)}
-function addPipe(a,b,mat,ap,bp){const p={id:pid(),a,b,mat:mat||P.settings.mat};if(P.settings.posaDef)p.posa=P.settings.posaDef;if(ap)p.ap=ap;if(bp)p.bp=bp;P.pipes.push(p);return p}
+function addPipe(a,b,mat,ap,bp){const p={id:pid(),a,b,mat:mat||P.settings.mat};if(P.settings.posaDef)p.posa=P.settings.posaDef;if(qv(P.settings.qDef)!=null)p.q=P.settings.qDef;if(ap)p.ap=ap;if(bp)p.bp=bp;P.pipes.push(p);return p}
 function splitPipe(p,q){const n=addNode('nodo',q[0],q[1],NM.get(p.a).s);const L=p.len!=null&&p.len!==''?num(p.len,0):null,a=NM.get(p.a),b=NM.get(p.b);
  const t=Math.hypot(q[0]-a.x,q[1]-a.y)/(Math.hypot(b.x-a.x,b.y-a.y)||1);
  const p1=Object.assign({},p,{id:pid(),b:n.id}),p2=Object.assign({},p,{id:pid(),a:n.id});delete p1.bp;delete p2.ap;if(L!=null){p1.len=+(L*t).toFixed(2);p2.len=+(L*(1-t)).toFixed(2)}
@@ -1149,7 +1149,7 @@ function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
 const HINTS={align:'Allinea la piantina: clicca un angolo sulla piantina (aggancio alle linee del DWG/PDF), poi lo stesso angolo sui locali IFC (aggancio ai vertici). Ripeti con un secondo angolo lontano. Esc annulla.',area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
-function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=(HINTS[t]+(t==='pipe'&&P&&AUTOR()?' Ritorno automatico: traccia la mandata (bordo rosso), il ritorno tratteggiato (bordo blu) si disegna da solo e puoi spostarlo o modificarlo.':''));cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
+function setTool(t,comp){cur.tool=t;if(t==='pipe'&&P){cur.sel=null;cur.multi=null;cur.ptab='prop';setSide('r',false);setTimeout(()=>{renderTabs();renderPanel()},0)}if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=(HINTS[t]+(t==='pipe'&&P&&AUTOR()?' Ritorno automatico: traccia la mandata (bordo rosso), il ritorno tratteggiato (bordo blu) si disegna da solo e puoi spostarlo o modificarlo.':''));cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const {x,y}=evp(e),v=V(),f=Math.exp(-e.deltaY*.0015),z=clamp(v.z*f,.02,40);v.ox=x-(x-v.ox)*z/v.z;v.oy=y-(y-v.oy)*z/v.z;v.z=z;dirty=true;scaleInfo()},{passive:false});
@@ -1217,7 +1217,7 @@ function pipeClick(m){
  if(hn&&draw.last===hn.id&&(draw.lastPin||null)===(pk||null)){draw.last=null;draw.lastPin=null;dirty=true;return}
  commit(()=>{let t;
   if(hn)t=hn;else t=sn.k==='pipe'?splitPipe(sn.p,sn.q):addNode('nodo',sn.q[0],sn.q[1]);
-  let added=false;if(draw.last&&draw.last!==t.id&&NM.get(draw.last)){addPipe(draw.last,t.id,$('#mat').value,draw.lastPin,pk);added=true}
+  let added=false;if(draw.last&&draw.last!==t.id&&NM.get(draw.last)){addPipe(draw.last,t.id,P.settings.mat,draw.lastPin,pk);added=true}
   const ln=drawLine()||(pk&&(pinsOf(t).find(x=>x.id===pk)||{}).line)||(t.t==='nodo'?(AUTOR()&&mPipes(t).length?'M':lineOfNode(t.id)):null);
   if(added&&AUTOR()&&ln==='M')mkReturn(P.pipes[P.pipes.length-1]);
   draw.last=t.id;draw.lastPin=pk;draw.line=ln||null;if(added&&role(t)==='term'){draw.last=null;draw.lastPin=null;draw.line=null}});
@@ -1296,10 +1296,9 @@ function drawPanel(g,n,pl,s){const sel=isSelN(n.id);g.save();g.beginPath();pl.fo
  g.restore()}
 function renderSheets(){
  const o=Object.keys(MAT).map(k=>`<option value="${k}" ${k===P.settings.mat?'selected':''}>${MAT[k].l}</option>`).join('');
- const cs=SM.get(cur.sheet);$('#sheets').innerHTML=`<label class="shsel"><span>Piano</span><select id="sheetSel" aria-label="Piano">${P.sheets.map(s=>`<option value="${s.id}" ${s.id===cur.sheet?'selected':''}>${esc(s.name)} · ${nf(s.elev,2)} m</option>`).join('')}</select></label><button id="addS" title="Aggiungi piano o tavola">+ Piano</button><span class="sp"></span><span class="mat">Tubo nuovo <select id="mat">${o}</select></span>`;
+ const cs=SM.get(cur.sheet);$('#sheets').innerHTML=`<label class="shsel"><span>Piano</span><select id="sheetSel" aria-label="Piano">${P.sheets.map(s=>`<option value="${s.id}" ${s.id===cur.sheet?'selected':''}>${esc(s.name)} · ${nf(s.elev,2)} m</option>`).join('')}</select></label><button id="addS" title="Aggiungi piano o tavola">+ Piano</button><span class="sp"></span>`;
  $('#bPlanT').textContent=cs?.bg?'Cambia piantina':'Carica piantina';const bl=$('#bLight');bl.hidden=!cs?.bg;bl.classList.toggle('on',!!cs?.light);bl.setAttribute('aria-pressed',String(!!cs?.light));
  $('#sheetSel').onchange=e=>{cur.sheet=e.target.value;draw.last=null;cur.sel=null;cur.multi=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true};
- $('#mat').onchange=e=>{P.settings.mat=e.target.value;autosave()};
  emptyUI();
 }
 function setSide(k,closed){const a=$('.app');a.classList.toggle(k==='l'?'lc':'rc',closed);const b=$(k==='l'?'#bLib':'#bAside'),w=k==='l'?'dei componenti':'delle proprietà';b.title=(closed?'Apri':'Chiudi')+' la barra '+w;b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!closed));try{localStorage.setItem('ts-side-'+k,closed?'1':'0')}catch(e){}dirty=true}
@@ -1393,6 +1392,7 @@ function panelProp(b){
  if(cur.multi){pruneSel();if(cur.multi)return panelMulti(b)}
  const s=cur.sel;const m=modeNow(),MR=R?R.m[m]:null;
  if(!s&&cur.tool==='comp'&&GUIDE[cur.comp]){const c=CAT[cur.comp],pk=pinsOf({t:cur.comp,pr:c.pr}).filter(q=>q.l).map(q=>q.l).join(' · ');b.innerHTML=`<h2>${esc(c.l)}</h2><p class="note">Clicca su un tubo per inserirlo in linea, su un nodo per trasformarlo o nel vuoto per posarlo.</p><div class="guide"><b>Guida</b>${esc(GUIDE[cur.comp])}${pk?`<span>Attacchi: ${esc(pk)}</span>`:''}</div>`;return}
+ if(!s&&cur.tool==='pipe'){const S=P.settings;b.innerHTML=`<h2>Tubo nuovo</h2><p class="note">Questi dati valgono per i tubi che tracci da ora, finché non li cambi. Puoi sempre modificarli su ogni tubo selezionandolo.</p><div class="f" data-obj="set">${fld('mat','Materiale',S.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('qDef','Quota di installazione (m)',S.qDef??'',{ph:'dal pavimento, vuoto = non indicata'})}${fld('posaDef','Posa',S.posaDef||'',{opts:POSA})}</div><p class="note">Con la quota indicata, dove cambia rispetto al tubo o al componente vicino tubesize aggiunge il tratto verticale e le 2 curve.${AUTOR()?' Il ritorno automatico prende gli stessi dati.':''}</p>`;return}
  if(!s){b.innerHTML=`<h2>Nessuna selezione</h2><p class="note">Scegli <b>Tubo</b> e clicca sulla pianta per tracciare la rete a segmenti. Inserisci la centrale e i terminali dalla barra a sinistra: portate, diametri e perdite si aggiornano a ogni modifica.</p>
  <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, nella barra in alto, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con un file <b>IFC</b> (per esempio da Edilclima) importi piani e locali con i fabbisogni: i terminali posati in un locale ne prendono la potenza. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b>: le colonne con lo stesso nome su piani diversi si collegano da sole e la lunghezza è la differenza di quota. Il piano si sceglie dal menu <b>Piano</b> sopra la tavola.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
  <p class="note">Tasti: V seleziona (Maiusc/Ctrl + clic o riquadro per la selezione multipla, Ctrl+A tutto il piano) · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
@@ -1485,7 +1485,7 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(!box)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='set')commit(()=>{const S=P.settings,path=k.split('.');let o=S;while(path.length>1)o=o[path.shift()];const kk=path[0];
   if(k==='linee'){S.lines=v==='dual'||v==='auto'?'dual':'single';S.bitubo=v==='u2';S.autoR=v==='auto';return}
-  o[kk]=['regime','view','xi.curve','posaDef'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt','coil'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
+  o[kk]=['regime','view','xi.curve','posaDef','mat','qDef'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt','coil'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
  if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:k==='light'?v==='1':num(v,s[k])});renderSheets()}});
 async function projAct(a,id){
  if(a==='ifc'){const i=document.createElement('input');i.type='file';i.accept='.ifc';i.onchange=()=>{if(i.files[0])importIfc(i.files[0])};i.click();return}
