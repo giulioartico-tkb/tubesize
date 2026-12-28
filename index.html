@@ -395,6 +395,17 @@ function hyd(G,D,fl,rough){
 }
 const vmaxFor=D=>{for(const [d,v] of P.settings.vmax)if(D<=d)return v;return 2};
 function pick(mat,cand){const m=MAT[mat];for(let i=0;i<m.sz.length;i++){const D=m.sz[i][2];if(cand.every(c=>{if(!(c.G>0))return true;const h=hyd(c.G,D,c.fl,m.rough);return h.v<=vmaxFor(D)+1e-9&&h.r<=P.settings.rMax}))return i}return -1}
+/* Quote: dove la quota di installazione cambia tra un tubo e il tubo o componente a monte, o il componente a valle, si aggiunge il tratto verticale
+   (lungo la differenza di quota) con le sue 2 curve a 90°. Serve la quota su entrambi i lati; un ritorno automatico senza quota usa quella della sua mandata.
+   Con la lunghezza imposta a mano non si aggiunge nulla (la lunghezza imposta è quella totale). */
+function qv(v){return v==null||v===''||isNaN(+String(v).replace(',','.'))?null:num(v,0)}
+function pq(p){if(!p)return null;const q=qv(p.q);if(q!=null)return q;const m=p.rof&&P.pipes.find(x=>x.id===p.rof);return m?qv(m.q):null}
+function vrise(c,u,p){if(p.len!=null&&p.len!=='')return {h:0,n:0};const qp=pq(p);if(qp==null)return {h:0,n:0};let h=0,k=0;
+ const par=c.par[u],pn=NM.get(par),n=NM.get(u);
+ let qu=pn&&pn.t!=='nodo'?qv(pn.pr.q):null;if(qu==null&&par!==c.root&&c.pp[par])qu=pq(c.pp[par]);
+ if(qu!=null&&Math.abs(qp-qu)>.005){h+=Math.abs(qp-qu);k++}
+ const qd=n&&n.t!=='nodo'?qv(n.pr.q):null;if(qd!=null&&Math.abs(qp-qd)>.005){h+=Math.abs(qp-qd);k++}
+ return {h,n:k}}
 function plen(p){
  if(p.len!=null&&p.len!=='')return num(p.len,0);
  const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b)return 0;
@@ -571,7 +582,7 @@ function calc(){
  // dimensionamento
  for(const c of circs)for(const u of c.order){if(u===c.root)continue;const p=c.pp[u],mk=MAT[p.mat]?p.mat:'multistrato',mat=MAT[mk];
   let si;if(p.lock&&p.size!=null)si=clamp(p.size,0,mat.sz.length-1);else{si=pick(mk,modes.map(m=>({G:c.G[m][u],fl:c.fl[m]})));if(si<0){si=mat.sz.length-1;R.warn.push(`Tratto con ${nf(Math.max(...modes.map(m=>c.G[m][u])))} l/h: nessun diametro ${mat.s} rispetta i limiti.`)}}
-  R.size[p.id]=si;R.pipe[p.id]={c:c.idx,mat:mk,si,D:mat.sz[si][2],L:plen(p),child:u,par:c.par[u]};}
+  R.size[p.id]=si;const vr=vrise(c,u,p);R.pipe[p.id]={c:c.idx,mat:mk,si,D:mat.sz[si][2],L:plen(p)+vr.h,Lv:vr.h,nv:vr.n,child:u,par:c.par[u]};}
  // raccordi (geometria) e catene per etichette
  const ftype=(u,c)=>{const par=c.par[u];if(par===c.root||role(NM.get(par))==='col')return null;const pin=c.pp[par],sib=c.ch[par],vin=dirv(pin,c.par[par]);
   if(sib.length===1){const a=ang(vin,dirv(c.pp[u],par));return a>20?{k:'bend',a}:{k:'line'}}
@@ -580,7 +591,7 @@ function calc(){
  for(const c of circs){c.ft={};for(const u of c.order){if(u===c.root)continue;const f=ftype(u,c);c.ft[u]=f;const p=c.pp[u],rp=R.pipe[p.id],par=c.par[u];
   const pin=par!==c.root?c.pp[par]:null,ri=pin?R.pipe[pin.id]:null;
   R.run[p.id]=(ri&&['j','in','pump'].includes(role(NM.get(par)))&&c.ch[par].length===1&&ri.si===rp.si&&ri.mat===rp.mat)?R.run[pin.id]:p.id;
-  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb*k2});
+  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb*k2});if(rp.nv)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv*k2});
   if(!f)continue;
   if(f.k==='bend'){R.fit.push({k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:k2});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
   if(f.k==='branch'||f.k==='pass'){const o=R.nf[par]&&R.nf[par].k==='tee'?R.nf[par]:(R.nf[par]={k:'tee',mat:ri.mat,si:ri.si,br:[]});o.br.push({u,k:f.k,si:rp.si,mat:rp.mat})}
@@ -599,7 +610,7 @@ function calc(){
      if(f.k!=='branch'&&Math.abs(ri.D-rp.D)>.05){
       if(rp.D<ri.D)xi+=S.bitubo?X.red+X.enl:X.red;
       else{const hi=hyd(c.G[m][par],ri.D,fl,MAT[ri.mat].rough);dpx+=(S.bitubo?X.red+X.enl:X.enl)*fl.rho*hi.v*hi.v/2}}}
-    xi+=num(p.xb,0)*XIC[X.curve][dcls(rp.D)]*k2+num(p.xx,0);
+    xi+=(num(p.xb,0)+2*(rp.nv||0))*XIC[X.curve][dcls(rp.D)]*k2+num(p.xx,0);
     const dc=compDp(n,G,h.v,rp.D,fl);
     const dpl=xi*dyn+dpx+dc;cum[u]=cum[par]+dpd+dpl;
     MR.p[p.id]={G,v:h.v,r:h.r,Re:h.Re,dpd,dpl,dp:dpd+dpl,cum:cum[u],xi,util:Math.max(h.v/vmaxFor(rp.D),h.r/S.rMax)};
@@ -672,7 +683,7 @@ function calcDual(){
  // dimensionamento
  for(const c of trees)for(const u of c.order){if(u===c.root)continue;const p=c.pp[u],mk=MAT[p.mat]?p.mat:'multistrato',mat=MAT[mk];
   let si;if(p.lock&&p.size!=null)si=clamp(p.size,0,mat.sz.length-1);else{si=pick(mk,modes.map(m=>({G:c.G[m][u],fl:c.fl[m]})));if(si<0){si=mat.sz.length-1;R.warn.push(`Tratto con ${nf(Math.max(...modes.map(m=>c.G[m][u])))} l/h: nessun diametro ${mat.s} rispetta i limiti.`)}}
-  R.size[p.id]=si;R.pipe[p.id]={c:c.pair,tree:c.idx,line:c.line,mat:mk,si,D:mat.sz[si][2],L:plen(p),child:u,par:c.par[u]}}
+  R.size[p.id]=si;const vr=vrise(c,u,p);R.pipe[p.id]={c:c.pair,tree:c.idx,line:c.line,mat:mk,si,D:mat.sz[si][2],L:plen(p)+vr.h,Lv:vr.h,nv:vr.n,child:u,par:c.par[u]}}
  // raccordi
  const ftype=(u,c)=>{const par=c.par[u];if(par===c.root||role(NM.get(par))==='col')return null;const pin=c.pp[par],sib=c.ch[par],vin=dirv(pin,c.par[par]);
   if(sib.length===1){const a=ang(vin,dirv(c.pp[u],par));return a>20?{k:'bend',a}:{k:'line'}}
@@ -681,7 +692,7 @@ function calcDual(){
  for(const c of trees){c.ft={};for(const u of c.order){if(u===c.root)continue;const f=ftype(u,c);c.ft[u]=f;const p=c.pp[u],rp=R.pipe[p.id],par=c.par[u];
   const pin=par!==c.root?c.pp[par]:null,ri=pin?R.pipe[pin.id]:null;
   R.run[p.id]=(ri&&['j','in','pump'].includes(role(NM.get(par)))&&c.ch[par].length===1&&ri.si===rp.si&&ri.mat===rp.mat)?R.run[pin.id]:p.id;
-  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb});
+  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb});if(rp.nv)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv});
   if(!f)continue;
   if(f.k==='bend'){R.fit.push({k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:1});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
   if(f.k==='branch'||f.k==='pass'){const o=R.nf[par]&&R.nf[par].k==='tee'?R.nf[par]:(R.nf[par]={k:'tee',mat:ri.mat,si:ri.si,br:[]});o.br.push({u,k:f.k,si:rp.si,mat:rp.mat})}
@@ -700,7 +711,7 @@ function calcDual(){
      if(f.k!=='branch'&&Math.abs(ri.D-rp.D)>.05){
       if(rp.D<ri.D)xi+=ret?X.enl:X.red;
       else{const hi=hyd(c.G[m][par],ri.D,fl,MAT[ri.mat].rough);dpx+=(ret?X.red:X.enl)*fl.rho*hi.v*hi.v/2}}}
-    xi+=num(p.xb,0)*XIC[X.curve][dcls(rp.D)]+num(p.xx,0);
+    xi+=(num(p.xb,0)+2*(rp.nv||0))*XIC[X.curve][dcls(rp.D)]+num(p.xx,0);
     const dc=LEAF(n)?0:compDp(n,G,h.v,rp.D,fl),dpl=xi*dyn+dpx+dc;cum[u]=cum[par]+dpd+dpl;
     MR.p[p.id]={G,v:h.v,r:h.r,Re:h.Re,dpd,dpl,dp:dpd+dpl,cum:cum[u],xi,util:Math.max(h.v/vmaxFor(rp.D),h.r/S.rMax),line:c.line};
     L[u]={G,cum:cum[u],own:0,dc};if(!LEAF(n))MR.n[u]=L[u]}}
@@ -1389,7 +1400,7 @@ function panelProp(b){
   const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
   b.innerHTML=`<h2>Tratto ${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
   ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
-  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
+  <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${rp.Lv?` (di cui ${nf(rp.Lv,2)} m in verticale per il cambio di quota, con ${2*rp.nv} curve)`:''}${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
   <h3>Dati</h3><div class="f" data-obj="pipe">${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}${fld('q','Quota di installazione (m)',p.q??'',{ph:'dal pavimento'})}${fld('posa','Posa',p.posa||'',{opts:POSA})}</div>
   <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
  const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
