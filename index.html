@@ -740,6 +740,7 @@ function render(){
   if(sel&&sel.k==='n'&&sel.id===n.id){g.fillStyle='rgba(59,254,186,.55)';g.beginPath();g.arc(x,y,20*zs,0,7);g.fill()}
   if(n.t==='nodo'){const nfx=R&&R.nf[n.id];if((deg[n.id]||0)>2){g.beginPath();g.arc(x,y,6.5,0,7);g.fillStyle='#256652';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.moveTo(x-3.2,y-2.2);g.lineTo(x+3.2,y-2.2);g.moveTo(x,y-2.2);g.lineTo(x,y+3.2);g.stroke()}
    else if((deg[n.id]||0)!==2||(draw.last===n.id))icon(g,'nodo',x,y,1,0,'#6b5d63');
+   else if(cur.tool==='pipe'){g.beginPath();g.arc(x,y,4,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#256652';g.lineWidth=1.6;g.stroke()}
    else if(nfx&&nfx.k==='curva'){g.beginPath();g.arc(x,y,2.4,0,7);g.fillStyle='#256652';g.fill()}}
   else{icon(g,n.t,x,y,zs,a);
    const showPins=cur.tool==='pipe'||(sel&&sel.k==='n'&&sel.id===n.id)||(mouse&&Math.hypot(mouse.x-x,mouse.y-y)<34*zs);
@@ -771,7 +772,9 @@ function render(){
   g.save();g.translate(pos[0],pos[1]);g.rotate(an);g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect(-w/2,-h/2,w,h,5);g.fill();
   g.fillStyle='#140B0F';g.textAlign='center';g.fillText(t1,0,-h/2+2);g.font='500 11px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#5a4a51';g.fillText(t2,0,-h/2+16);g.restore();g.textAlign='left'}
  // anteprime
- if(mouse&&cur.tool==='pipe'&&draw.last){const a=NM.get(draw.last);if(a&&a.s===s.id){const q=orthoPt(a,mouse.w,mouse.shift),[ax,ay]=draw.lastPin?pinXY(a,draw.lastPin):w2s(a.x,a.y),[bx,by]=w2s(q[0],q[1]);
+ if(mouse&&cur.tool==='pipe'){const sn=draw.snap;if(sn&&sn.k!=='free'){const [hx,hy]=sn.k==='pipe'?w2s(...sn.q):sn.pk?pinXY(sn.n,sn.pk):w2s(sn.n.x,sn.n.y);g.strokeStyle='#3BFEBA';g.lineWidth=3;g.beginPath();g.arc(hx,hy,8,0,7);g.stroke();g.strokeStyle='#140B0F';g.lineWidth=1.2;g.beginPath();g.arc(hx,hy,10,0,7);g.stroke();
+  if(sn.k==='pipe'||(sn.n.t==='nodo'&&(deg[sn.n.id]||0)>=2)){g.font='600 11px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#140B0F';g.fillText(sn.k==='pipe'?'Stacco a T':'Diramazione',hx+13,hy-10)}}}
+ if(mouse&&cur.tool==='pipe'&&draw.last){const a=NM.get(draw.last);const sn=draw.snap;if(a&&a.s===s.id){const q=sn?(sn.k==='free'||sn.k==='pipe'?sn.q:[sn.n.x,sn.n.y]):orthoPt(a,mouse.w,mouse.shift),[ax,ay]=draw.lastPin?pinXY(a,draw.lastPin):w2s(a.x,a.y),[bx,by]=w2s(q[0],q[1]);
   g.strokeStyle='#256652';g.lineWidth=2;g.setLineDash([7,5]);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
   const L=Math.hypot(q[0]-a.x,q[1]-a.y)/s.ppm;g.font='700 12px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#140B0F';g.fillText(`${nf(L,2)} m`,bx+10,by+8)}}
  if(cur.tool==='cal'&&draw.cal){const [ax,ay]=w2s(...draw.cal);g.strokeStyle='#256652';g.lineWidth=2;g.beginPath();g.arc(ax,ay,5,0,7);g.stroke();if(mouse){const [bx,by]=w2s(...mouse.w);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}}
@@ -781,7 +784,7 @@ function orthoPt(a,w,shift){if(!P.settings.ortho||shift)return w;const dx=w[0]-a
 function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
-const HINTS={select:'Seleziona: clic su tubi e componenti, trascina per spostare. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice, sui tubi crea uno stacco a T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
+const HINTS={select:'Seleziona: clic su tubi e componenti, trascina per spostare. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
 function setTool(t,comp){cur.tool=t;if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=HINTS[t];cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -797,7 +800,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
  if(cur.tool==='comp')return compClick(m);
  if(cur.tool==='cal')return calClick(m);
 });
-cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;
+cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;draw.snap=cur.tool==='pipe'&&P?snapAt(m):null;
  if(drag&&drag.k==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const v=V();v.ox=drag.ox+dx;v.oy=drag.oy+dy}
  if(drag&&drag.k==='node'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;drag.n.x=m.w[0];drag.n.y=m.w[1];
   const o=hitNode(m.x,m.y,drag.n.id);drag.tgt=o}
@@ -809,14 +812,36 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
   else if(!d.tgt&&d.n.t==='nodo'){const [sx,sy]=w2s(d.n.x,d.n.y),own=new Set(pipesOf(d.n.id).map(p=>p.id));const h=hitPipeEx(sx,sy,own,d.n.id);if(h){const j=splitPipe(h.p,h.q);merge(d.n,j);cur.sel={k:'n',id:j.id};d.tgt=j}}
   if(d.tgt)cur.sel={k:'n',id:d.tgt.id};changed()}});
 function hitPipeEx(x,y,skip,nid){let best=null,bd=8;for(const p of P.pipes){if(skip.has(p.id)||p.a===nid||p.b===nid)continue;const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b||a.s!==cur.sheet||b.s!==cur.sheet)continue;const [ax,ay]=w2s(a.x,a.y),[bx,by]=w2s(b.x,b.y),dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1,t=clamp(((x-ax)*dx+(y-ay)*dy)/L2,.02,.98),px=ax+t*dx,py=ay+t*dy,d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best={p,q:s2w(px,py)}}}return best}
+/* Aggancio: mentre si traccia, il punto si aggancia a un pin, a un nodo/angolo o a un tubo vicino (crea la T). A due linee solo sulla stessa linea (M con M, R con R). */
+const SNAP_N=16,SNAP_P=14;
+function lineOfPipe(p){const rp=R&&R.pipe[p.id];if(rp&&rp.line)return rp.line;for(const [id,pk] of [[p.a,p.ap],[p.b,p.bp]]){const n=NM.get(id),q=n&&pk&&pinsOf(n).find(x=>x.id===pk);if(q&&q.line)return q.line}return null}
+function lineOfNode(id){for(const p of pipesOf(id)){const l=lineOfPipe(p);if(l)return l}return null}
+function drawLine(){if(!DUAL()||!draw.last)return null;if(draw.line)return draw.line;const a=NM.get(draw.last);if(!a)return null;if(draw.lastPin){const q=pinsOf(a).find(x=>x.id===draw.lastPin);if(q&&q.line)return q.line}return CAT[a.t]?.role==='j'?lineOfNode(a.id):null}
+function snapAt(m){
+ const hp0=hitPin(m.x,m.y);if(hp0)return {k:'node',n:hp0.n,pk:hp0.pk};
+ const ln=drawLine(),okL=l=>!ln||!l||l===ln,a=draw.last&&NM.get(draw.last),A=a&&a.s===cur.sheet?a:null;
+ let q=A?orthoPt(A,m.w,m.shift):m.w;const [qx,qy]=w2s(...q);
+ // nodi e angoli
+ let bn=null,bd=SNAP_N;for(const n of P.nodes){if(n.s!==cur.sheet||n.id===draw.last)continue;const [sx,sy]=w2s(n.x,n.y),d=Math.min(Math.hypot(sx-m.x,sy-m.y),Math.hypot(sx-qx,sy-qy));if(d<bd&&(n.t!=='nodo'||okL(lineOfNode(n.id)))){bd=d;bn=n}}
+ if(bn)return {k:'node',n:bn,pk:bn.t==='nodo'?null:nearPin(bn,m.x,m.y)};
+ // tubi: prima l'incrocio con la direzione ortogonale, poi il punto più vicino
+ let best=null,bp=SNAP_P;
+ for(const p of P.pipes){const na=NM.get(p.a),nb=NM.get(p.b);if(!na||!nb||na.s!==cur.sheet||nb.s!==cur.sheet||p.a===draw.last||p.b===draw.last)continue;if(!okL(lineOfPipe(p)))continue;
+  const [ax,ay]=w2s(na.x,na.y),[bx,by]=w2s(nb.x,nb.y),dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;if(!L2)continue;
+  let cand=null;
+  if(A){const [sx,sy]=w2s(A.x,A.y),ex=qx-sx,ey=qy-sy,den=ex*dy-ey*dx;if(Math.abs(den)>1e-6){const t=((ax-sx)*dy-(ay-sy)*dx)/den,u=((ax-sx)*ey-(ay-sy)*ex)/den;if(t>0&&u>.02&&u<.98){const ix=sx+t*ex,iy=sy+t*ey,d=Math.hypot(ix-qx,iy-qy);if(d<bp)cand={d,x:ix,y:iy}}}}
+  if(!cand){const u=clamp(((qx-ax)*dx+(qy-ay)*dy)/L2,.02,.98),px=ax+u*dx,py=ay+u*dy,d=Math.hypot(px-qx,py-qy);if(d<bp)cand={d,x:px,y:py}}
+  if(cand&&cand.d<bp){bp=cand.d;best={k:'pipe',p,q:s2w(cand.x,cand.y)}}}
+ if(best)return best;
+ return {k:'free',q}}
 function pipeClick(m){
- const hp0=hitPin(m.x,m.y),hn=hp0?hp0.n:hitNode(m.x,m.y);
- const pk=hn?(hp0?hp0.pk:nearPin(hn,m.x,m.y)):null;
+ const sn=snapAt(m),hn=sn.k==='node'?sn.n:null,pk=hn?sn.pk:null;
  if(hn&&draw.last===hn.id&&(draw.lastPin||null)===(pk||null)){draw.last=null;draw.lastPin=null;dirty=true;return}
  commit(()=>{let t;
-  if(hn)t=hn;else{const a=draw.last&&NM.get(draw.last);let q=a&&a.s===cur.sheet?orthoPt(a,m.w,m.shift):m.w;const [qx,qy]=w2s(...q);const hp=hitPipe(qx,qy);t=hp?splitPipe(hp.p,hp.q):addNode('nodo',q[0],q[1])}
+  if(hn)t=hn;else t=sn.k==='pipe'?splitPipe(sn.p,sn.q):addNode('nodo',sn.q[0],sn.q[1]);
   let added=false;if(draw.last&&draw.last!==t.id&&NM.get(draw.last)){addPipe(draw.last,t.id,$('#mat').value,draw.lastPin,pk);added=true}
-  draw.last=t.id;draw.lastPin=pk;if(added&&role(t)==='term'){draw.last=null;draw.lastPin=null}});
+  const ln=drawLine()||(pk&&(pinsOf(t).find(x=>x.id===pk)||{}).line)||(t.t==='nodo'?lineOfNode(t.id):null);
+  draw.last=t.id;draw.lastPin=pk;draw.line=ln||null;if(added&&role(t)==='term'){draw.last=null;draw.lastPin=null;draw.line=null}});
 }
 function autoPins(n){const pins=pinsOf(n);if(!pins.length)return;const ps=pipesOf(n.id),[nx,ny]=w2s(n.x,n.y);
  const c=CAT[n.t],line=c&&(c.role==='in'||c.role==='pump');
@@ -1117,6 +1142,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
+window.__ts={get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM};
 }
 </script>
 </body>
