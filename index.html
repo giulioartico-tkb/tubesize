@@ -124,7 +124,8 @@ header .div{width:1px;height:20px;background:var(--sep);margin:0 6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .tabs #bPlan{display:flex;align-items:center;gap:6px;color:var(--mint);background:rgba(59,254,186,.12)}
 .tabs #bPlan:hover{background:rgba(59,254,186,.2)}
-.tabs #bPlan svg.i{width:15px;height:15px}
+.tabs #bPlan svg.i,.tabs #bLight svg.i{width:15px;height:15px}
+.tabs #bLight{display:flex;align-items:center;gap:6px}
 .status{display:flex;gap:14px;align-items:center;padding:8px 2px 10px;font-size:11px;color:var(--mute);flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .status #hint{color:var(--mute);flex:1;min-width:200px}
 .legend{display:flex;align-items:center;gap:6px}
@@ -639,6 +640,11 @@ function load(o){
  cur.sheet=P.sheets[0].id;cur.sel=null;views={};draw.last=null;undo=[];redo=[];
  $('#pname').value=P.name;changed();fit();renderSheets();
 }
+/* Sfondo chiaro: la piantina in scala di grigi, schiarita (nero → grigio chiaro), calcolata una volta e messa in cache */
+const LIGHT_MIN=200;
+function lightImg(im){if(im.light)return im.light;const el=im.el,w=el.naturalWidth,h=el.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(el,0,0);
+ try{const d=x.getImageData(0,0,w,h),a=d.data,k=(255-LIGHT_MIN)/255;for(let i=0;i<a.length;i+=4){const y=.2126*a[i]+.7152*a[i+1]+.0722*a[i+2],v=LIGHT_MIN+y*k;a[i]=a[i+1]=a[i+2]=v}x.putImageData(d,0,0)}catch(e){return el}
+ im.light=c;return c}
 function setImg(sidv,src){const el=new Image();el.onload=()=>{dirty=true;if(!views[sidv]?.fitted&&sidv===cur.sheet)fit()};el.src=src;IMGS[sidv]={src,el}}
 let DL=null;async function getDL(){if(DL)return DL;try{if(window.claude&&typeof window.claude.use==='function')DL=await window.claude.use('downloads')}catch(e){DL=null}return DL}
 function fname(){return (P.name||'progetto').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'')||'progetto'}
@@ -753,7 +759,7 @@ function render(){
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  const g=ctx;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);
  const s=sheet();if(!s)return;const v=V();
- const im=IMGS[s.id];if(im&&im.el.complete&&im.el.naturalWidth){g.globalAlpha=s.op??.85;g.imageSmoothingQuality='high';g.drawImage(im.el,v.ox,v.oy,im.el.naturalWidth*v.z,im.el.naturalHeight*v.z);g.globalAlpha=1}else grid(g,s,W,H);
+ const im=IMGS[s.id];if(im&&im.el.complete&&im.el.naturalWidth){g.globalAlpha=s.op??.85;g.imageSmoothingQuality='high';g.drawImage(s.light?lightImg(im):im.el,v.ox,v.oy,im.el.naturalWidth*v.z,im.el.naturalHeight*v.z);g.globalAlpha=1}else grid(g,s,W,H);
  const mode=R&&R.modes.includes(P.settings.view)?P.settings.view:(R?R.modes[0]:'heat'),MR=R?R.m[mode]:null;
  const sel=cur.sel,boxes=[];
  const free=(b)=>{for(const o of boxes)if(b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])return false;boxes.push(b);return true};
@@ -926,11 +932,11 @@ $('#bOrtho').onclick=()=>{P.settings.ortho=!P.settings.ortho;$('#bOrtho').classL
 $('#bFit').onclick=()=>fit();
 function renderSheets(){
  const o=Object.keys(MAT).map(k=>`<option value="${k}" ${k===P.settings.mat?'selected':''}>${MAT[k].l}</option>`).join('');
- $('#sheets').innerHTML=P.sheets.map(s=>`<button data-s="${s.id}" class="${s.id===cur.sheet?'on':''}">${esc(s.name)} <span class="note">${nf(s.elev,2)} m</span></button>`).join('')+`<button id="addS" title="Aggiungi piano o tavola">+ Piano</button><button id="bPlan" title="Carica la piantina del piano corrente: PDF, DWG, DXF o immagine"><svg class="i" viewBox="0 0 20 20"><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg>${SM.get(cur.sheet)?.bg?'Cambia piantina':'Carica piantina'}</button><span class="mat">Tubo nuovo <select id="mat">${o}</select></span>`;
+ $('#sheets').innerHTML=P.sheets.map(s=>`<button data-s="${s.id}" class="${s.id===cur.sheet?'on':''}">${esc(s.name)} <span class="note">${nf(s.elev,2)} m</span></button>`).join('')+`<button id="addS" title="Aggiungi piano o tavola">+ Piano</button><button id="bPlan" title="Carica la piantina del piano corrente: PDF, DWG, DXF o immagine"><svg class="i" viewBox="0 0 20 20"><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg>${SM.get(cur.sheet)?.bg?'Cambia piantina':'Carica piantina'}</button>${SM.get(cur.sheet)?.bg?`<button id="bLight" class="${SM.get(cur.sheet).light?'on':''}" aria-pressed="${!!SM.get(cur.sheet).light}" title="Piantina in grigio chiaro: la rete risalta di più"><svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" stroke="none"/></svg>Sfondo chiaro</button>`:''}<span class="mat">Tubo nuovo <select id="mat">${o}</select></span>`;
  $('#mat').onchange=e=>{P.settings.mat=e.target.value;autosave()};
  emptyUI();
 }
-$('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.id==='bPlan')return pickPlan();if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
+$('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.id==='bPlan')return pickPlan();if(b.id==='bLight'){const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets();return}if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
 async function addSheet(){const last=P.sheets[P.sheets.length-1];const r=await ask('Nuovo piano o tavola',[{l:'Nome',v:`Piano ${P.sheets.length}`},{l:'Quota del piano (m)',v:String((last?last.elev:0)+3.2)},{l:'Tipo',opts:[['pianta','Pianta di piano'],['sezione','Sezione / altimetrico']]}]);
  if(!r)return;commit(()=>{const s={id:sid(),name:r[0]||'Piano',elev:num(r[1],0),ppm:last?last.ppm:40,bg:false,op:.85,kind:r[2]};P.sheets.push(s);cur.sheet=s.id});renderSheets();fit()}
 
@@ -1012,7 +1018,7 @@ function panelProj(b){const S=P.settings;
  ${fld('xi.der','T diramazione',S.xi.der)}${fld('xi.conf','T confluenza (ritorno)',S.xi.conf)}${fld('xi.doppia','T doppia diramazione',S.xi.doppia)}${fld('xi.pass','T passaggio diritto',S.xi.pass)}${fld('xi.red','Restringimento',S.xi.red)}${fld('xi.enl','Allargamento',S.xi.enl)}</div>
  <p class="note">Valori di default dalle tabelle Caleffi; curve e componenti variano con il diametro. Per valvole termostatiche, caldaie, scambiatori e satelliti inserisci i dati di catalogo.</p>
  <h3>Etichette e distinta</h3><div class="f" data-obj="set">${fld('lp','Etichette tubi',S.lp?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('ln','Etichette terminali e centrali',S.ln?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('lt','Δp ai nodi di stacco',S.lt?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('waste','Sfrido tubazioni (%)',S.waste)}</div>
- <h3>Piani e piantine</h3>${P.sheets.map(s=>`<div class="sheet"><div class="f" data-obj="sheet" data-id="${s.id}">${fld('sn'+s.id,'Nome',s.name,{k:'name'})}${fld('se'+s.id,'Quota (m)',s.elev,{k:'elev'})}${fld('sp'+s.id,'Scala (px/m)',+s.ppm.toFixed(3),{k:'ppm'})}${fld('so'+s.id,'Opacità piantina',s.op??.85,{k:'op'})}</div>
+ <h3>Piani e piantine</h3>${P.sheets.map(s=>`<div class="sheet"><div class="f" data-obj="sheet" data-id="${s.id}">${fld('sn'+s.id,'Nome',s.name,{k:'name'})}${fld('se'+s.id,'Quota (m)',s.elev,{k:'elev'})}${fld('sp'+s.id,'Scala (px/m)',+s.ppm.toFixed(3),{k:'ppm'})}${fld('so'+s.id,'Opacità piantina',s.op??.85,{k:'op'})}${fld('sl'+s.id,'Sfondo',s.light?1:0,{k:'light',opts:[[0,'Originale'],[1,'Grigio chiaro (la rete risalta)']]})}</div>
  <div class="row"><button data-act="img" data-id="${s.id}">${IMGS[s.id]?'Sostituisci':'Carica'} piantina</button>${IMGS[s.id]?`<button data-act="rmimg" data-id="${s.id}">Rimuovi</button>`:''}<button data-act="go" data-id="${s.id}">Apri</button>${P.sheets.length>1?`<button data-act="rms" data-id="${s.id}">Elimina piano</button>`:''}</div></div>`).join('')}
  <div class="row"><button id="addS2" data-act="adds">+ Aggiungi piano o sezione</button></div>
  <p class="note">Piantine in PNG, JPG o PDF (prima pagina o pagina a scelta). Per DWG esporta prima in PDF. Le piantine restano nel file di progetto salvato.</p>`}
@@ -1022,7 +1028,7 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(box.dataset.obj==='set')commit(()=>{const S=P.settings,path=k.split('.');let o=S;while(path.length>1)o=o[path.shift()];const kk=path[0];
   if(k==='linee'){S.lines=v==='dual'?'dual':'single';S.bitubo=v==='u2';return}
   o[kk]=['regime','view','xi.curve'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
- if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:num(v,s[k])});renderSheets()}});
+ if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:k==='light'?v==='1':num(v,s[k])});renderSheets()}});
 async function projAct(a,id){
  if(a==='img')pickPlan(id)
  if(a==='rmimg'){commit(()=>{delete IMGS[id];SM.get(id).bg=false});renderSheets();emptyUI()}
