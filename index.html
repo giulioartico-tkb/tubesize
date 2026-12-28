@@ -123,10 +123,20 @@ header .div{width:1px;height:20px;background:var(--sep);margin:0 6px}
 #busy.show{display:flex}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(59,254,186,.3);border-top-color:var(--mint);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.tabs #bPlan{display:flex;align-items:center;gap:6px;color:var(--mint);background:rgba(59,254,186,.12)}
-.tabs #bPlan:hover{background:rgba(59,254,186,.2)}
-.tabs #bPlan svg.i,.tabs #bLight svg.i{width:15px;height:15px}
-.tabs #bLight{display:flex;align-items:center;gap:6px}
+header .tb{gap:6px;padding:4px 10px;font-size:12.5px;font-weight:500;white-space:nowrap}header .tb svg.i{width:15px;height:15px}
+#bPlan{color:var(--mint);background:rgba(59,254,186,.12)}#bPlan:hover{background:rgba(59,254,186,.2)}#bLight.on{color:var(--ink);background:var(--fill2)}
+header .div{width:1px;height:18px;background:var(--sep);flex:none}
+.shsel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.shsel select{min-width:220px;max-width:340px;font-weight:600}.tabs .sp{flex:1}
+/* barre laterali richiudibili */
+.app{--lw:236px;--rw:344px;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw)!important;transition:grid-template-columns .2s ease}
+.app.lc{--lw:44px}.app.rc{--rw:44px}
+.pt{position:relative}.ctog{background:transparent;color:var(--mute);min-width:28px;min-height:28px;padding:3px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}.ctog:hover{color:var(--ink);background:var(--fill)}.ctog svg.i{width:16px;height:16px}
+.lib-t{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.app.lc .lib>*:not(.lib-h):not(.rail),.app.lc .lib-h>*:not(.lib-t),.app.lc .lib-t h2{display:none}.app.lc .lib-h{padding:12px 8px;align-items:center}
+.ptop{display:flex;align-items:center;gap:6px;margin:12px 14px 4px 8px}.ptop .ptabs{margin:0;flex:1}
+.app.rc aside>*:not(.ptop):not(.rail),.app.rc .ptop .ptabs{display:none}.app.rc .ptop{margin:12px 8px;justify-content:center}
+.app.lc .ctog-l svg,.app.rc .ctog-r svg{transform:scaleX(-1)}
+.rail{display:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:var(--mute);margin:10px auto;cursor:pointer;letter-spacing:.02em}.app.lc .lib .rail,.app.rc aside .rail{display:block}
 .rtab{max-height:340px;overflow:auto;margin:6px 0}.rtab table{width:100%;border-collapse:collapse;font-size:12px}.rtab th{text-align:left;font-weight:600;color:var(--mute);padding:4px 3px;position:sticky;top:0;background:var(--bg2,#1c1418)}.rtab td{padding:3px;border-top:1px solid rgba(255,255,255,.06)}.rtab input{width:64px;padding:3px 5px}.lnk{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}.warnc{color:#ffb4a0}
 .status{display:flex;gap:14px;align-items:center;padding:8px 2px 10px;font-size:11px;color:var(--mute);flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .status #hint{color:var(--mute);flex:1;min-width:200px}
@@ -175,13 +185,13 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
 #dlg .row{justify-content:flex-end;margin-top:14px}
 #dlg textarea{width:100%;height:200px;background:var(--field);color:var(--ink);border:1px solid var(--sep);border-radius:var(--r-s);font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:10px;border:3px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
-@media (max-width:1100px){.app{grid-template-columns:216px minmax(0,1fr) 300px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1100px){.app{--lw:216px;--rw:300px}.app.lc{--lw:44px}.app.rc{--rw:44px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .grid .tile:nth-child(4n+1) .lbx,.grid .tile:nth-child(4n) .lbx{left:50%;right:auto;transform:translateX(-50%) scale(.8);transform-origin:50% 0}
  .grid .tile:nth-child(4n+1):hover .lbx,.grid .tile:nth-child(4n):hover .lbx{transform:translateX(-50%) scale(1)}}
 @media (max-width:900px){
  body{overflow:auto}
  header{flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
- .app{grid-template-columns:1fr;height:auto}
+ .app,.app.lc,.app.rc{grid-template-columns:1fr!important;height:auto}.ctog{display:none}
  .lib{border-right:0;border-bottom:1px solid var(--sep);max-height:240px}
  .grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
  .stage{height:64vh}
@@ -201,6 +211,9 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
  </div>
  <button class="ib" id="bOrtho" title="Ortogonale 45°/90° (O)" aria-label="Ortogonale 45°/90°"><svg class="i" viewBox="0 0 20 20"><path d="M4.5 3.5v12h12"/><path d="M4.5 11.5h4v4"/></svg></button>
  <button class="ib" id="bFit" title="Adatta alla finestra (F)" aria-label="Adatta alla finestra"><svg class="i" viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg></button>
+ <span class="div"></span>
+ <button class="ib tb" id="bPlan" title="Carica la piantina del piano corrente: PDF, DWG, DXF, immagine o IFC"><svg class="i" viewBox="0 0 20 20"><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg><span id="bPlanT">Carica piantina</span></button>
+ <button class="ib tb" id="bLight" title="Piantina in grigio chiaro: la rete risalta di più" aria-pressed="false" hidden><svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" stroke="none"/></svg><span>Sfondo chiaro</span></button>
  <span class="sp"></span>
  <div class="grp">
   <button class="ib" id="bUndo" title="Annulla (⌘Z)" aria-label="Annulla"><svg class="i" viewBox="0 0 20 20"><path d="M7.5 4.5 4 8l3.5 3.5"/><path d="M4 8h8a4 4 0 0 1 0 8H9"/></svg></button>
@@ -216,8 +229,8 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
 </header>
 <div class="app">
  <section class="lib" aria-label="Componenti">
-  <div class="lib-h"><h2>Componenti</h2><label class="srch"><svg class="i" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="csearch" type="search" placeholder="Cerca" aria-label="Cerca componente"></label></div>
-  <nav id="tools"></nav>
+  <div class="lib-h"><div class="lib-t"><h2>Componenti</h2><button class="ctog ctog-l" id="bLib" title="Chiudi la barra dei componenti" aria-label="Chiudi la barra dei componenti" aria-expanded="true"><svg class="i" viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button></div><label class="srch"><svg class="i" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="csearch" type="search" placeholder="Cerca" aria-label="Cerca componente"></label></div>
+  <nav id="tools"></nav><span class="rail" data-open="l">Componenti</span>
  </section>
  <section class="stage">
   <div class="tabs" id="sheets"></div>
@@ -225,7 +238,7 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
   <div class="status"><span id="hint"></span><span id="scl"></span><span class="legend">bassa <i></i> limite</span></div>
  </section>
  <aside>
-  <div class="ptabs" id="ptabs" role="tablist"><button data-t="prop" class="on">Proprietà</button><button data-t="proj">Progetto</button><button data-t="res">Risultati</button><button data-t="bom">Distinta</button></div>
+  <div class="ptop"><button class="ctog ctog-r" id="bAside" title="Chiudi la barra delle proprietà" aria-label="Chiudi la barra delle proprietà" aria-expanded="true"><svg class="i" viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button><div class="ptabs" id="ptabs" role="tablist"><button data-t="prop" class="on">Proprietà</button><button data-t="proj">Progetto</button><button data-t="res">Risultati</button><button data-t="bom">Distinta</button></div></div><span class="rail" data-open="r">Proprietà</span>
 
   <div class="pbody" id="pbody"></div>
  </aside>
@@ -394,7 +407,7 @@ const ang=(u,v)=>{const d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2],m=Math.hypot(...u)*Math.
 function kvAuto(n,D){const c=CAT[n.t];return (c.kf||.01)*D*D}
 function compDp(n,G,v,D,fl){
  const c=CAT[n.t];if(!c||c.role!=='in')return 0;
- const mode=n.pr.mode||c.pr.mode,q=DUAL()?1:num(n.pr.qty,c.pr.qty||1);
+ const mode=n.pr.mode||c.pr.mode,q=qtyOf(n);
  if(mode==='xi')return q*num(n.pr.xi,c.xi?c.xi[dcls(D)]:0)*fl.rho*v*v/2;
  if(mode==='kv'){const kv=num(n.pr.kv,kvAuto(n,D));return kv>0?q*((G/1000)/kv)**2*1e5:0}
  return q*num(n.pr.dp,0)*1000;
@@ -418,6 +431,11 @@ function panelCalc(n,G,fl){const t=PTUBI[n.pr.tubo]||PTUBI['17x2'],D=t[1],A=num(
  const Ls=A/passo,nc=Math.max(1,num(n.pr.nc,0)||Math.ceil((Ls+2*add)/Lmax)),Lc=Ls/nc+2*add,Gc=G/nc,h=hyd(Gc,D,fl||fluid(40),'s'),dpC=h.r*Lc*1.15;
  return {Ls,nc,Lc,Gc,v:h.v,r:h.r,dpC,dp:dpC+num(n.pr.dpc,3)*1000,D,Lt:Ls+2*add*nc}}
 function termDp(n,G,fl){return n.t==='pannello'?panelCalc(n,G,fl).dp:num(n.pr.dp,0)*1000}
+/* ---- Posizione dei componenti in linea: mandata, ritorno o entrambi ---- */
+// In linea unica "entrambi" = 2 pezzi (Δp e distinta); a due linee la linea si ricava dal tubo su cui il componente è posato.
+function qtyOf(n){if(DUAL())return 1;const c=CAT[n.t]||{pr:{}};if(n.pr.pos)return n.pr.pos==='MR'?2:1;return num(n.pr.qty,c.pr.qty||1)}
+function posOf(n){if(DUAL()){const l=typeof lineOfNode==='function'?lineOfNode(n.id):null;return l||''}if(n.pr.pos)return n.pr.pos;if(role(n)==='in')return qtyOf(n)===2?'MR':'';return ''}
+const POSN={M:'mandata',R:'ritorno',MR:'mandata e ritorno'};
 function calc(){
  if(DUAL())return calcDual();
  reindex();
@@ -941,6 +959,7 @@ function render(){
    else if(cur.tool==='pipe'){g.beginPath();g.arc(x,y,4,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#256652';g.lineWidth=1.6;g.stroke()}
    else if(nfx&&nfx.k==='curva'){g.beginPath();g.arc(x,y,2.4,0,7);g.fillStyle='#256652';g.fill()}}
   else{icon(g,n.t,x,y,zs,a);
+   {const rl=role(n);if(rl==='in'||rl==='pump'){const ps=posOf(n);if(ps){g.font='700 9px -apple-system,"SF Pro Text",Inter,sans-serif';const t=ps==='MR'?'M+R':ps;g.fillStyle='rgba(255,255,255,.85)';const tw=g.measureText(t).width;g.fillRect(x+9*zs,y-17*zs-8,tw+6,12);g.fillStyle=ps==='R'?'#5a4a51':'#256652';g.fillText(t,x+9*zs+3,y-17*zs+1)}}}
    const showPins=cur.tool==='pipe'||(sel&&sel.k==='n'&&sel.id===n.id)||(mouse&&Math.hypot(mouse.x-x,mouse.y-y)<34*zs);
    if(showPins){const used=new Set(pipesOf(n.id).map(p=>pEnd(p,n.id)));g.font=`600 9px -apple-system,"SF Pro Text",Inter,sans-serif`;g.textBaseline='middle';
     for(const q of pinsOf(n)){const [px,py]=pinXY(n,q.id),hot=draw.hoverPin&&draw.hoverPin.n===n&&draw.hoverPin.pk===q.id;g.beginPath();g.arc(px,py,hot?5:3.6,0,7);g.fillStyle=used.has(q.id)?'#256652':'#fff';g.fill();g.strokeStyle=hot?'#3BFEBA':'#256652';g.lineWidth=hot?2.5:1.5;g.stroke();
@@ -1102,11 +1121,18 @@ $('#bOrtho').onclick=()=>{P.settings.ortho=!P.settings.ortho;$('#bOrtho').classL
 $('#bFit').onclick=()=>fit();
 function renderSheets(){
  const o=Object.keys(MAT).map(k=>`<option value="${k}" ${k===P.settings.mat?'selected':''}>${MAT[k].l}</option>`).join('');
- $('#sheets').innerHTML=P.sheets.map(s=>`<button data-s="${s.id}" class="${s.id===cur.sheet?'on':''}">${esc(s.name)} <span class="note">${nf(s.elev,2)} m</span></button>`).join('')+`<button id="addS" title="Aggiungi piano o tavola">+ Piano</button><button id="bPlan" title="Carica la piantina del piano corrente: PDF, DWG, DXF o immagine"><svg class="i" viewBox="0 0 20 20"><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg>${SM.get(cur.sheet)?.bg?'Cambia piantina':'Carica piantina'}</button>${SM.get(cur.sheet)?.bg?`<button id="bLight" class="${SM.get(cur.sheet).light?'on':''}" aria-pressed="${!!SM.get(cur.sheet).light}" title="Piantina in grigio chiaro: la rete risalta di più"><svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" stroke="none"/></svg>Sfondo chiaro</button>`:''}<span class="mat">Tubo nuovo <select id="mat">${o}</select></span>`;
+ const cs=SM.get(cur.sheet);$('#sheets').innerHTML=`<label class="shsel"><span>Piano</span><select id="sheetSel" aria-label="Piano">${P.sheets.map(s=>`<option value="${s.id}" ${s.id===cur.sheet?'selected':''}>${esc(s.name)} · ${nf(s.elev,2)} m</option>`).join('')}</select></label><button id="addS" title="Aggiungi piano o tavola">+ Piano</button><span class="sp"></span><span class="mat">Tubo nuovo <select id="mat">${o}</select></span>`;
+ $('#bPlanT').textContent=cs?.bg?'Cambia piantina':'Carica piantina';const bl=$('#bLight');bl.hidden=!cs?.bg;bl.classList.toggle('on',!!cs?.light);bl.setAttribute('aria-pressed',String(!!cs?.light));
+ $('#sheetSel').onchange=e=>{cur.sheet=e.target.value;draw.last=null;cur.sel=null;cur.multi=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true};
  $('#mat').onchange=e=>{P.settings.mat=e.target.value;autosave()};
  emptyUI();
 }
-$('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.id==='bPlan')return pickPlan();if(b.id==='bLight'){const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets();return}if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
+function setSide(k,closed){const a=$('.app');a.classList.toggle(k==='l'?'lc':'rc',closed);const b=$(k==='l'?'#bLib':'#bAside'),w=k==='l'?'dei componenti':'delle proprietà';b.title=(closed?'Apri':'Chiudi')+' la barra '+w;b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!closed));try{localStorage.setItem('ts-side-'+k,closed?'1':'0')}catch(e){}dirty=true}
+$('#bLib').onclick=()=>setSide('l',!$('.app').classList.contains('lc'));$('#bAside').onclick=()=>setSide('r',!$('.app').classList.contains('rc'));
+document.querySelectorAll('.rail').forEach(x=>x.onclick=()=>setSide(x.dataset.open,false));
+try{if(localStorage.getItem('ts-side-l')==='1')setSide('l',true);if(localStorage.getItem('ts-side-r')==='1')setSide('r',true)}catch(e){}
+$('#bPlan').onclick=()=>pickPlan();$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
+$('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
 async function addSheet(){const last=P.sheets[P.sheets.length-1];const r=await ask('Nuovo piano o tavola',[{l:'Nome',v:`Piano ${P.sheets.length}`},{l:'Quota del piano (m)',v:String((last?last.elev:0)+3.2)},{l:'Tipo',opts:[['pianta','Pianta di piano'],['sezione','Sezione / altimetrico']]}]);
  if(!r)return;commit(()=>{const s={id:sid(),name:r[0]||'Piano',elev:num(r[1],0),ppm:last?last.ppm:40,bg:false,op:.85,kind:r[2]};P.sheets.push(s);cur.sheet=s.id});renderSheets();fit()}
 
@@ -1116,7 +1142,12 @@ $('#ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 const fld=(id,l,v,o={})=>`<label for="${id}">${esc(l)}</label>${o.opts?`<select id="${id}" data-k="${o.k||id}">${o.opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="${id}" data-k="${o.k||id}" value="${esc(v??'')}" placeholder="${esc(o.ph??'')}" ${o.ro?'readonly':''}>`}`;
 function modeNow(){return R&&R.modes.includes(P.settings.view)?P.settings.view:(R?R.modes[0]:'heat')}
 function renderPanel(){const b=$('#pbody');({prop:panelProp,proj:panelProj,res:panelRes,bom:panelBom})[cur.ptab](b)}
-const STRK=new Set(['name','mode','line','tipo','tubo','posa']);
+const STRK=new Set(['name','mode','line','tipo','tubo','posa','pos']);
+function posFld(n){const r=role(n);
+ if(DUAL()){const l=posOf(n);return `<label>Posizione</label><div class="note">${l?'Sulla '+POSN[l]+' (dal tubo su cui è posato)':'Collegalo a un tubo di mandata o di ritorno'}</div>`}
+ const cur=n.pr.pos||(r==='in'&&qtyOf(n)===2?'MR':'');
+ const o=[['M','Mandata'],['R','Ritorno']];if(r==='in')o.push(['MR','Mandata e ritorno (2 pezzi)']);if(!cur)o.unshift(['','Mandata o ritorno (non indicato)']);
+ return fld('pos','Posizione',cur,{k:'pr.pos',opts:o})}
 function nodeFields(n){const c=CAT[n.t],r=c.role;
  let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'});
  if(n.t==='link'&&DUAL())f+=fld('line','Linea della colonna',n.pr.line||'',{k:'pr.line',opts:[['','Automatica (dai tubi collegati)'],['M','Mandata'],['R','Ritorno']]});
@@ -1127,7 +1158,8 @@ function nodeFields(n){const c=CAT[n.t],r=c.role;
  if(r==='src')f+=fld('dp','Δp interno generatore (kPa)',n.pr.dp,{k:'pr.dp'})+fld('dtH','ΔT risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='dec')f+=`<div class="full note">Lato primario (carico per il circuito a monte)</div>`+fld('dpP','Δp primario (kPa)',n.pr.dpP,{k:'pr.dpP'})+fld('dtHp','ΔT primario risc. (K)',n.pr.dtHp??'',{k:'pr.dtHp',ph:'del circuito a monte'})+fld('dtCp','ΔT primario raffr. (K)',n.pr.dtCp??'',{k:'pr.dtCp',ph:'del circuito a monte'})+`<div class="full note">Lato secondario (nuovo circuito)</div>`+fld('dpS','Δp secondario (kPa)',n.pr.dpS,{k:'pr.dpS'})+fld('dtH','ΔT sec. risc. (K)',n.pr.dtH??'',{k:'pr.dtH',ph:P.settings.heat.dt})+fld('tH','T media sec. risc. (°C)',n.pr.tH??'',{k:'pr.tH',ph:P.settings.heat.t})+fld('dtC','ΔT sec. raffr. (K)',n.pr.dtC??'',{k:'pr.dtC',ph:P.settings.cool.dt})+fld('tC','T media sec. raffr. (°C)',n.pr.tC??'',{k:'pr.tC',ph:P.settings.cool.t});
  if(r==='in'){const D=(()=>{const p=pipesOf(n.id)[0];return p&&R&&R.pipe[p.id]?R.pipe[p.id].D:20})();
-  f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+(DUAL()?'':fld('qty','Quantità sulla linea',n.pr.qty??c.pr.qty,{k:'pr.qty',opts:[[1,'1 (solo mandata o ritorno)'],[2,'2 (mandata e ritorno)']]}));}
+  f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+posFld(n);}
+ if(r==='pump')f+=posFld(n);
  if(n.t!=='nodo')f+=fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:'dal pavimento'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA});
  return f}
 
@@ -1186,7 +1218,7 @@ function panelProp(b){
  const s=cur.sel;const m=modeNow(),MR=R?R.m[m]:null;
  if(!s&&cur.tool==='comp'&&GUIDE[cur.comp]){const c=CAT[cur.comp],pk=pinsOf({t:cur.comp,pr:c.pr}).filter(q=>q.l).map(q=>q.l).join(' · ');b.innerHTML=`<h2>${esc(c.l)}</h2><p class="note">Clicca su un tubo per inserirlo in linea, su un nodo per trasformarlo o nel vuoto per posarlo.</p><div class="guide"><b>Guida</b>${esc(GUIDE[cur.comp])}${pk?`<span>Attacchi: ${esc(pk)}</span>`:''}</div>`;return}
  if(!s){b.innerHTML=`<h2>Nessuna selezione</h2><p class="note">Scegli <b>Tubo</b> e clicca sulla pianta per tracciare la rete a segmenti. Inserisci la centrale e i terminali dalla barra a sinistra: portate, diametri e perdite si aggiornano a ogni modifica.</p>
- <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, sopra la tavola, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con un file <b>IFC</b> (per esempio da Edilclima) importi piani e locali con i fabbisogni: i terminali posati in un locale ne prendono la potenza. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b> e collegala alla tavola del piano: la lunghezza è la differenza di quota.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
+ <h3>Come si usa</h3><p class="note">1. Con <b>Carica piantina</b>, nella barra in alto, carica la pianta di ogni piano (PDF, DWG, DXF o immagine), oppure trascinala sulla tavola. Con un file <b>IFC</b> (per esempio da Edilclima) importi piani e locali con i fabbisogni: i terminali posati in un locale ne prendono la potenza. Con DWG e DXF la scala si imposta dalle unità del disegno.<br>2. Con <b>Scala</b> clicca i due estremi di una parete nota e inserisci la lunghezza.<br>3. Posa la caldaia o la pompa di calore, poi traccia i tubi fino ai terminali. Con lo strumento Tubo compaiono i <b>pin</b> dei componenti: clicca vicino a quello a cui vuoi collegarti. Nei nuovi progetti mandata (M, linea continua) e ritorno (R, tratteggiata) si disegnano separati: il radiatore ha 2 pin, il fancoil 2 o 4, lo scambiatore 2 sul primario e 2 sul secondario. In <b>Progetto › Linee disegnate</b> puoi tornare alla linea unica, dove ogni pin vale come coppia.<br>4. Le <b>T</b> e le curve si calcolano da sole: clicca su un tubo esistente per creare uno stacco, oppure trascina un nodo sopra un tubo. Seleziona una T per vederne tipo, diametri e ξ.<br>5. Per salire di piano usa <b>Colonna montante</b>: le colonne con lo stesso nome su piani diversi si collegano da sole e la lunghezza è la differenza di quota. Il piano si sceglie dal menu <b>Piano</b> sopra la tavola.<br>6. Una sottocentrale, uno scambiatore o un separatore idraulico chiudono il circuito a monte e ne aprono uno nuovo a valle, con la propria prevalenza.</p>
  <p class="note">Tasti: V seleziona (Maiusc/Ctrl + clic o riquadro per la selezione multipla, Ctrl+A tutto il piano) · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
  if(s.k==='p'){const p=P.pipes.find(x=>x.id===s.id);if(!p){cur.sel=null;return panelProp(b)}const rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id],mat=MAT[p.mat]||MAT.multistrato,a=NM.get(p.a),bb=NM.get(p.b);
   const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
@@ -1366,8 +1398,9 @@ function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,
   if(f.k==='rid')add('Raccordi',f.big.mat===f.small.mat?`${MAT[f.big.mat].s} riduzione`:`Raccordo di transizione ${MAT[f.big.mat].s}/${MAT[f.small.mat].s}`,`${MAT[f.big.mat].sz[f.big.si][0]} → ${MAT[f.small.mat].sz[f.small.si][0]}`,'pz',f.n)}
  const dimOf=n=>{let best=null;for(const p of pipesOf(n.id)){const rp=R&&R.pipe[p.id];if(rp&&rp.si!=null&&(!best||rp.D>best.D))best=rp}return best?MAT[best.mat].sz[best.si][0]:'—'};
  for(const n of P.nodes){const c=CAT[n.t],r=c.role;
-  if(r==='in')add('Valvolame e accessori',c.l,dimOf(n),'pz',num(n.pr.qty,c.pr.qty||1));
-  if(['src','dec','pump','col','acc'].includes(r))add('Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}`,dimOf(n),'pz',1);
+  const ps=posOf(n),pl=ps?` · ${POSN[ps]}`:'';
+  if(r==='in')add('Valvolame e accessori',c.l+pl,dimOf(n),'pz',qtyOf(n));
+  if(['src','dec','pump','col','acc'].includes(r))add('Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}${r==='pump'?pl:''}`,dimOf(n),'pz',1);
   if(r==='term'&&n.t==='pannello'){const fl=fluid(P.settings.heat.t),G=flow(termP(n,true),P.settings.heat.dt,fl),pc=panelCalc(n,G,fl);
    add('Pannelli radianti',`Pannello radiante a ${n.pr.tipo||'pavimento'} (passo ${nf(num(n.pr.passo,15))} cm)`,'superficie','m²',num(n.pr.A,0));add('Pannelli radianti','Tubo PE-X per circuiti radianti',n.pr.tubo||'17x2','m',pc.Lt*w);add('Pannelli radianti','Uscita collettore (coppia M/R)',n.pr.tubo||'17x2','pz',pc.nc)}
   else if(r==='term'){const pw=Math.max(termP(n,true),termP(n,false));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}
