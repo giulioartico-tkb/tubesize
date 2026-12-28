@@ -204,8 +204,8 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
   <button class="ib" id="bRedo" title="Ripeti (⌘⇧Z)" aria-label="Ripeti"><svg class="i" viewBox="0 0 20 20"><path d="M12.5 4.5 16 8l-3.5 3.5"/><path d="M16 8H8a4 4 0 0 0 0 8h3"/></svg></button>
   <span class="div"></span>
   <button class="ib" id="bNew" title="Nuovo progetto" aria-label="Nuovo progetto"><svg class="i" viewBox="0 0 20 20"><path d="M11.5 2.5H5.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M11.5 2.5V7H16M10 9.5v5M7.5 12h5"/></svg></button>
-  <button class="ib" id="bOpen" title="Apri progetto" aria-label="Apri progetto"><svg class="i" viewBox="0 0 20 20"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 16 16.5H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button>
-  <button class="ib" id="bSave" title="Salva progetto" aria-label="Salva progetto"><svg class="i" viewBox="0 0 20 20"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg></button>
+  <button class="ib" id="bOpen" title="Apri progetto da file (Ctrl/⌘ O)" aria-label="Apri progetto"><svg class="i" viewBox="0 0 20 20"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 16 16.5H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button>
+  <button class="ib" id="bSave" title="Salva progetto su file (Ctrl/⌘ S)" aria-label="Salva progetto"><svg class="i" viewBox="0 0 20 20"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5"/><path d="M3.5 12.5v2.5A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg></button>
   <button class="ib" id="bDemo" title="Carica esempio" aria-label="Carica esempio"><svg class="i" viewBox="0 0 20 20"><path d="M3 17V8l7-5 7 5v9"/><path d="M8 17v-5h4v5M2 17h16"/></svg></button>
  </div>
  <input type="file" id="fOpen" accept=".json,application/json" hidden>
@@ -614,9 +614,16 @@ function load(o){
 }
 function setImg(sidv,src){const el=new Image();el.onload=()=>{dirty=true;if(!views[sidv]?.fitted&&sidv===cur.sheet)fit()};el.src=src;IMGS[sidv]={src,el}}
 let DL=null;async function getDL(){if(DL)return DL;try{if(window.claude&&typeof window.claude.use==='function')DL=await window.claude.use('downloads')}catch(e){DL=null}return DL}
+function fname(){return (P.name||'progetto').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'')||'progetto'}
 async function saveFile(name,data,mime){
  const dl=await getDL();
  if(dl){try{await dl.save({filename:name,data:new Blob([data],{type:mime})});return}catch(e){}}
+ const blob=new Blob([data],{type:mime});
+ // Browser normale (es. Vercel): finestra "Salva con nome" dove disponibile, altrimenti download diretto
+ if(window.showSaveFilePicker&&window.top===window){const ext=name.slice(name.lastIndexOf('.'));
+  try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:ext==='.json'?'Progetto tubesize':'File CSV',accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast(`Salvato: ${h.name}`);return}
+  catch(e){if(e&&e.name==='AbortError')return}}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(`Scaricato: ${name}`);return}catch(e){}
  dialog(`<h2>Copia il contenuto</h2><p class="note">Il download non è disponibile qui: copia il testo e salvalo come <b>${esc(name)}</b>.</p><textarea id="cpy" readonly></textarea><div class="row"><button id="cpB">Copia</button><button data-x>Chiudi</button></div>`,b=>{b.querySelector('#cpy').value=data;b.querySelector('#cpB').onclick=async()=>{try{await navigator.clipboard.writeText(data)}catch(e){b.querySelector('#cpy').select()}}});
 }
 
@@ -857,7 +864,9 @@ async function calClick(m){if(!draw.cal){draw.cal=m.w;dirty=true;return}
  const s=sheet(),r=await ask('Imposta la scala',[{l:`Lunghezza reale del tratto (m) — ora ${nf(px/s.ppm,2)} m`,v:''}]);
  const L=r&&num(r[0],0);if(L>0)commit(()=>{s.ppm=px/L});setTool('select');scaleInfo()}
 function scaleInfo(){const s=sheet();if(s)$('#scl').textContent=`scala ${nf(s.ppm,1)} px/m · zoom ${nf(V().z*100)}%`}
-addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#bSave').click();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();$('#bOpen').click();return}
+ if(e.target.closest('input,select,textarea'))return;
  if(e.key===' '){space=true;e.preventDefault()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
@@ -1004,6 +1013,7 @@ async function loadPlan(f,id){
  if(cad&&cad.ppm){setTool('select');$('#hint').textContent=`Scala impostata dalle unità del disegno (${cad.unit}). Controllala misurando una parete con lo strumento Scala.`+(cad.skipped?` ${cad.skipped} elementi non supportati (es. tabelle) sono stati tralasciati.`:'');scaleInfo()}
  else{setTool('cal');$('#hint').textContent='Piantina caricata. Ora imposta la scala: clicca i due estremi di una parete nota.'}
 }
+function toast(t){busy(t);clearTimeout(toast.h);toast.h=setTimeout(()=>busy(null),2200)}
 function busy(t){$('#busy').classList.toggle('show',!!t);if(t)$('#busyT').textContent=t}
 function pickPlan(id){$('#fImg').dataset.sheet=id||cur.sheet;$('#fImg').click()}
 function emptyUI(){const s=sheet();const show=!!s&&!s.bg&&!P.nodes.some(n=>n.s===s.id)&&!s.noPlan;$('#empty').classList.toggle('show',show)}
@@ -1089,7 +1099,7 @@ function exportCsv(k){if(!R)return;const m=modeNow(),MR=R.m[m];let lines=[];
  if(k==='bom'){lines.push('Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
  if(k==='pipe'){lines.push('Da;A;Materiale;Dimensione;Ø int mm;L m;Portata l/h;v m/s;r Pa/m;Δp continue kPa;Δp localizzate kPa;Δp tratto kPa;Δp cumulata kPa');pipeRows(m).forEach(r=>lines.push([r.from,r.to,r.mat,r.size,cf(r.Di,1),cf(r.L,2),cf(r.G,0),cf(r.v,3),cf(r.r,1),cf(r.dpd/1000,3),cf(r.dpl/1000,3),cf(r.dp/1000,3),cf(r.cum/1000,3)].join(';')))}
  if(k==='term'){lines.push('Terminale;Tipo;Piano;Potenza W;Portata l/h;Δp cumulata kPa;Δp da bilanciare kPa');P.nodes.filter(n=>['term','dec'].includes(role(n))&&MR.n[n.id]).forEach(n=>{const r=MR.n[n.id];lines.push([n.pr.name,CAT[n.t].l,SM.get(n.s)?.name,cf(num(n.pr[m==='heat'?'Ph':'Pc'],0),0),cf(r.G,0),cf(r.cum/1000,2),cf((r.res||0)/1000,2)].join(';'))})}
- saveFile(`${(P.name||'progetto').replace(/[^\w\- ]+/g,'')}-${k}.csv`,'﻿'+lines.join('\r\n'),'text/csv')}
+ saveFile(`${fname()}-${k}.csv`,'﻿'+lines.join('\r\n'),'text/csv')}
 
 /* ================= Header ================= */
 $('#pname').addEventListener('change',e=>{P.name=e.target.value;autosave()});
@@ -1097,7 +1107,7 @@ $('#bUndo').onclick=doUndo;$('#bRedo').onclick=doRedo;
 $('#bNew').onclick=async()=>{const r=await ask('Nuovo progetto',[{l:'Il progetto aperto verrà sostituito. Salvalo prima se serve.',opts:[['no','Annulla'],['si','Crea nuovo']]}]);if(r&&r[0]==='si'){load(blank());setTool('pipe')}};
 $('#bOpen').onclick=()=>$('#fOpen').click();
 $('#fOpen').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){dialog('<h2>File non valido</h2><p class="note">Il file non è un progetto tubesize.</p><div class="row"><button data-x>Chiudi</button></div>')}});
-$('#bSave').onclick=()=>saveFile(`${(P.name||'progetto').replace(/[^\w\- ]+/g,'')}.tubesize.json`,serialize(true),'application/json');
+$('#bSave').onclick=()=>saveFile(`${fname()}.tubesize.json`,serialize(true),'application/json');
 $('#bDemo').onclick=async()=>{const r=await ask('Caricare l\'esempio?',[{l:'Il progetto aperto verrà sostituito.',opts:[['si','Carica esempio'],['no','Annulla']]}]);if(r&&r[0]==='si')demo()};
 new ResizeObserver(()=>{dirty=true}).observe($('#cvw'));
 
