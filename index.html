@@ -1066,7 +1066,7 @@ const ZS=()=>clamp(V().z*1.2,.75,1.35);
 function pinXY(n,pk){const q=pinsOf(n).find(x=>x.id===pk);const [x,y]=w2s(n.x,n.y);if(!q)return [x,y];const a=nodeAng(n),z=ZS(),c=Math.cos(a),sn=Math.sin(a);return [x+(q.x*c-q.y*sn)*z,y+(q.x*sn+q.y*c)*z]}
 function hitPin(x,y){let best=null,bd=9;for(const n of P.nodes){if(n.s!==cur.sheet)continue;for(const q of pinsOf(n)){const [px,py]=pinXY(n,q.id),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best={n,pk:q.id}}}}return best}
 function nearPin(n,x,y){let best=null,bd=1e9;for(const q of pinsOf(n)){const [px,py]=pinXY(n,q.id),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=q.id}}return best}
-function hitNode(x,y,ex){let best=null,bd=14;for(const n of P.nodes){if(n.s!==cur.sheet||n.id===ex)continue;const [sx,sy]=w2s(n.x,n.y),d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=n}}return best}
+function hitNode(x,y,ex){let best=null,bd=14;for(const n of P.nodes){if(n.s!==cur.sheet||n.id===ex)continue;const [sx,sy]=w2s(n.x,n.y),d=Math.hypot(sx-x,sy-y)-(CAT[n.t]?.role==='term'&&Math.hypot(sx-x,sy-y)<14?6:0);if(d<bd){bd=d;best=n}}return best}
 function hitPipe(x,y){let best=null,bd=8;for(const p of P.pipes){const a=NM.get(p.a),b=NM.get(p.b);if(!a||!b||a.s!==cur.sheet||b.s!==cur.sheet)continue;
  const [ax,ay]=w2s(a.x,a.y),[bx,by]=w2s(b.x,b.y),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;if(!L)continue;const t=clamp(((x-ax)*dx+(y-ay)*dy)/L,0,1),d=Math.hypot(ax+t*dx-x,ay+t*dy-y);
  if(d<bd){bd=d;best={p,t,q:[a.x+t*(b.x-a.x),a.y+t*(b.y-a.y)]}}}return best}
@@ -1223,7 +1223,8 @@ function render(){
  const deg={};for(const p of P.pipes){deg[p.a]=(deg[p.a]||0)+1;deg[p.b]=(deg[p.b]||0)+1}
  const zs=clamp(v.z*1.2,.75,1.35);
  const nlabels=[];
- for(const n of P.nodes){if(n.s!==s.id)continue;const [x,y]=w2s(n.x,n.y);let a=0;
+ const ordN=P.nodes.filter(n=>n.s===s.id).sort((a,b)=>(CAT[a.t]?.role==='term'?1:0)-(CAT[b.t]?.role==='term'?1:0));
+ for(const n of ordN){const [x,y]=w2s(n.x,n.y);let a=0;
   if(CAT[n.t]?.role==='in'||n.t==='pompa'){const p=pipesOf(n.id).find(p=>{const o=NM.get(p.a===n.id?p.b:p.a);return o&&o.s===n.s});if(p){const o=NM.get(p.a===n.id?p.b:p.a);a=Math.atan2(o.y-n.y,o.x-n.x)}}
   if(isSelN(n.id)){g.fillStyle='rgba(59,254,186,.55)';g.beginPath();g.arc(x,y,20*zs,0,7);g.fill()}
   if(n.t==='nodo'){const nfx=R&&R.nf[n.id];if((deg[n.id]||0)>2){g.beginPath();g.arc(x,y,6.5,0,7);g.fillStyle='#256652';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.moveTo(x-3.2,y-2.2);g.lineTo(x+3.2,y-2.2);g.moveTo(x,y-2.2);g.lineTo(x,y+3.2);g.stroke()}
@@ -1449,6 +1450,16 @@ function posFld(n){const r=role(n);
  const cur=n.pr.pos||(r==='in'&&qtyOf(n)===2?'MR':'');
  const o=[['M','Mandata'],['R','Ritorno']];if(r==='in')o.push(['MR','Mandata e ritorno (2 pezzi)']);if(!cur)o.unshift(['','Mandata o ritorno (non indicato)']);
  return fld('pos','Posizione',cur,{k:'pr.pos',opts:o})}
+/* Componenti in linea (valvole, filtri, circolatori, contatori…): diametro, quota, posa e linea vengono dal tubo su cui stanno.
+   Regola con tubi diversi ai due lati: diametro dal tubo più grande, quota e posa dal tubo a monte (quello da cui arriva l'acqua di mandata).
+   Un valore scritto sul componente vale al posto di quello del tubo. */
+function isInline(n){const r=CAT[n.t]?.role;return r==='in'||r==='pump'}
+function hostPipe(n){const ps=pipesOf(n.id);if(!ps.length)return null;const up=ps.find(p=>R&&R.pipe[p.id]&&R.pipe[p.id].child===n.id);return up||ps[0]}
+function pipeQ(p){return typeof pq==='function'?pq(p):(p&&qv(p.q))}
+function inlineInfo(n){const h=hostPipe(n);if(!h)return null;let big=null;for(const p of pipesOf(n.id)){const rp=R&&R.pipe[p.id];if(rp&&rp.si!=null&&(!big||rp.D>big.D))big=rp}
+ const q=pipeQ(h),posa=h.posa||'',ln=DUAL()?lineOfNode(n.id):'';return {dim:big?MAT[big.mat].sz[big.si][0]:'—',mat:big?MAT[big.mat].s:'',q,posa,ln}}
+function nodeQ(n){const o=qv(n.pr.q);if(o!=null||!isInline(n))return o;const i=inlineInfo(n);return i?i.q:null}
+function nodePosa(n){if(n.pr.posa||!isInline(n))return n.pr.posa||'';const i=inlineInfo(n);return i?i.posa:''}
 function nodeFields(n){const c=CAT[n.t],r=c.role;
  let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'});
  if(n.t==='link'&&DUAL())f+=fld('line','Linea della colonna',n.pr.line||'',{k:'pr.line',opts:[['','Automatica (dai tubi collegati)'],['M','Mandata'],['R','Ritorno']]});
@@ -1462,7 +1473,10 @@ function nodeFields(n){const c=CAT[n.t],r=c.role;
  if(r==='in'){const D=(()=>{const p=pipesOf(n.id)[0];return p&&R&&R.pipe[p.id]?R.pipe[p.id].D:20})();
   f+=fld('mode','Perdita calcolata con',n.pr.mode||c.pr.mode,{k:'pr.mode',opts:[['xi','Coefficiente ξ'],['kv','Kv (m³/h)'],['dp','Δp fisso (kPa)']]})+fld('xi','ξ',n.pr.xi??'',{k:'pr.xi',ph:c.xi?`tabella ${nf(c.xi[dcls(D)],1)}`:'0'})+fld('kv','Kv (m³/h)',n.pr.kv??'',{k:'pr.kv',ph:`stima ${nf(kvAuto(n,D),2)}`})+fld('dpf','Δp fisso (kPa)',n.pr.dp??'',{k:'pr.dp',ph:'0'})+posFld(n);}
  if(r==='pump')f+=posFld(n);
- if(n.t!=='nodo')f+=fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:'dal pavimento'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA});
+ if(n.t!=='nodo'&&isInline(n)){const i=inlineInfo(n);
+  f+=(i?`<label>Dal tubo</label><div class="note">${esc(i.mat)} ${esc(i.dim)}${i.q!=null?` · quota ${nf(i.q,2)} m`:''}${i.posa?` · ${esc(POSAL[i.posa]||i.posa)}`:''}${i.ln?` · ${i.ln==='M'?'mandata':'ritorno'}`:''}. Diametro dal tubo più grande, quota e posa dal tubo a monte; lascia vuoto per seguire il tubo.</div>`:'')
+   +fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:i&&i.q!=null?`come il tubo (${nf(i.q,2)})`:'come il tubo'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA.map(o=>o[0]===''?['',i&&i.posa?`Come il tubo (${POSAL[i.posa]||i.posa})`:'Come il tubo']:o)})}
+ else if(n.t!=='nodo')f+=fld('q','Quota di installazione (m)',n.pr.q??'',{k:'pr.q',ph:'dal pavimento'})+fld('posa','Posa',n.pr.posa||'',{k:'pr.posa',opts:POSA});
  return f}
 
 /* ================= Selezione multipla ================= */
@@ -1889,7 +1903,7 @@ function dxfExport(opt){const lines=[];const w=(c,v)=>{lines.push(String(c));lin
     else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];if(ci&&ci.H&&ci.H[m]!=null)bits.push(`${nf(ci.G[m][ci.root])} l/h · H ${nf(ci.H[m]/1000,1)} kPa`)}
     else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(c=>c.root===n.id);if(ci&&ci.H&&ci.H[m]!=null)bits.push(`${nf(ci.G[m][ci.root])} l/h · H ${nf(ci.H[m]/1000,1)} kPa`)}
     else if(r==='in'){const ps=posOf(n);if(ps)bits.push(POSN[ps])}
-    if(n.pr.quota!=null&&n.pr.quota!=='')bits.push(`h ${nf(num(n.pr.quota,0),2)} m`);
+    {const qq=nodeQ(n);if(qq!=null)bits.push(`h ${nf(qq,2)} m`)}
     tx(L2,X,Y-opt.sym*U*.75*(dw?Ud/U:1)-Hs*.4,Hs*.8,0,bits.join(' · '),1)}}
   // pannelli radianti
   for(const n of P.nodes){if(n.s!==s.id||n.t!=='pannello')continue;const pp=panPoly(n);if(pp)pl(lay(pre+'TS-RADIANTE-AREA',3),FW(pp),true);const Ly=n.pr.lay;
