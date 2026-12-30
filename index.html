@@ -1084,6 +1084,8 @@ function hitPipe(x,y){let best=null,bd=8;for(const p of P.pipes){const a=NM.get(
 function autoName(t){const c=CAT[t];if(!c.pre)return '';let i=1;const used=new Set(P.nodes.map(n=>n.pr.name));while(used.has(c.pre+i))i++;return c.pre+i}
 function addNode(t,x,y,s=cur.sheet){const n={id:nid(),t,s,x,y,pr:Object.assign({},CAT[t].pr,{name:autoName(t)})};P.nodes.push(n);NM.set(n.id,n);return n}
 function setType(n,t){const keep=n.t===t?n.pr:{};n.t=t;n.pr=Object.assign({},CAT[t].pr,{name:autoName(t)},keep)}
+// ID dei tratti: una sigla per ogni tratto continuo di pari diametro e materiale (come R.run), numerata nell'ordine dei tubi; p.tag la sostituisce
+function pipeIds(){if(!R)return {};if(R._ids)return R._ids;const g=new Map(),out={};let n=0;for(const p of P.pipes){const k=R.run[p.id];if(k==null)continue;if(!g.has(k))g.set(k,{n:++n,tag:null});const o=g.get(k);if(p.tag&&!o.tag)o.tag=String(p.tag)}for(const p of P.pipes){const k=R.run[p.id];if(k==null)continue;const o=g.get(k);out[p.id]=o.tag||('T'+String(o.n).padStart(2,'0'))}return R._ids=out}
 function addPipe(a,b,mat,ap,bp){const p={id:pid(),a,b,mat:mat||P.settings.mat};if(P.settings.posaDef)p.posa=P.settings.posaDef;if(qv(P.settings.qDef)!=null)p.q=P.settings.qDef;if(ap)p.ap=ap;if(bp)p.bp=bp;P.pipes.push(p);return p}
 function splitPipe(p,q){const n=addNode('nodo',q[0],q[1],NM.get(p.a).s);const L=p.len!=null&&p.len!==''?num(p.len,0):null,a=NM.get(p.a),b=NM.get(p.b);
  const t=Math.hypot(q[0]-a.x,q[1]-a.y)/(Math.hypot(b.x-a.x,b.y-a.y)||1);
@@ -1315,7 +1317,7 @@ function render(){
   g.fillStyle=o.crit?'rgba(227,251,242,.97)':'rgba(255,255,255,.92)';g.strokeStyle=o.crit?'#256652':'rgba(20,11,15,.16)';g.lineWidth=o.crit?2:1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();
   o.L.forEach((t,i)=>{g.fillStyle=i===0&&!o.small?'#140B0F':'#5a4a51';g.font=`${i===0&&!o.small?700:500} 12px -apple-system,"SF Pro Text",Inter,sans-serif`;g.fillText(t,bx+4,by+3+i*14)})}
  if(P.settings.lp&&R)for(const k in runBest){const {p,ax,ay,bx,by,L}=runBest[k],rp=R.pipe[p.id],res=MR&&MR.p[p.id];if(!rp||!res||L<30)continue;
-  const m=MAT[rp.mat],t1=`${m.s} ${m.sz[rp.si][0]}`,t2=`${nf(res.G)} l/h · ${nf(res.v,2)} m/s`;
+  const m=MAT[rp.mat],pid0=P.settings.ids!==false&&pipeIds()[p.id],t1=`${pid0?pid0+' · ':''}${m.s} ${m.sz[rp.si][0]}`,t2=`${nf(res.G)} l/h · ${nf(res.v,2)} m/s`;
   let an=Math.atan2(by-ay,bx-ax);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;
   g.font='700 11px -apple-system,"SF Pro Text",Inter,sans-serif';const w=Math.max(g.measureText(t1).width,g.measureText(t2).width)+8,h=30;
   const cx=(ax+bx)/2,cy=(ay+by)/2,ox=-Math.sin(an)*(h/2+5),oy=Math.cos(an)*(h/2+5);
@@ -1693,10 +1695,10 @@ function panelProp(b){
  <p class="note">Tasti: V seleziona (Maiusc/Ctrl + clic o riquadro per la selezione multipla, Ctrl+A tutto il piano) · T tubo · H mano · F adatta · O ortogonale · Canc elimina · Ctrl+Z annulla.</p>`;return}
  if(s.k==='p'){const p=P.pipes.find(x=>x.id===s.id);if(!p){cur.sel=null;return panelProp(b)}const rp=R&&R.pipe[p.id],res=MR&&MR.p[p.id],mat=MAT[p.mat]||MAT.multistrato,a=NM.get(p.a),bb=NM.get(p.b);
   const sizeOpts=[['auto','Automatico']].concat(mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]));
-  b.innerHTML=`<h2>Tratto ${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
+  const pidT=pipeIds()[p.id];b.innerHTML=`<h2>Tratto ${pidT?esc(pidT)+' · ':''}${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
   ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
   <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${rp.Lv?` (di cui ${nf(rp.Lv,2)} m in verticale per il cambio di quota, con ${2*rp.nv} curve)`:''}${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
-  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}${fld('q','Quota di installazione (m)',p.q??'',{ph:'dal pavimento'})}${fld('posa','Posa',p.posa||'',{opts:POSA})}</div>
+  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('tag','ID del tratto',p.tag??'',{ph:pidT?`auto ${pidT}`:'automatico'})}${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}${fld('q','Quota di installazione (m)',p.q??'',{ph:'dal pavimento'})}${fld('posa','Posa',p.posa||'',{opts:POSA})}</div>
   <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
  const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
  let f=nodeFields(n);
@@ -1733,7 +1735,8 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(box&&box.dataset.obj==='room'){const rm=P.rooms.find(x=>x.id===cur.sel?.id);if(rm){const k=el.dataset.k;commit(()=>{rm[k]=k==='name'||k==='code'?el.value:(el.value===''?null:num(el.value,null))})}return}
  if(box&&(box.dataset.obj==='mpipe'||box.dataset.obj==='mnode'))return multiChange(box,el.dataset.k,el.value);if(!box||!cur.sel)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='pipe'){const p=P.pipes.find(x=>x.id===cur.sel.id);if(!p)return;commit(()=>{
-  if(k==='mat'){p.mat=v;p.lock=false;p.size=null}
+  if(k==='tag'){const rk=R&&R.run[p.id];if(rk!=null)for(const q of P.pipes)if(R.run[q.id]===rk)delete q.tag;if(String(v).trim())p.tag=String(v).trim()}
+  else if(k==='mat'){p.mat=v;p.lock=false;p.size=null}
   else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
   else if(k==='len')p.len=v===''?null:num(v,null);else if(k==='posa')p.posa=v||null;else p[k]=v===''?null:num(v,0)});return}
  if(box.dataset.obj==='node'){const n=NM.get(cur.sel.id);if(!n)return;commit(()=>{if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=STRK.has(kk)?v:(v===''?'':num(v,''))}})}});
@@ -1767,7 +1770,7 @@ function panelProj(b){const S=P.settings;const T0=TAV();
  ${fld('gly','Glicole etilenico',S.gly,{opts:GLY.map(g=>[g,g?g+' %':'Acqua'])})}
  ${fld('linee','Linee disegnate',S.lines==='dual'?(S.autoR?'auto':'dual'):S.bitubo?'u2':'u1',{opts:[['auto','Mandata e ritorno separati, ritorno automatico'],['dual','Mandata e ritorno separati, disegnati a mano'],['u2','Linea unica = mandata + ritorno (×2)'],['u1','Linea unica = singolo tubo']]})}
  </div>
- <h3>Tavole e DXF</h3><div class="f" data-obj="set">${fld('sym','Simboli sulla tavola',S.sym==='app'?'app':'cad',{opts:[['cad','Simboli tecnici (stile del DWG di riferimento)'],['app','Icone dell’app']]})}${fld('legend','Legenda sulla tavola',S.legend===false?0:1,{opts:[[1,'Sì'],[0,'No']]})}</div>
+ <h3>Tavole e DXF</h3><div class="f" data-obj="set">${fld('sym','Simboli sulla tavola',S.sym==='app'?'app':'cad',{opts:[['cad','Simboli tecnici (stile del DWG di riferimento)'],['app','Icone dell’app']]})}${fld('legend','Legenda sulla tavola',S.legend===false?0:1,{opts:[[1,'Sì'],[0,'No']]})}${fld('ids','ID dei tratti nelle etichette',S.ids===false?0:1,{opts:[[1,'Sì'],[0,'No']]})}</div>
  <h3>Cartiglio</h3><p class="note">Va nell’export DXF, con la cornice e la legenda. La scala e il formato si scelgono da soli, se non li imposti.</p><div class="f" data-obj="tav">${tf('societa','Società / progettista')}${tf('committente','Committente')}${tf('progetto','Progetto')}${tf('indirizzo','Indirizzo')}${tf('titolo','Titolo della tavola','Impianto idronico')}${tf('fase','Fase','es. Progetto definitivo')}${tf('edificio','Edificio')}${tf('disegnato','Disegnato da')}${tf('controllato','Controllato da')}${tf('numero','Tavola n.')}${tf('rev','Revisione')}${tf('data','Data revisione','gg.mm.aaaa')}${tf('revDesc','Descrizione revisione')}${fld('tav_formato','Formato',T0.formato,{k:'formato',opts:[['auto','Automatico (A1, poi A0)'],['A1','A1 841×594'],['A0','A0 1189×841']]})}${fld('tav_scala','Scala',T0.scala,{k:'scala',opts:[['auto','Automatica'],...[20,25,50,100,200,250,500].map(x=>[String(x),'1:'+x])]})}</div>
  <h3>Catalogo prodotti</h3><p class="note">Radiatori e ventilconvettori con i dati delle schede dei produttori. Puoi aggiungere i tuoi prodotti e importarli da CSV.</p><div class="row"><button id="bCat" type="button">Apri il catalogo</button></div>
  <h3>Criteri di dimensionamento</h3><div class="f" data-obj="set">${fld('rMax','Perdita unitaria max (Pa/m)',S.rMax)}<span class="note">${nf(S.rMax/9.80665,1)} mm c.a./m</span></div>
@@ -1787,7 +1790,7 @@ $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[dat
  if(!box)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='set')commit(()=>{const S=P.settings,path=k.split('.');let o=S;while(path.length>1)o=o[path.shift()];const kk=path[0];
   if(k==='linee'){S.lines=v==='dual'||v==='auto'?'dual':'single';S.bitubo=v==='u2';S.autoR=v==='auto';return}
-  o[kk]=['regime','view','xi.curve','posaDef','mat','qDef','sym'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt','coil','legend'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
+  o[kk]=['regime','view','xi.curve','posaDef','mat','qDef','sym'].includes(k)||kk==='curve'?v:['bitubo','lp','ln','lt','coil','legend','ids'].includes(k)?v==='1':num(v,o[kk]);if(k==='regime')S.view=v==='cool'?'cool':'heat'});
  if(box.dataset.obj==='tav'){commit(()=>{P.tav=Object.assign(P.tav||{},{[k]:v})});return}
  if(box.dataset.obj==='sheet'){const s=SM.get(box.dataset.id);commit(()=>{s[k]=k==='name'?v:k==='light'?v==='1':num(v,s[k])});renderSheets()}});
 async function projAct(a,id){
@@ -2066,7 +2069,7 @@ function tavFrame(opt,sheets,ex,U,lay,pl,tx,ins,BLK){const T0=TAV(),dw=opt.orig&
  t(TX,x0+1,ly,3.5,'LEGENDA');ly-=9;const next=()=>{const v=ly;ly-=7.5;return v};
  for(const [k,s2] of LG.lines){if(ly<top)break;const yy=next();line(lay(DXL[k][0],DXL[k][1],DXL[k][2]),x0+2,yy+1,x0+16,yy+1);t(TX,x0+20,yy,2.5,s2)}
  for(const k of LG.keys){if(ly<top)break;const yy=next(),bn=('TS_'+k).toUpperCase();if(!BLK.has(bn))BLK.set(bn,iconPaths(k,0));const [X,Y]=Pp(x0+9,yy+1);ins(lay(DXL.SIM[0],DXL.SIM[1]),bn,X,Y,6*kk/20,0);t(TX,x0+20,yy,2.5,SYMDESC[k]||k)}
- if(ly>top+10){const yy=next()-1,ws=[12,10,14];let x=x0+2;const LT=lay(DXL.TT[0],DXL.TT[1]);rect(LT,x,yy-1,36,5);for(let i=0;i<3;i++){if(i)line(LT,x,yy-1,x,yy+4);t(LT,x+ws[i]/2,yy+.3,2.2,['DN','MAT','FLUIDO'][i],1);x+=ws[i]}t(TX,x0+42,yy,2.5,'Etichetta: diametro · materiale · fluido')}
+ if(ly>top+10){const yy=next()-1,LB=P.settings.ids!==false?['ID','DN','MAT','FLUIDO']:['DN','MAT','FLUIDO'],ws=LB.map(v=>v.length*2+4),tw0=ws.reduce((a,b)=>a+b,0);let x=x0+2;const LT=lay(DXL.TT[0],DXL.TT[1]);rect(LT,x,yy-1,tw0,5);for(let i=0;i<LB.length;i++){if(i)line(LT,x,yy-1,x,yy+4);t(LT,x+ws[i]/2,yy+.3,2.2,LB[i],1);x+=ws[i]}t(TX,x0+tw0+6,yy,2.5,'Etichetta: '+(LB.length>3?'ID tratto · ':'')+'diametro · materiale · fluido')}
  for(const m of LG.mats){if(ly<top)break;const yy=next();t(TX,x0+2,yy,2.4,`${MATC[m]||m}`);t(TX,x0+20,yy,2.4,MAT[m].l)}
 }
 function iconPaths(t,a){// registra l'icona del componente come contorni (stesso disegno della tavola)
@@ -2113,7 +2116,7 @@ function dxfExport(opt){const lines=[];const w=(c,v)=>{lines.push(String(c));lin
    const A=F(a.x,a.y),B=F(b.x,b.y);pl(L,[A,B]);
    const res=MR&&MR.p[p.id];if(opt.labels&&rp&&rp.si!=null&&labIds.has(p.id)){const Lm=Math.hypot(b.x-a.x,b.y-a.y)/k;if(Lm<opt.minL)continue;const mt=MAT[rp.mat];let an=Math.atan2(B[1]-A[1],B[0]-A[0]);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;
     // etichetta a tre caselle come il blocco "testo tubi" del DWG di riferimento: diametro | materiale | fluido
-    const cells=[dnTag(rp.mat,rp.si),MATC[rp.mat]||String(rp.mat).toUpperCase(),fluidTag()+(DUAL()&&ln?' '+ln:'')],th=Hs*.8,hb=th*1.9,ws=cells.map(v=>Math.max(2.4,String(v).length*.72+1.2)*th),tw=ws.reduce((x,y)=>x+y,0);
+    const pidX=P.settings.ids!==false&&pipeIds()[p.id],cells=[...(pidX?[pidX]:[]),dnTag(rp.mat,rp.si),MATC[rp.mat]||String(rp.mat).toUpperCase(),fluidTag()+(DUAL()&&ln?' '+ln:'')],th=Hs*.8,hb=th*1.9,ws=cells.map(v=>Math.max(2.4,String(v).length*.72+1.2)*th),tw=ws.reduce((x,y)=>x+y,0);
     const off=hb*.5+Hs*.35,cxm=(A[0]+B[0])/2-Math.sin(an)*off,cym=(A[1]+B[1])/2+Math.cos(an)*off,ca=Math.cos(an),sa=Math.sin(an),Q=(u,v)=>[cxm+u*ca-v*sa,cym+u*sa+v*ca],LT=XL('TT');
     pl(LT,[Q(-tw/2,-hb/2),Q(tw/2,-hb/2),Q(tw/2,hb/2),Q(-tw/2,hb/2)],true);let u0=-tw/2;cells.forEach((v,i)=>{if(i)pl(LT,[Q(u0,-hb/2),Q(u0,hb/2)]);const [X,Y]=Q(u0+ws[i]/2,-th/2);tx(LT,X,Y,th,an*180/Math.PI,v,1);u0+=ws[i]});
     if(res){const [X,Y]=Q(0,hb/2+th*.45);tx(LT,X,Y,th*.7,an*180/Math.PI,`${nf(res.G)} l/h · ${nf(res.v,2)} m/s`,1)}}}
@@ -2276,7 +2279,7 @@ let saved=null;try{saved=localStorage.getItem(LSK)}catch(e){}
 renderTabs();
 if(saved){try{P=blank();load(JSON.parse(saved))}catch(e){demo()}}else demo();
 renderTools();renderSheets();scaleInfo();requestAnimationFrame(()=>{fit();loop()});
-window.__ts={get VECS(){return VECS},AD,traceRadiant,icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM,get CATB(){return CATB},catGet,catOut,catDialog,serialize,bom,sel:(id)=>{cur.sel={k:'n',id};cur.ptab='prop';renderTabs();renderPanel()},tab:t=>{cur.ptab=t;renderTabs();renderPanel()}};
+window.__ts={pipeIds:()=>pipeIds(),selp:(id)=>{cur.sel={k:"p",id};cur.ptab="prop";renderTabs();renderPanel()},get VECS(){return VECS},AD,traceRadiant,icpRefine,img2w,w2img,layoutPanel,polyRects,panPoly,w2s:(x,y)=>w2s(x,y),get ROOMOF(){return ROOMOF},get U(){return undo.length},get P(){return P},get R(){return R},changed,pinXY,NM:()=>NM,get CATB(){return CATB},catGet,catOut,catDialog,serialize,bom,sel:(id)=>{cur.sel={k:'n',id};cur.ptab='prop';renderTabs();renderPanel()},tab:t=>{cur.ptab=t;renderTabs();renderPanel()}};
 }
 </script>
 </body>
