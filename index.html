@@ -733,12 +733,12 @@ function calc(){
  for(const c of circs){c.ft={};for(const u of c.order){if(u===c.root)continue;const f=ftype(u,c);c.ft[u]=f;const p=c.pp[u],rp=R.pipe[p.id],par=c.par[u];
   const pin=par!==c.root?c.pp[par]:null,ri=pin?R.pipe[pin.id]:null;
   R.run[p.id]=(ri&&['j','in','pump'].includes(role(NM.get(par)))&&c.ch[par].length===1&&ri.si===rp.si&&ri.mat===rp.mat)?R.run[pin.id]:p.id;
-  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb*k2});if(rp.nv)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv*k2});
+  if(p.xb>0)R.fit.push({ex:!!p.ex,k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb*k2});if(rp.nv)R.fit.push({ex:!!p.ex,k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv*k2});
   if(!f)continue;
-  if(f.k==='bend'){R.fit.push({k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:k2});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
+  if(f.k==='bend'){R.fit.push({ex:!!p.ex,k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:k2});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
   if(f.k==='branch'||f.k==='pass'){const o=R.nf[par]&&R.nf[par].k==='tee'?R.nf[par]:(R.nf[par]={k:'tee',mat:ri.mat,si:ri.si,br:[]});o.br.push({u,k:f.k,si:rp.si,mat:rp.mat})}
-  if(f.k==='branch'&&!(f.straight==null&&f.first))R.fit.push({k:'tee',mat:ri.mat,si:ri.si,sb:rp.si,smat:rp.mat,n:k2});
-  if((f.k==='line'||f.k==='bend'||f.k==='pass'||(f.k==='branch'&&f.straight==null&&f.first))&&Math.abs(ri.D-rp.D)>.05)R.fit.push({k:'rid',mat:rp.mat,si:Math.max(ri.si,rp.si),s2:Math.min(ri.si,rp.si),big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,n:k2});R.rd[par]={big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,up:ri,dn:rp,u};}}
+  if(f.k==='branch'&&!(f.straight==null&&f.first))R.fit.push({ex:!!p.ex,k:'tee',mat:ri.mat,si:ri.si,sb:rp.si,smat:rp.mat,n:k2});
+  if((f.k==='line'||f.k==='bend'||f.k==='pass'||(f.k==='branch'&&f.straight==null&&f.first))&&Math.abs(ri.D-rp.D)>.05)R.fit.push({ex:!!p.ex,k:'rid',mat:rp.mat,si:Math.max(ri.si,rp.si),s2:Math.min(ri.si,rp.si),big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,n:k2});R.rd[par]={big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,up:ri,dn:rp,u};}}
  // idraulica per regime
  for(const m of modes){const MR=R.m[m];
   for(const c of circs){const fl=c.fl[m],cum={[c.root]:0},L={};
@@ -834,12 +834,12 @@ function calcDual(){
  for(const c of trees){c.ft={};for(const u of c.order){if(u===c.root)continue;const f=ftype(u,c);c.ft[u]=f;const p=c.pp[u],rp=R.pipe[p.id],par=c.par[u];
   const pin=par!==c.root?c.pp[par]:null,ri=pin?R.pipe[pin.id]:null;
   R.run[p.id]=(ri&&['j','in','pump'].includes(role(NM.get(par)))&&c.ch[par].length===1&&ri.si===rp.si&&ri.mat===rp.mat)?R.run[pin.id]:p.id;
-  if(p.xb>0)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb});if(rp.nv)R.fit.push({k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv});
+  if(p.xb>0)R.fit.push({ex:!!p.ex,k:'curva',a:90,mat:rp.mat,si:rp.si,n:p.xb});if(rp.nv)R.fit.push({ex:!!p.ex,k:'curva',a:90,mat:rp.mat,si:rp.si,n:2*rp.nv});
   if(!f)continue;
-  if(f.k==='bend'){R.fit.push({k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:1});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
+  if(f.k==='bend'){R.fit.push({ex:!!p.ex,k:'curva',a:f.a<=60?45:90,mat:rp.mat,si:rp.si,n:1});R.nf[par]={k:'curva',a:f.a<=60?45:90,si:rp.si,mat:rp.mat}}
   if(f.k==='branch'||f.k==='pass'){const o=R.nf[par]&&R.nf[par].k==='tee'?R.nf[par]:(R.nf[par]={k:'tee',mat:ri.mat,si:ri.si,br:[]});o.br.push({u,k:f.k,si:rp.si,mat:rp.mat})}
-  if(f.k==='branch'&&!(f.straight==null&&f.first))R.fit.push({k:'tee',mat:ri.mat,si:ri.si,sb:rp.si,smat:rp.mat,n:1});
-  if((f.k==='line'||f.k==='bend'||f.k==='pass'||(f.k==='branch'&&f.straight==null&&f.first))&&Math.abs(ri.D-rp.D)>.05)R.fit.push({k:'rid',mat:rp.mat,si:Math.max(ri.si,rp.si),s2:Math.min(ri.si,rp.si),big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,n:1});R.rd[par]={big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,up:ri,dn:rp,u}}}
+  if(f.k==='branch'&&!(f.straight==null&&f.first))R.fit.push({ex:!!p.ex,k:'tee',mat:ri.mat,si:ri.si,sb:rp.si,smat:rp.mat,n:1});
+  if((f.k==='line'||f.k==='bend'||f.k==='pass'||(f.k==='branch'&&f.straight==null&&f.first))&&Math.abs(ri.D-rp.D)>.05)R.fit.push({ex:!!p.ex,k:'rid',mat:rp.mat,si:Math.max(ri.si,rp.si),s2:Math.min(ri.si,rp.si),big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,n:1});R.rd[par]={big:ri.D>rp.D?ri:rp,small:ri.D>rp.D?rp:ri,up:ri,dn:rp,u}}}
  // idraulica
  for(const m of modes){const MR=R.m[m],TL={};
   for(const c of trees){const fl=c.fl[m],cum={[c.root]:0},L={},ret=c.line==='R';TL[c.idx]=L;
@@ -1506,7 +1506,7 @@ function setSide(k,closed){const a=$('.app');a.classList.toggle(k==='l'?'lc':'rc
 $('#bLib').onclick=()=>setSide('l',!$('.app').classList.contains('lc'));$('#bAside').onclick=()=>setSide('r',!$('.app').classList.contains('rc'));
 document.querySelectorAll('.rail').forEach(x=>x.onclick=()=>setSide(x.dataset.open,false));
 try{if(localStorage.getItem('ts-side-l')==='1')setSide('l',true);if(localStorage.getItem('ts-side-r')==='1')setSide('r',true)}catch(e){}
-$('#bPlan').onclick=()=>pickPlan();$('#bDxf').onclick=()=>dxfDialog();document.addEventListener('click',e=>{if(e.target&&e.target.id==='bomDxf')dxfDialog();if(e.target&&e.target.id==='bCat')catDialog();if(e.target&&e.target.id==='catAuto')catAutoSel()});$('#bTrace')&&($('#bTrace').onclick=()=>traceRadiant());$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
+$('#bPlan').onclick=()=>pickPlan();$('#bDxf').onclick=()=>dxfDialog();document.addEventListener('click',e=>{if(e.target&&e.target.id==='bomDxf')dxfDialog();if(e.target&&e.target.id==='bomXlsx')exportBomXlsx();if(e.target&&e.target.id==='bCat')catDialog();if(e.target&&e.target.id==='catAuto')catAutoSel()});$('#bTrace')&&($('#bTrace').onclick=()=>traceRadiant());$('#bLight').onclick=()=>{const sh=SM.get(cur.sheet);commit(()=>{sh.light=!sh.light});renderSheets()};
 $('#sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addS')return addSheet();if(b.dataset.s){cur.sheet=b.dataset.s;draw.last=null;cur.sel=null;if(!views[cur.sheet])fit();renderSheets();renderPanel();scaleInfo();dirty=true}});
 async function addSheet(){const last=P.sheets[P.sheets.length-1];const r=await ask('Nuovo piano o tavola',[{l:'Nome',v:`Piano ${P.sheets.length}`},{l:'Quota del piano (m)',v:String((last?last.elev:0)+3.2)},{l:'Tipo',opts:[['pianta','Pianta di piano'],['sezione','Sezione / altimetrico']]}]);
  if(!r)return;commit(()=>{const s={id:sid(),name:r[0]||'Piano',elev:num(r[1],0),ppm:last?last.ppm:40,bg:false,op:.85,kind:r[2]};P.sheets.push(s);cur.sheet=s.id});renderSheets();fit()}
@@ -1534,7 +1534,7 @@ function inlineInfo(n){const h=hostPipe(n);if(!h)return null;let big=null;for(co
 function nodeQ(n){const o=qv(n.pr.q);if(o!=null||!isInline(n))return o;const i=inlineInfo(n);return i?i.q:null}
 function nodePosa(n){if(n.pr.posa||!isInline(n))return n.pr.posa||'';const i=inlineInfo(n);return i?i.posa:''}
 function nodeFields(n){const c=CAT[n.t],r=c.role;
- let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'});
+ let f=fld('t','Tipo',n.t,{opts:Object.keys(CAT).map(k=>[k,CAT[k].l])})+fld('name','Nome / sigla',n.pr.name||'',{k:'pr.name'})+(n.t!=='nodo'?fld('ex','Stato',n.pr.ex?'1':'',{k:'pr.ex',opts:[['','Nuovo'],['1','Esistente']]}):'');
  if(n.t==='link'&&DUAL())f+=fld('line','Linea della colonna',n.pr.line||'',{k:'pr.line',opts:[['','Automatica (dai tubi collegati)'],['M','Mandata'],['R','Ritorno']]});
  if(n.t==='fancoil'||n.t==='uta')f+=fld('tubi','Collegamento',n.pr.tubi||2,{k:'pr.tubi',opts:[[2,'2 tubi (una batteria)'],[4,'4 tubi (batteria calda + fredda)']]});
  if(r==='term'){const rm=ROOMOF.get(n.id);if(rm)f+=fld('dalLocale','Potenza',n.pr.dalLocale?1:0,{k:'pr.dalLocale',opts:[[1,`dal locale ${rm.name} (${nf(termP({...n,pr:{...n.pr,dalLocale:1}},true))} W)`],[0,'inserita a mano']]});
@@ -1667,20 +1667,24 @@ function panelMulti(b){const S=cur.multi,ns=[...S.n].map(id=>NM.get(id)).filter(
  if(ps.length){const mats=[...new Set(ps.map(p=>p.mat))],mat=MAT[mats[0]]||MAT.multistrato,one=mats.length===1;
   const L=ps.reduce((t,p)=>t+plen(p),0);
   const sizeOpts=[['auto','Automatico']].concat(one?mat.sz.map((z,i)=>[i,`${z[0]} (Ø int. ${nf(z[2],1)})`]):[]);
-  h+=`<h3>Tubi (${ps.length}) · ${nf(L,2)} m</h3><div class="f" data-obj="mpipe">${fld('mmat','Materiale',one?mats[0]:'',{k:'mat',opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('msize','Diametro',ps[0].lock?ps[0].size:'auto',{k:'size',opts:sizeOpts})}${fld('mxb','Curve aggiuntive 90° (per tratto)',ps[0].xb??'',{k:'xb',ph:'0'})}${fld('mxx','ξ aggiuntivo (per tratto)',ps[0].xx??'',{k:'xx',ph:'0'})}${fld('mq','Quota di installazione (m)',ps[0].q??'',{k:'q',ph:'dal pavimento'})}${fld('mposa','Posa',ps[0].posa||'',{k:'posa',opts:POSA})}</div>${one?'':'<p class="note">Per scegliere un diametro fisso porta prima tutti i tubi allo stesso materiale.</p>'}`}
- if(comps.length){h+=`<h3>Componenti (${comps.length})</h3><div class="row">${tk.map(t=>`<button data-only="${t}">${esc(CAT[t].l)} · ${types[t]}</button>`).join('')}</div>`;
+  h+=`<h3>Tubi (${ps.length}) · ${nf(L,2)} m</h3><div class="f" data-obj="mpipe">${fld('mmat','Materiale',one?mats[0]:'',{k:'mat',opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('msize','Diametro',ps[0].lock?ps[0].size:'auto',{k:'size',opts:sizeOpts})}${fld('mxb','Curve aggiuntive 90° (per tratto)',ps[0].xb??'',{k:'xb',ph:'0'})}${fld('mxx','ξ aggiuntivo (per tratto)',ps[0].xx??'',{k:'xx',ph:'0'})}${fld('mq','Quota di installazione (m)',ps[0].q??'',{k:'q',ph:'dal pavimento'})}${fld('mposa','Posa',ps[0].posa||'',{k:'posa',opts:POSA})}${fld('mex','Stato',ps[0].ex?'1':'',{k:'ex',opts:[['','Nuovo'],['1','Esistente']]})}</div>${one?'':'<p class="note">Per scegliere un diametro fisso porta prima tutti i tubi allo stesso materiale.</p>'}`}
+ if(comps.length){h+=`<h3>Componenti (${comps.length})</h3><div class="f" data-obj="mex">${fld('mnex','Stato di tutti i componenti',comps[0].pr.ex?'1':'',{k:'ex',opts:[['','Nuovo'],['1','Esistente']]})}</div><div class="row">${tk.map(t=>`<button data-only="${t}">${esc(CAT[t].l)} · ${types[t]}</button>`).join('')}</div>`;
   if(tk.length===1){h+=`<div class="f" data-obj="mnode">${nodeFields(comps[0]).replace(/<label for="name">[\s\S]*?<\/label><input id="name"[^>]*>/,'')}</div>`}
   else h+=`<p class="note">Sono selezionati tipi diversi: clicca su un tipo qui sopra per tenere solo quello e modificarne le proprietà insieme.</p>`}
  h+=`<div class="row">${ps.length&&comps.length?'<button data-only="__pipes">Solo i tubi</button>':''}<button id="mDel">Elimina selezionati</button><button id="mClr">Deseleziona</button></div>`;
  b.innerHTML=h;
- const bp=b.querySelector('[data-obj="mpipe"]');if(bp)markMixed(bp,k=>ps.map(p=>k==='size'?(p.lock&&p.size!=null?p.size:'auto'):p[k]));
+ const bp=b.querySelector('[data-obj="mpipe"]');if(bp)markMixed(bp,k=>ps.map(p=>k==='size'?(p.lock&&p.size!=null?p.size:'auto'):k==='ex'?(p.ex?'1':''):p[k]));
+ const bx=b.querySelector('[data-obj="mex"]');if(bx)markMixed(bx,k=>comps.map(n=>n.pr.ex?'1':''));
  const bn=b.querySelector('[data-obj="mnode"]');if(bn)markMixed(bn,k=>comps.map(n=>k==='t'?n.t:k.startsWith('pr.')?(n.pr[k.slice(3)]??''):''));
 }
+// esistente: resta nel calcolo; un tubo esistente tiene il diametro attuale (non lo cambia il dimensionamento)
+function setEx(p,on){if(on){p.ex=1;if(!p.lock){const rp=R&&R.pipe[p.id];if(rp&&rp.si!=null&&rp.mat===p.mat){p.lock=true;p.size=rp.si}}}else delete p.ex}
 function multiChange(box,k,v){if(v==='__mix')return;const S=cur.multi;if(!S)return;
  if(box.dataset.obj==='mpipe'){commit(()=>{for(const p of P.pipes){if(!S.p.has(p.id))continue;
   if(k==='mat'){if(p.mat!==v){p.mat=v;p.lock=false;p.size=null}}
   else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
-  else if(k==='posa')p.posa=v||null;else p[k]=v===''?null:num(v,0)}});return}
+  else if(k==='ex')setEx(p,v==='1');else if(k==='posa')p.posa=v||null;else p[k]=v===''?null:num(v,0)}});return}
+ if(box.dataset.obj==='mex'){commit(()=>{for(const id of S.n){const n=NM.get(id);if(n&&n.t!=='nodo')n.pr.ex=v==='1'?1:''}});return}
  if(box.dataset.obj==='mnode'){commit(()=>{for(const id of S.n){const n=NM.get(id);if(!n||n.t==='nodo')continue;
   if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=STRK.has(kk)?v:(v===''?'':num(v,''))}}})}}
 function delMulti(){const S=cur.multi;if(!S)return;commit(()=>{P.pipes=P.pipes.filter(p=>!S.p.has(p.id));for(const id of S.n){const n=NM.get(id);if(n&&P.nodes.includes(n))delNode(n)}cleanup();cur.multi=null;cur.sel=null})}
@@ -1707,7 +1711,7 @@ function panelProp(b){
   const pidT=pipeIds()[p.id];b.innerHTML=`<h2>Tratto ${pidT?esc(pidT)+' · ':''}${esc(a?.pr.name||'')} → ${esc(bb?.pr.name||'')}</h2>
   ${rp&&res?`<div class="big"><div><b>${esc(mat.sz[rp.si][0])}</b><span>${esc(mat.l)}${p.lock?' · bloccato':''}</span></div><div><b>${nf(res.G)} l/h</b><span>${nf(res.v,2)} m/s · ${nf(res.r)} Pa/m (${nf(res.r/9.80665,1)} mm c.a./m)</span></div></div>
   <dl class="kv"><dt>Lunghezza</dt><dd>${nf(rp.L,2)} m${rp.Lv?` (di cui ${nf(rp.Lv,2)} m in verticale per il cambio di quota, con ${2*rp.nv} curve)`:''}${!DUAL()&&P.settings.bitubo?' (×2 andata e ritorno)':''}${rp.line?(rp.line==='M'?' · mandata':' · ritorno'):''}</dd><dt>Reynolds</dt><dd>${nf(res.Re)}</dd><dt>Perdite continue</dt><dd>${nf(res.dpd/1000,2)} kPa</dd><dt>Perdite localizzate (Σξ ${nf(res.xi,1)})</dt><dd>${nf(res.dpl/1000,2)} kPa</dd><dt>Δp cumulata a fine tratto</dt><dd>${nf(res.cum/1000,2)} kPa</dd><dt>Utilizzo limiti</dt><dd>${nf(res.util*100)} %</dd></dl>`:`<p class="note">Tratto non collegato a una centrale: nessun calcolo.</p>`}
-  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('tag','ID del tratto',p.tag??'',{ph:pidT?`auto ${pidT}`:'automatico'})}${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}${fld('q','Quota di installazione (m)',p.q??'',{ph:'dal pavimento'})}${fld('posa','Posa',p.posa||'',{opts:POSA})}</div>
+  <h3>Dati</h3><div class="f" data-obj="pipe">${fld('tag','ID del tratto',p.tag??'',{ph:pidT?`auto ${pidT}`:'automatico'})}${fld('mat','Materiale',p.mat,{opts:Object.keys(MAT).map(k=>[k,MAT[k].l])})}${fld('size','Diametro',p.lock?p.size:'auto',{opts:sizeOpts})}${fld('len','Lunghezza imposta (m)',p.len??'',{ph:`auto ${nf(plen({...p,len:null}),2)}`})}${fld('xb','Curve aggiuntive 90°',p.xb??'',{ph:'0'})}${fld('xx','ξ aggiuntivo',p.xx??'',{ph:'0'})}${fld('q','Quota di installazione (m)',p.q??'',{ph:'dal pavimento'})}${fld('posa','Posa',p.posa||'',{opts:POSA})}${fld('ex','Stato',p.ex?'1':'',{opts:[['','Nuovo'],['1','Esistente']]})}</div>${p.ex?'<p class="note">Tubo esistente: il diametro resta quello indicato e non va in fornitura nella distinta.</p>':''}
   <div class="row"><button id="pDel">Elimina tratto</button></div>`;return}
  const n=NM.get(s.id);if(!n){cur.sel=null;return panelProp(b)}const c=CAT[n.t],r=c.role,nr=MR&&MR.n[n.id],rr=MR&&MR.r[n.id];
  let f=nodeFields(n);
@@ -1742,11 +1746,12 @@ function panelProp(b){
 $('#pbody').addEventListener('change',e=>{const el=e.target,box=el.closest('[data-obj]');
  if(el.dataset.rid){const rm=P.rooms.find(x=>x.id===el.dataset.rid);if(rm)commit(()=>{rm[el.dataset.rk]=el.value===''?null:num(el.value,null)});return}
  if(box&&box.dataset.obj==='room'){const rm=P.rooms.find(x=>x.id===cur.sel?.id);if(rm){const k=el.dataset.k;commit(()=>{rm[k]=k==='name'||k==='code'?el.value:(el.value===''?null:num(el.value,null))})}return}
- if(box&&(box.dataset.obj==='mpipe'||box.dataset.obj==='mnode'))return multiChange(box,el.dataset.k,el.value);if(!box||!cur.sel)return;const k=el.dataset.k,v=el.value;
+ if(box&&['mpipe','mnode','mex'].includes(box.dataset.obj))return multiChange(box,el.dataset.k,el.value);if(!box||!cur.sel)return;const k=el.dataset.k,v=el.value;
  if(box.dataset.obj==='pipe'){const p=P.pipes.find(x=>x.id===cur.sel.id);if(!p)return;commit(()=>{
   if(k==='tag'){const rk=R&&R.run[p.id];if(rk!=null)for(const q of P.pipes)if(R.run[q.id]===rk)delete q.tag;if(String(v).trim())p.tag=String(v).trim()}
   else if(k==='mat'){p.mat=v;p.lock=false;p.size=null}
   else if(k==='size'){if(v==='auto'){p.lock=false;p.size=null}else{p.lock=true;p.size=+v}}
+  else if(k==='ex')setEx(p,v==='1');
   else if(k==='len')p.len=v===''?null:num(v,null);else if(k==='posa')p.posa=v||null;else p[k]=v===''?null:num(v,0)});return}
  if(box.dataset.obj==='node'){const n=NM.get(cur.sel.id);if(!n)return;commit(()=>{if(k==='t')setType(n,v);else if(k.startsWith('pr.')){const kk=k.slice(3);n.pr[kk]=STRK.has(kk)?v:(v===''?'':num(v,''))}})}});
 $('#pbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -2373,7 +2378,7 @@ function tavExport(opt){const U=1000;// millimetri
   const pipeLbl=(list,rp,res,Ltot,vert,id,ln,single)=>{const m=MAT[rp.mat],z=m&&m.sz&&m.sz[rp.si],p0=list[0].p,ty=m?m.l.charAt(0).toLowerCase()+m.l.slice(1):String(rp.mat);
    const uq=a=>{const v=[...new Set(a.filter(x=>x!=null&&x!==''))];return v.length===1?v[0]:v.length?'*':null},posa=uq(list.map(o=>o.p.posa)),q=uq(list.map(o=>o.p.q));
    const dim=z?(/^DN/.test(z[0])?`${z[0].split(' ')[0]} (${nf(z[1],1)}x${nf((z[1]-z[2])/2,1)})`:`${nf(z[1],1)}x${nf((z[1]-z[2])/2,1)}`):'';
-   return [`${id?id+' - ':''}tubo in ${ty}`,`circuito: ${fluidTag()}${single&&!ln?' mandata e ritorno':ln?' '+(ln==='M'?'mandata':ln==='R'?'ritorno':ln):''}`,`lunghezza: ${nf(Ltot,2)} m${vert?' (con tratti verticali)':''}`,
+   return [`${id?id+' - ':''}tubo in ${ty}`,...(list.every(o=>o.p.ex)?['stato: esistente']:list.some(o=>o.p.ex)?['stato: in parte esistente']:[]),`circuito: ${fluidTag()}${single&&!ln?' mandata e ritorno':ln?' '+(ln==='M'?'mandata':ln==='R'?'ritorno':ln):''}`,`lunghezza: ${nf(Ltot,2)} m${vert?' (con tratti verticali)':''}`,
     ...(posa?[`installazione: ${posa==='*'?'varia lungo il tratto':(POSAL[posa]||posa).toLowerCase()}`]:[]),...(q!=null?[`quota installazione: ${q==='*'?'varia lungo il tratto':(q>=0?'+':'')+nf(+q,2)+' m'}`]:[]),
     ...(dim?[`dimensione: ${dim}`]:[]),...(res?[`portata di progetto: ${nf(res.G)} l/h`,`velocità di progetto: ${nf(res.v,2)} m/s`]:[])]};
   const LQ=[],LDIST=[1.5,4,8,13,20,30,45,65,90,130];
@@ -2408,6 +2413,7 @@ function tavExport(opt){const U=1000;// millimetri
    else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[ttl];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];if(Pt)lines.push(`potenza: ${nf(Pt/1000,1)} kW`);lines.push(`portata di progetto: ${nf(ci.G[m][ci.root])} l/h`);lines.push(`prevalenza richiesta: ${nf(ci.H[m]/1000,1)} kPa (${nf(ci.H[m]/9806.65,2)} m c.a.)`)}}
    else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[ttl,`circuito: ${fluidTag()}${single?' mandata e ritorno':''}`];if(rp)lines.push(`dimensione: ${dnTag(rp.mat,rp.si)} ${MATC[rp.mat]||''}`.trim());if(lk.length)lines.push(`verso: ${lk.map(q=>SM.get(q.s)?.name).join(', ')}`)}
    else if(n.t==='collettore'){lines=[ttl];if(nr&&nr.G)lines.push(`portata di progetto: ${nf(nr.G)} l/h`);if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa`)}
+   if(lines&&lines.length&&n.pr.ex)lines.splice(1,0,'stato: esistente');
    if(lines&&lines.length)boxLabel(o,lines)}
   // disposizione delle etichette: prima le più vincolate, ciascuna nella posizione libera più vicina;
   // mai sovrapposte tra loro né sui simboli, richiami che non attraversano altre etichette, tubi evitati quando si può
@@ -2509,26 +2515,49 @@ function pipeRows(m){const MR=R.m[m],out=[];for(const c of (R.trees||R.circ))for
  out.push({id:p.id,from:NM.get(c.par[u])?.pr.name||'·',to:NM.get(u)?.pr.name||'·',tubo:`${mat.s} ${mat.sz[rp.si][0]}`,mat:mat.l,size:mat.sz[rp.si][0],Di:rp.D,L:rp.L,G:r.G,v:r.v,r:r.r,dpd:r.dpd,dpl:r.dpl,dp:r.dp,cum:r.cum})}return out}
 /* ---- Distinta ---- */
 function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,rows=[],acc={};
- const add=(cat,desc,dim,um,q,key)=>{key=cat+'|'+desc+'|'+dim+'|'+um;if(!acc[key]){acc[key]={cat,desc,dim,um,q:0};rows.push(acc[key])}acc[key].q+=q};
- for(const p of P.pipes){const rp=R&&R.pipe[p.id];if(!rp||rp.loop||rp.si==null)continue;const m=MAT[rp.mat];add('Tubazioni',m.l+(p.posa?` · ${POSAL[p.posa]}`:''),m.sz[rp.si][0],'m',rp.L*k2*w)}
+ const add=(cat,desc,dim,um,q,ex)=>{ex=!!ex;const key=cat+'|'+desc+'|'+dim+'|'+um+'|'+ex;if(!acc[key]){acc[key]={cat,desc,dim,um,q:0,pg:BOMPG[cat]||1,ex};rows.push(acc[key])}acc[key].q+=q};
+ for(const p of P.pipes){const rp=R&&R.pipe[p.id];if(!rp||rp.loop||rp.si==null)continue;const m=MAT[rp.mat];add('Tubazioni',m.l+(p.posa?` · ${POSAL[p.posa]}`:''),m.sz[rp.si][0],'m',rp.L*k2*(p.ex?1:w),p.ex)}
  for(const f of (R?R.fit:[])){const m=MAT[f.mat];
-  if(f.k==='curva')add('Raccordi',`${m.s} curva ${f.a}°`,m.sz[f.si][0],'pz',f.n);
-  if(f.k==='tee')add('Raccordi',`${m.s} T${f.si!==f.sb||f.mat!==f.smat?' ridotto':''}`,f.mat===f.smat&&f.si!==f.sb?`${m.sz[f.si][0]} × ${m.sz[f.sb][0]}`:m.sz[f.si][0],'pz',f.n);
-  if(f.k==='rid')add('Raccordi',f.big.mat===f.small.mat?`${MAT[f.big.mat].s} riduzione`:`Raccordo di transizione ${MAT[f.big.mat].s}/${MAT[f.small.mat].s}`,`${MAT[f.big.mat].sz[f.big.si][0]} → ${MAT[f.small.mat].sz[f.small.si][0]}`,'pz',f.n)}
+  if(f.k==='curva')add('Raccordi',`${m.s} curva ${f.a}°`,m.sz[f.si][0],'pz',f.n,f.ex);
+  if(f.k==='tee')add('Raccordi',`${m.s} T${f.si!==f.sb||f.mat!==f.smat?' ridotto':''}`,f.mat===f.smat&&f.si!==f.sb?`${m.sz[f.si][0]} × ${m.sz[f.sb][0]}`:m.sz[f.si][0],'pz',f.n,f.ex);
+  if(f.k==='rid')add('Raccordi',f.big.mat===f.small.mat?`${MAT[f.big.mat].s} riduzione`:`Raccordo di transizione ${MAT[f.big.mat].s}/${MAT[f.small.mat].s}`,`${MAT[f.big.mat].sz[f.big.si][0]} → ${MAT[f.small.mat].sz[f.small.si][0]}`,'pz',f.n,f.ex)}
  const dimOf=n=>{let best=null;for(const p of pipesOf(n.id)){const rp=R&&R.pipe[p.id];if(rp&&rp.si!=null&&(!best||rp.D>best.D))best=rp}return best?MAT[best.mat].sz[best.si][0]:'—'};
- for(const n of P.nodes){const c=CAT[n.t],r=c.role;
+ for(const n of P.nodes){const c=CAT[n.t],r=c.role,X=!!n.pr.ex,addN=(c1,d1,dm,um,q)=>add(c1,d1,dm,um,q,X);
   const ps=posOf(n),pl=ps?` · ${POSN[ps]}`:'';
-  if(r==='in')add('Valvolame e accessori',c.l+pl,dimOf(n),'pz',qtyOf(n));
-  if(['src','dec','pump','col','acc'].includes(r))add('Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}${r==='pump'?pl:''}`,dimOf(n),'pz',1);
+  if(r==='in')addN('Valvolame e accessori',c.l+pl,dimOf(n),'pz',qtyOf(n));
+  if(r==='col'||r==='acc')addN(r==='col'?'Collettori':'Valvolame e accessori',`${c.l}${n.pr.name?' '+n.pr.name:''}`,dimOf(n),'pz',1);
+  if(['src','dec','pump'].includes(r))addN(r==='pump'?'Circolatori':'Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}${r==='pump'?pl:''}`,dimOf(n),'pz',1);
   if(r==='term'&&n.t==='pannello'){const fl=fluid(P.settings.heat.t),G=flow(termP(n,true),P.settings.heat.dt,fl),pc=panelCalc(n,G,fl);
-   add('Pannelli radianti',`Pannello radiante a ${n.pr.tipo||'pavimento'} (passo ${nf(num(n.pr.passo,15))} cm)`,'superficie','m²',panArea(n));add('Pannelli radianti','Tubo PE-X per circuiti radianti',n.pr.tubo||'17x2','m',pc.Lt*w);add('Pannelli radianti','Uscita collettore (coppia M/R)',n.pr.tubo||'17x2','pz',pc.nc)}
-  else if(r==='term'){const e=catGet(n.pr.cat);if(e&&e.tipo==='radiatore'){const o=catOut(n,true);add('Terminali',`${c.l} ${e.marca} ${e.modello}`,`${o?o.nel:'—'} elementi`,'pz',1)}else if(e){const sp=fcVel(e,n);add('Terminali',`${c.l} ${e.marca} ${e.modello}`,`velocità ${sp?sp.v:'—'}`,'pz',1)}else{const pw=Math.max(termP(n,true),termP(n,false));add('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}}
- rows.sort((a,b)=>a.cat.localeCompare(b.cat)||a.desc.localeCompare(b.desc)||a.dim.localeCompare(b.dim,'it',{numeric:true}));return rows}
+   addN('Pannelli radianti',`Pannello radiante a ${n.pr.tipo||'pavimento'} (passo ${nf(num(n.pr.passo,15))} cm)`,'superficie','m²',panArea(n));addN('Circuiti radianti','Tubo PE-X per circuiti radianti',n.pr.tubo||'17x2','m',pc.Lt*w);addN('Circuiti radianti','Uscita collettore (coppia M/R)',n.pr.tubo||'17x2','pz',pc.nc)}
+  else if(r==='term'){const e=catGet(n.pr.cat);if(e&&e.tipo==='radiatore'){const o=catOut(n,true);addN('Terminali',`${c.l} ${e.marca} ${e.modello}`,`${o?o.nel:'—'} elementi`,'pz',1)}else if(e){const sp=fcVel(e,n);addN('Terminali',`${c.l} ${e.marca} ${e.modello}`,`velocità ${sp?sp.v:'—'}`,'pz',1)}else{const pw=Math.max(termP(n,true),termP(n,false));addN('Terminali',c.l,`${nf(pw)} W`,'pz',1)}}}
+ const co=c=>{const i=BOMORD.indexOf(c);return i<0?99:i};rows.sort((a,b)=>a.pg-b.pg||(a.ex-b.ex)||co(a.cat)-co(b.cat)||a.cat.localeCompare(b.cat)||a.desc.localeCompare(b.desc)||a.dim.localeCompare(b.dim,'it',{numeric:true}));return rows}
+// due pagine: 1 tubazioni ed elementi idraulici, 2 macchine e terminali
+const BOMORD=['Tubazioni','Raccordi','Valvolame e accessori','Collettori','Circuiti radianti','Centrale e sottocentrali','Circolatori','Terminali','Pannelli radianti'];
+const BOMPG={'Centrale e sottocentrali':2,'Circolatori':2,'Terminali':2,'Pannelli radianti':2},BOMPN={1:'Tubazioni ed elementi idraulici',2:'Macchine e terminali'};
+// file Excel (.xlsx) minimo, senza librerie: zip non compresso con un foglio per pagina
+function crc32(u){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}}c=-1;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return (c^-1)>>>0}
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+ for(const [name,str] of files){const d=te.encode(str),nm=te.encode(name),cr=crc32(d);const h=new Uint8Array([0x50,0x4b,3,4,...u16(20),0,0,0,0,0,0,0x21,0,...u32(cr),...u32(d.length),...u32(d.length),...u16(nm.length),0,0]);
+  parts.push(h,nm,d);cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),0,0,0,0,0,0,0x21,0,...u32(cr),...u32(d.length),...u32(d.length),...u16(nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),nm);off+=h.length+nm.length+d.length}
+ const cl=cen.reduce((a,b)=>a+b.length,0);parts.push(...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cl),...u32(off),0,0]));return new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xlsx(sheets){const x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),col=i=>String.fromCharCode(65+i);
+ const sh=s2=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${s2.head}" topLeftCell="A${s2.head+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s2.w.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${s2.rows.map((r,ri)=>`<row r="${ri+1}">${r.v.map((v,ci)=>v===''||v==null?'':typeof v==='number'?`<c r="${col(ci)}${ri+1}" s="${r.pz?0:2}"><v>${v}</v></c>`:`<c r="${col(ci)}${ri+1}" t="inlineStr" s="${r.s||0}"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const F=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s2,i)=>`<sheet name="${x(s2.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6E6E6"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+  ...sheets.map((s2,i)=>[`xl/worksheets/sheet${i+1}.xml`,sh(s2)])];
+ return zipStore(F)}
+function exportBomXlsx(){if(!R)return;const rows=bom(),sheets=[1,2].map(pg=>{const out=[{v:[`${P.name||'Progetto'} · distinta materiali · ${BOMPN[pg]}`],s:3},{v:[]},{v:['Categoria','Descrizione','Dimensione','UM','Quantità'],s:1}];let last='';
+  let exs=false;for(const r of rows.filter(r=>r.pg===pg)){if(r.ex&&!exs){exs=true;out.push({v:[]},{v:['ELEMENTI ESISTENTI (non in fornitura)'],s:3});last=''}if(r.cat!==last){if(last)out.push({v:[]});out.push({v:[r.cat],s:4});last=r.cat}out.push({v:[r.cat,r.desc,r.dim,r.um,+r.q.toFixed(r.um==='pz'?0:1)],pz:r.um==='pz'})}
+  if(!last)out.push({v:['(nessuna voce)']});return {name:BOMPN[pg],w:[24,46,24,6,11],head:3,rows:out}});
+ saveFile(`${fname()}-distinta.xlsx`,xlsx(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 function panelBom(b){const rows=bom();let lastC='';
- b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button data-csv="bom" class="on">Esporta CSV</button><button id="bomDxf">Esporta DXF per AutoCAD</button></div>
- <div class="scroll"><table><tr><th>Descrizione</th><th>Dimensione</th><th class="n">Q.tà</th></tr>${rows.map(r=>{const h=r.cat!==lastC?`<tr><td colspan="3"><h3>${esc(r.cat)}</h3></td></tr>`:'';lastC=r.cat;return h+`<tr><td>${esc(r.desc)}</td><td>${esc(r.dim)}</td><td class="n">${nf(r.q,r.um==='m'?1:0)} ${r.um}</td></tr>`}).join('')}</table></div>`}
+ b.innerHTML=`<h2>Distinta materiali</h2><p class="note">Tubi ${DUAL()?'disegnati su mandata e ritorno':P.settings.bitubo?'contati su andata e ritorno':'a lunghezza disegnata'}, sfrido ${nf(P.settings.waste)} %. Curve, T e riduzioni ricavati dal disegno.</p><div class="row"><button id="bomXlsx" class="on">Esporta Excel (2 fogli)</button><button data-csv="bom">Esporta CSV</button><button id="bomDxf">Esporta DWG/DXF</button></div>
+ <div class="scroll"><table><tr><th>Descrizione</th><th>Dimensione</th><th class="n">Q.tà</th></tr>${rows.map((r,i)=>{const pgH=!i||rows[i-1].pg!==r.pg?`<tr><td colspan="3"><h2 style="margin:14px 0 2px">Pagina ${r.pg} · ${esc(BOMPN[r.pg])}</h2></td></tr>`:'';const exH=r.ex&&(!i||!rows[i-1].ex||rows[i-1].pg!==r.pg)?`<tr><td colspan="3"><h3 style="margin-top:12px">Elementi esistenti (non in fornitura)</h3></td></tr>`:'';if(exH||pgH)lastC='';const h=pgH+exH+(r.cat!==lastC?`<tr><td colspan="3"><h3>${esc(r.cat)}</h3></td></tr>`:'');lastC=r.cat;return h+`<tr><td>${esc(r.desc)}</td><td>${esc(r.dim)}</td><td class="n">${nf(r.q,r.um==='m'?1:0)} ${r.um}</td></tr>`}).join('')}</table></div>`}
 function exportCsv(k){if(!R)return;const m=modeNow(),MR=R.m[m];let lines=[];
- if(k==='bom'){lines.push('Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
+ if(k==='bom'){lines.push('Pagina;Stato;Categoria;Descrizione;Dimensione;UM;Quantità');bom().forEach(r=>lines.push([BOMPN[r.pg],r.ex?'esistente':'nuovo',r.cat,r.desc,r.dim,r.um,cf(r.q,r.um==='m'?1:0)].join(';')))}
  if(k==='pipe'){lines.push('Da;A;Materiale;Dimensione;Posa;Quota m;Ø int mm;L m;Portata l/h;v m/s;r Pa/m;Δp continue kPa;Δp localizzate kPa;Δp tratto kPa;Δp cumulata kPa');pipeRows(m).forEach(r=>{const pp=P.pipes.find(x=>x.id===r.id)||{};lines.push([r.from,r.to,r.mat,r.size,pp.posa?POSAL[pp.posa]:'',pp.q??'',cf(r.Di,1),cf(r.L,2),cf(r.G,0),cf(r.v,3),cf(r.r,1),cf(r.dpd/1000,3),cf(r.dpl/1000,3),cf(r.dp/1000,3),cf(r.cum/1000,3)].join(';'))})}
  if(k==='term'){lines.push('Terminale;Tipo;Modello;Piano;Locale;Potenza W;Portata l/h;Δp cumulata kPa;Δp da bilanciare kPa;Posa;Quota m');P.nodes.filter(n=>['term','dec'].includes(role(n))&&MR.n[n.id]).forEach(n=>{const r=MR.n[n.id];lines.push([n.pr.name,CAT[n.t].l,catLabel(n),SM.get(n.s)?.name,ROOMOF.get(n.id)?.name||'',cf(role(n)==='term'?termP(n,m==='heat'):0,0),cf(r.G,0),cf(r.cum/1000,2),cf((r.res||0)/1000,2),n.pr.posa?POSAL[n.pr.posa]:'',n.pr.q??''].join(';'))})}
  saveFile(`${fname()}-${k}.csv`,'﻿'+lines.join('\r\n'),'text/csv')}
