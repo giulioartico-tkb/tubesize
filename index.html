@@ -2212,6 +2212,7 @@ function tavExport(opt){const U=1000;// millimetri
  const ins=(L,b,x,y,sc,rot)=>{ENT.push(['INSERT',L,b,x,y,sc,rot]);ext(x,y)};
  const dot=(L,x,y,r)=>{ENT.push(['DOT',L,x,y,r]);ext(x,y)};
  const solid=(L,q,c)=>{ENT.push(['SOLID',L,q,c]);q.forEach(p=>ext(p[0],p[1]))};
+ let LMISS=0,LLIM=null;
  const T0=Object.assign({},TAV(),opt.tv||{}),m=modeNow(),MR=R&&R.m[m],sheets=(opt.all?P.sheets:[SM.get(opt.sid)]).filter(Boolean),info=[];let ox=0;
  const LG=legendItems(sheets.map(s=>s.id)),single=!DUAL();
  const ODof=p=>{const rp=R&&R.pipe[p.id],mt=rp&&MAT[rp.mat],z=mt&&mt.sz[rp.si];return z?z[1]:20};
@@ -2229,10 +2230,10 @@ function tavExport(opt){const U=1000;// millimetri
   const cands=tavCands(gb[2]-gb[0],gb[3]-gb[1],T0),showLg=P.settings.legend!==false;
   const pre=opt.all?`${s.name}-`:'',XL=kk=>lay(pre+DXL[kk][0],DXL[kk][1],DXL[kk][2]);
   const LF=lay(pre+'IM-ETICHETTE FONDO',TCOL.fill);
-  let used=null;const tries=cands.slice(0,40);
-  for(const cd of tries){const mark=ENT.length,ex0=ex.slice(),pm=cd.sc;
+  let used=null,fb=null,tries=cands.slice(0,40);
+  for(let ti=0;ti<tries.length;ti++){const cd=tries[ti],mark=ENT.length,ex0=ex.slice(),pm=cd.sc;
    const acx=cd.ax+cd.w/2+(cd.aw-cd.w)*cd.hx,acy=cd.ay+cd.h/2+(cd.ah-cd.h)*cd.hy,gcx=(gb[0]+gb[2])/2,gcy=(gb[1]+gb[3])/2,dx=ox+acx*pm-gcx,dy=acy*pm-gcy,F=(x,y)=>{const [a,b]=F0(x,y);return [a+dx,b+dy]};
-   drawNet(s,F,pm,sNodes,sPipes,V0,XL,LF,pre);
+   LMISS=0;LLIM=[ox+cd.ax*pm+2*pm,cd.ay*pm+2*pm,ox+(cd.ax+cd.aw)*pm-2*pm,(cd.ay+cd.ah)*pm-2*pm];drawNet(s,F,pm,sNodes,sPipes,V0,XL,LF,pre);
    if(win){const a=F(win[0],win[1]),b=F(win[2],win[3]);clipEnts(ENT,mark,[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],pm)}
    // il disegno, etichette comprese, deve stare nell'area utile: se esce, prova la combinazione successiva
    let bb=[1e18,1e18,-1e18,-1e18];const bx=(x,y)=>{bb=[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)]};
@@ -2240,13 +2241,16 @@ function tavExport(opt){const U=1000;// millimetri
     else if(e[0]==='TEXT'){const w=e[6].length*e[4]*.6,r=(e[5]||0)*Math.PI/180,c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r)),hw=w*c+e[4]*sn,hh=w*sn+e[4]*c;bx(e[2]-(e[7]?hw/2:0),e[3]-(e[7]?hh/2:0));bx(e[2]+(e[7]?hw/2:hw),e[3]+(e[7]?hh/2:hh))}}
    const A0=[ox+cd.ax*pm,cd.ay*pm,ox+(cd.ax+cd.aw)*pm,(cd.ay+cd.ah)*pm];
    // centratura automatica: il disegno con le etichette va al centro dell'area utile, poi lo spostamento scelto a mano
-   let ok=bb[0]<1e17&&bb[2]-bb[0]<=A0[2]-A0[0]&&bb[3]-bb[1]<=A0[3]-A0[1];
-   if(ok||cd===tries[tries.length-1]){const of=(T0.offs&&T0.offs[s.id])||[0,0],sx=(A0[0]+A0[2])/2-(bb[0]+bb[2])/2+of[0]*pm,sy=(A0[1]+A0[3])/2-(bb[1]+bb[3])/2+of[1]*pm;
+   let ok=bb[0]<1e17&&bb[2]-bb[0]<=A0[2]-A0[0]&&bb[3]-bb[1]<=A0[3]-A0[1]&&!LMISS;// con scala e formato automatici tutte le etichette devono trovare posto
+   const geo=bb[0]<1e17&&bb[2]-bb[0]<=A0[2]-A0[0]&&bb[3]-bb[1]<=A0[3]-A0[1];if(geo&&(!fb||LMISS<fb.miss))fb={cd,miss:LMISS};
+   // nessuna combinazione con tutte le etichette: si ridisegna quella che ne lascia fuori meno
+   if(!ok&&ti===tries.length-1&&fb&&fb.cd!==cd&&!fb.redo){fb.redo=true;tries=[...tries,fb.cd];ENT.length=mark;ex=ex0;continue}
+   if(ok||ti===tries.length-1){const of=(T0.offs&&T0.offs[s.id])||[0,0],sx=(A0[0]+A0[2])/2-(bb[0]+bb[2])/2+of[0]*pm,sy=(A0[1]+A0[3])/2-(bb[1]+bb[3])/2+of[1]*pm;
     if(bb[0]<1e17){for(let i=mark;i<ENT.length;i++)moveEnt(ENT[i],sx,sy);ex=[Math.min(ex0[0],bb[0]+sx),Math.min(ex0[1],bb[1]+sy),Math.max(ex0[2],bb[2]+sx),Math.max(ex0[3],bb[3]+sy)]}
     used=cd;used.dr=[mark,ENT.length];break}
    ENT.length=mark;ex=ex0}
   const {f,sc}=used,[pw,ph]=TFMT[f],pm=sc,Pp=(x,y)=>[ox+x*pm,y*pm];
-  info.push({sheet:s.name,sid:s.id,f,sc,fit:used.fit,dr:used.dr,win:!!win,off:(T0.offs&&T0.offs[s.id])||null});
+  info.push({sheet:s.name,sid:s.id,f,sc,miss:LMISS,fit:used.fit,dr:used.dr,win:!!win,off:(T0.offs&&T0.offs[s.id])||null});
   // ---- cornice, colonna a destra con legenda e cartiglio (impaginazione della tavola di riferimento)
   const SQ=lay(DXL.SQ[0],DXL.SQ[1]),CR=lay(DXL.CRT[0],TCOL.box),TX=lay(DXL.TXT[0],DXL.TXT[1]);
   const rect=(L,x,y,w,h,o)=>pl(L,[Pp(x,y),Pp(x+w,y),Pp(x+w,y+h),Pp(x,y+h)],true,o),line=(L,x1,y1,x2,y2,o)=>pl(L,[Pp(x1,y1),Pp(x2,y2)],false,o),t=(L,x,y,h,str,al,c)=>{const [X,Y]=Pp(x,y);tx(L,X,Y,h*pm,0,str,al,c)};
@@ -2376,27 +2380,25 @@ function tavExport(opt){const U=1000;// millimetri
    return [`${id?id+' - ':''}tubo in ${ty}`,`circuito: ${fluidTag()}${single&&!ln?' mandata e ritorno':ln?' '+(ln==='M'?'mandata':ln==='R'?'ritorno':ln):''}`,`lunghezza: ${nf(Ltot,2)} m${vert?' (con tratti verticali)':''}`,
     ...(posa?[`installazione: ${posa==='*'?'varia lungo il tratto':(POSAL[posa]||posa).toLowerCase()}`]:[]),...(q!=null?[`quota installazione: ${q==='*'?'varia lungo il tratto':(q>=0?'+':'')+nf(+q,2)+' m'}`]:[]),
     ...(dim?[`dimensione: ${dim}`]:[]),...(res?[`portata di progetto: ${nf(res.G)} l/h`,`velocità di progetto: ${nf(res.v,2)} m/s`]:[])]};
+  const LQ=[],LDIST=[1.5,4,8,13,20,30,45,65,90,130];
   const runs=new Map();for(const o of P2.values()){const rp=R&&R.pipe[o.p.id];if(!rp||rp.si==null)continue;const key=R.run[o.p.id]??o.p.id;if(!runs.has(key))runs.set(key,[]);runs.get(key).push(o)}
   const ids=pipeIds();
   for(const [key,list] of runs){const rp=R.pipe[list[0].p.id],ln=lnOf(list[0].p),res=MR&&MR.p[list[0].p.id];const Ltot=list.reduce((a,o)=>a+(R.pipe[o.p.id].L||0),0),vert=list.some(o=>(R.pipe[o.p.id].Lv||0)>0);
    const lines=pipeLbl(list,rp,res,Ltot,vert,ids[list[0].p.id],ln,single);
    const th=TL,lh=th*1.55,W=Math.max(...lines.map((t,k)=>String(t).length*(k?th:th*1.25)*.7))+th*1.6,Hh=th*1.25*1.2+(lines.length-1)*lh+th*.9;
-   const segs=list.slice().sort((a,b)=>b.L-a.L);let done=false;
-   for(const dist of [2.5*pm,6*pm,11*pm,17*pm]){if(done)break;for(const o of segs){if(done)break;const n2=o.nr;
-    for(const sh of [0,-.22,.22,-.38,.38]){if(done)break;if(o.L<4*pm&&sh)continue;for(const sg of [1,-1]){
-     const fx=(o.A[0]+o.B[0])/2+o.d[0]*sh*o.L,fy=(o.A[1]+o.B[1])/2+o.d[1]*sh*o.L,edge=(single&&!ln?o.HO+o.W/2:o.W/2),nx=n2[0]*sg,ny=n2[1]*sg,ext=Math.abs(nx)*W/2+Math.abs(ny)*Hh/2;
-     const cx=fx+nx*(edge+dist+ext),cy=fy+ny*(edge+dist+ext),b=[cx-W/2,cy-Hh/2,cx+W/2,cy+Hh/2];if(!free(b))continue;OB.push(b);
-     // richiamo: dal bordo del tubo al bordo dell'etichetta
-     const k2=Math.min((W/2)/Math.max(Math.abs(nx),1e-6),(Hh/2)/Math.max(Math.abs(ny),1e-6));pl(LT,[[fx+nx*edge,fy+ny*edge],[cx-nx*k2,cy-ny*k2]],false,{c:TCOL.box});SEG.push([[fx+nx*edge,fy+ny*edge],[cx-nx*k2,cy-ny*k2]]);
-     lblBox(b,lines,th,lh,LT,LT);
-     done=true;break}}}}}
+   // candidati: lungo i tratti più lunghi, ai due lati, a distanze crescenti; il richiamo parte dal bordo del tubo
+   const segs=list.slice().sort((a,b)=>b.L-a.L).slice(0,5),cands=[];
+   segs.forEach((o,si)=>{const n2=o.nr,edge=(single&&!ln?o.HO+o.W/2:o.W/2);for(const t of (o.L<6*pm?[.5]:[.5,.32,.68,.18,.82]))for(const sg of [1,-1])for(const dm of LDIST){const dist=dm*pm,nx=n2[0]*sg,ny=n2[1]*sg,ext=Math.abs(nx)*W/2+Math.abs(ny)*Hh/2;
+    const fx=o.A[0]+(o.B[0]-o.A[0])*t,fy=o.A[1]+(o.B[1]-o.A[1])*t,cx=fx+nx*(edge+dist+ext),cy=fy+ny*(edge+dist+ext),bx=[cx-W/2,cy-Hh/2,cx+W/2,cy+Hh/2],k2=Math.min((W/2)/Math.max(Math.abs(nx),1e-6),(Hh/2)/Math.max(Math.abs(ny),1e-6));
+    cands.push({b:bx,ld:[[fx+nx*edge,fy+ny*edge],[cx-nx*k2,cy-ny*k2]],cost:dist+Math.abs(t-.5)*Math.min(o.L,40*pm)*.3+si*2*pm+(sg<0?.3*pm:0)})}});
+   LQ.push({cands,draw:c=>{pl(LT,c.ld,false,{c:TCOL.box});lblBox(c.b,lines,th,lh,LT,LT)}})}
   // etichette di terminali, circolatori, generatori, sottocentrali e colonne: riquadro con linea di richiamo
-  const boxLabel=(o,lines)=>{const h=TL,lh=h*1.55,w=Math.max(...lines.map((t,k)=>String(t).length*(k?h:h*1.25)*.7))+h*1.6,H2=h*1.25*1.2+(lines.length-1)*lh+h*.9,d=o.rr+2.5*pm;
-   const cand=[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]];
-   for(const mult of [1,2,3.2,5,8,12,-1])for(const [sx,sy] of cand){if(mult<0&&(sx!==1||sy!==1))continue;const mu=mult<0?1:mult,cx=o.X+sx*(d*mu+w/2*(sx?1:0)),cy=o.Y+sy*(d*mu+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(mult>0&&!free(b))continue;OB.push(b);
-    lblBox(b,lines,h,lh,LX);
-    const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(LT,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]],false,{c:TCOL.box})}return true}
-   return false};
+  const boxLabel=(o,lines)=>{const h=TL,lh=h*1.55,w=Math.max(...lines.map((t,k)=>String(t).length*(k?h:h*1.25)*.7))+h*1.6,H2=h*1.25*1.2+(lines.length-1)*lh+h*.9,d=o.rr+1.5*pm,cands=[];
+   const dirs=[[1,1,0],[1,-1,.2],[-1,1,.2],[-1,-1,.3],[0,1,.1],[0,-1,.15],[1,0,.1],[-1,0,.15]];
+   for(const mu of [1,1.8,2.8,4,6,9,13,18,25,35,50])for(const [sx,sy,pen] of dirs){const cx=o.X+sx*(d*mu+w/2*(sx?1:0)),cy=o.Y+sy*(d*mu+H2/2*(sy?1:0)),bx=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];
+    const ex2=Math.max(bx[0],Math.min(o.X,bx[2])),ey=Math.max(bx[1],Math.min(o.Y,bx[3])),dd=Math.hypot(ex2-o.X,ey-o.Y),k2=dd>0?o.rr/dd:0,ld=dd>o.rr*1.2?[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]]:null;
+    cands.push({b:bx,ld,cost:dd+pen*4*pm,own:o})}
+   LQ.push({cands,draw:c=>{lblBox(c.b,lines,h,lh,LX);if(c.ld)pl(LT,c.ld,false,{c:TCOL.box})}})};
   for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id];let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
    // sistemi di emissione e componenti: stesso formato dei tubi, titolo "ID - tipo" e una riga "dato: valore"
    const ttl=`${n.pr.name||c.pre||''} - ${lblType(n,c,ce)}`;
@@ -2411,6 +2413,21 @@ function tavExport(opt){const U=1000;// millimetri
    else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[ttl,`circuito: ${fluidTag()}${single?' mandata e ritorno':''}`];if(rp)lines.push(`dimensione: ${dnTag(rp.mat,rp.si)} ${MATC[rp.mat]||''}`.trim());if(lk.length)lines.push(`verso: ${lk.map(q=>SM.get(q.s)?.name).join(', ')}`)}
    else if(n.t==='collettore'){lines=[ttl];if(nr&&nr.G)lines.push(`portata di progetto: ${nf(nr.G)} l/h`);if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa`)}
    if(lines&&lines.length)boxLabel(o,lines)}
+  // disposizione delle etichette: prima le più vincolate, ciascuna nella posizione libera più vicina;
+  // mai sovrapposte tra loro né sui simboli, richiami che non attraversano altre etichette, tubi evitati quando si può
+  {const GAP=1.2*pm,infl=(b2,g)=>[b2[0]-g,b2[1]-g,b2[2]+g,b2[3]+g],PS=[...P2.values()].map(o=>({A:o.A,B:o.B,e:(single&&!lnOf(o.p)?o.HO+o.W/2:o.W/2)}));
+   const segX=(a1,a2,b1,b2)=>{const d=(p,q,r2)=>(q[0]-p[0])*(r2[1]-p[1])-(q[1]-p[1])*(r2[0]-p[0]);return d(a1,a2,b1)*d(a1,a2,b2)<0&&d(b1,b2,a1)*d(b1,b2,a2)<0};
+   const fixedOK=(c,strict)=>{const bb=infl(c.b,GAP*.5);if(LLIM&&(c.b[0]<LLIM[0]||c.b[1]<LLIM[1]||c.b[2]>LLIM[2]||c.b[3]>LLIM[3]))return false;if(OB.some(o=>hitR(bb,o)))return false;if(strict&&PS.some(p=>segHit(infl(c.b,p.e+GAP*.5),p.A,p.B)))return false;return true};
+   const shr=b2=>infl(b2,-.2*pm),PLC=[];
+   const placedOK=c=>PLC.every(p=>!hitR(infl(c.b,GAP),p.c.b)&&!(c.ld&&segHit(shr(p.c.b),c.ld[0],c.ld[1]))&&!(p.c.ld&&segHit(shr(c.b),p.c.ld[0],p.c.ld[1])));
+   const xcost=c=>c.ld?PLC.reduce((a2,p)=>a2+(p.c.ld&&segX(c.ld[0],c.ld[1],p.c.ld[0],p.c.ld[1])?8*pm:0),0):0;
+   for(const q of LQ){q.cands.forEach(c=>{c.ok1=fixedOK(c,true);c.ok2=c.ok1||fixedOK(c,false)});q.n1=q.cands.filter(c=>c.ok1).length}
+   const pick=q=>{let best=null,bc=1e18;for(const c of q.cands){if(!c.ok2)continue;const cc=c.cost+(c.ok1?0:60*pm)+xcost(c);if(cc>=bc||!placedOK(c))continue;best=c;bc=cc}return best};
+   const order=LQ.slice().sort((a2,b2)=>a2.n1-b2.n1);
+   for(const q of order){const c=pick(q);if(c){q.c=c;PLC.push(q)}}
+   // rifinitura: ogni etichetta riprova la posizione migliore con le altre ferme
+   for(let it=0;it<2;it++)for(const q of order){if(!q.c)continue;const i=PLC.indexOf(q);PLC.splice(i,1);const old=q.c,c=pick(q)||old;q.c=c;PLC.push(q)}
+   for(const q of order){if(q.c){q.draw(q.c);OB.push(q.c.b)}else LMISS++}}
   for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n),Ly=n.pr.lay;if(!pp)continue;let cx=0,cy=0;pp.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/pp.length,cy/pp.length);
    tx(XL('RA'),X,Y,TL,0,`${n.pr.name||'Pannello'} · ${nf(panArea(n),1)} m2${Ly?' · '+Ly.circ.length+' circ.':''} · passo ${nf(num(n.pr.passo,15))} cm · ${n.pr.tubo||'17x2'}`,1,TCOL.txt)}
  }}
@@ -2447,7 +2464,7 @@ function dxfDialog(sid0){const s=sheet();if(!s)return;const dw=VECS[s.id]?.dw;co
   const draw=()=>{const g=id=>b.querySelector('#'+id).value;if(g('dxT')!=='1'){b.querySelector('#dxPvW').style.display='none';return}b.querySelector('#dxPvW').style.display='';
    const sid=g('dxS'),all=sid==='__all';try{const o=tavExport({sid:all?s.id:sid,all,unit:'mm',arch:g('dxA')==='1',labels:g('dxE')==='1',tav:false,rooms:true,minL:.8,preview:true,tv:{formato:g('dxFm'),scala:g('dxSc')}});
     last=o;pv.innerHTML=tavSvg(o);const one=o.info.length===1?o.info[0]:null;['dxMv1','dxCen','dxWin','dxWin0'].forEach(id=>b.querySelector('#'+id).disabled=!one);if(one){b.querySelector('#dxCen').disabled=!one.off;b.querySelector('#dxWin0').disabled=!one.win}if(!one)setMv(false);vb0=(pv.querySelector('svg')?.getAttribute('viewBox')||'0 0 1 1').split(' ').map(Number);vb=[...vb0];
-    pvI.textContent=o.info.map(i=>`${all?i.sheet+' · ':''}${i.f} · 1:${i.sc}${i.fit?'':' · non ci sta del tutto'}${i.win?' · finestra':''}${i.off?' · spostato':''}`).join('  |  ')}catch(e){pv.innerHTML='';pvI.textContent='Anteprima non disponibile: '+(e.message||e)}};
+    pvI.textContent=o.info.map(i=>`${all?i.sheet+' · ':''}${i.f} · 1:${i.sc}${i.fit?'':' · non ci sta del tutto'}${i.win?' · finestra':''}${i.off?' · spostato':''}${i.miss?` · ${i.miss} etichette senza spazio`:''}`).join('  |  ')}catch(e){pv.innerHTML='';pvI.textContent='Anteprima non disponibile: '+(e.message||e)}};
   const redraw=()=>{clearTimeout(pvT);pvI.textContent='Aggiorno…';pvT=setTimeout(draw,30)};
   pv.addEventListener('wheel',e=>{if(!vb)return;e.preventDefault();const r=pv.getBoundingClientRect(),k=e.deltaY>0?1.2:1/1.2,sv=pv.querySelector('svg').getBoundingClientRect(),s0=Math.max(vb[2]/sv.width,vb[3]/sv.height),ox=vb[0]+(vb[2]-sv.width*s0)/2,oy=vb[1]+(vb[3]-sv.height*s0)/2,mx=ox+(e.clientX-sv.left)*s0,my=oy+(e.clientY-sv.top)*s0;vb=[mx-(mx-vb[0])*k,my-(my-vb[1])*k,vb[2]*k,vb[3]*k];setVb()},{passive:false});
   const setMv=v=>{mvD=v;b.querySelector('#dxMv0').classList.toggle('on',!v);b.querySelector('#dxMv1').classList.toggle('on',v);pv.classList.toggle('mv',v)};
@@ -2472,7 +2489,7 @@ function dxfDialog(sid0){const s=sheet();if(!s)return;const dw=VECS[s.id]?.dw;co
   for(const x of (all?P.sheets:[SM.get(sid)])){if(!x||!IMGS[x.id]||VECS[x.id])continue;const t=bgT(x),U=opt.unit==='mm'?1000:opt.unit==='cm'?100:1,el=IMGS[x.id].el,Wd=el.naturalWidth*t.k/x.ppm*U,[wx,wy]=img2w(x,0,el.naturalHeight),ins=[wx/x.ppm*U,-wy/x.ppm*U];
    const ext=/^data:image\/jpe?g/.test(IMGS[x.id].src)?'jpg':'png',fn=all?`${nm} - ${cl(x.name)} - piantina`:`${nm} - piantina`,txt=`Piantina "${x.name}" (${el.naturalWidth} x ${el.naturalHeight} px)\r\nIn AutoCAD: comando IMMAGINE (o IMAGEATTACH), scegli il file ${fn}.${ext} e inserisci:\r\n  Punto di inserimento (angolo in basso a sinistra): X ${(+ins[0].toFixed(4))}  Y ${(+ins[1].toFixed(4))}\r\n  Scala (larghezza dell'immagine in ${opt.unit}): ${(+Wd.toFixed(4))}\r\n  Rotazione: ${(+(-t.r*180/Math.PI).toFixed(4))} gradi\r\nPoi porta l'immagine dietro con ORDINAMENTO (DRAWORDER) > Porta in fondo.\r\n`;
    await saveFile(`${fn}.${ext}`,await (await fetch(IMGS[x.id].src)).blob(),ext==='jpg'?'image/jpeg':'image/png');await saveFile(`${fn}.txt`,txt,'text/plain')}
-  const inf=out.info?out.info.map(i=>`${all?i.sheet+' ':''}${i.f} 1:${i.sc}${i.fit?'':' (non ci sta del tutto)'}`).join(' · '):'';
+  const inf=out.info?out.info.map(i=>`${all?i.sheet+' ':''}${i.f} 1:${i.sc}${i.fit?'':' (non ci sta del tutto)'}${i.miss?` (${i.miss} etichette senza spazio: prova un formato più grande o una scala diversa)`:''}`).join(' · '):'';
   if(dwgErr)dialog(`<h2>DWG non disponibile qui</h2><p class="note">Il convertitore DWG non si è avviato in questa pagina (${esc(dwgErr)}), quindi ho salvato la stessa tavola in DXF. Da tubesize-two.vercel.app il DWG funziona.</p><div class="row"><button data-x>Chiudi</button></div>`);
   toast(`${ext.toUpperCase()} pronto${inf?': '+inf:''}`)}})}
 
