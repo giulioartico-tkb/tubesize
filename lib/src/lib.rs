@@ -8,6 +8,8 @@ pub fn convert_u(dxf: &[u8], ver: u32, units: i16) -> Result<Vec<u8>, String> {
         .read().map_err(|e| e.to_string())?;
     doc.version = match ver { 2000 => DxfVersion::AC1015, 2004 => DxfVersion::AC1018, 2007 => DxfVersion::AC1021, 2010 => DxfVersion::AC1024, 2013 => DxfVersion::AC1027, _ => DxfVersion::AC1032 };
     if units >= 0 { doc.header.insertion_units = units; }
+    // fondi delle etichette: riempimento trasparente al 50%
+    for e in doc.entities_mut() { let c = e.common_mut(); if c.layer.ends_with("FONDO") { c.transparency = acadrust::types::Transparency::from_percent_points(50.0); } }
     DwgWriter::write_to_vec(&doc).map_err(|e| e.to_string())
 }
 

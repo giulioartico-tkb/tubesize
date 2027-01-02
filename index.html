@@ -2156,148 +2156,83 @@ function dxfWrite(ENT,BLK,LAY,ex,lts){const lines=[];const w=(c,v)=>{lines.push(
   for(const s of ic.p){w(0,'POLYLINE');w(8,'0');w(66,1);w(10,0);w(20,0);w(30,0);w(70,s.closed?1:0);for(const q of s){w(0,'VERTEX');w(8,'0');w(10,q[0]);w(20,-q[1]);w(30,0)}w(0,'SEQEND');w(8,'0')}
   for(const t of ic.t){w(0,'TEXT');w(8,'0');w(10,t[0]);w(20,-t[1]);w(30,0);w(40,t[2]*.75);w(1,t[3]);w(7,'ARIAL NARROW');w(72,1);w(73,2);w(11,t[0]);w(21,-t[1]);w(31,0)}w(0,'ENDBLK');w(8,'0')}w(0,'ENDSEC');
  w(0,'SECTION');w(2,'ENTITIES');
- for(const e of ENT){if(e[0]==='LINE'){w(0,'LINE');w(8,e[1]);w(10,e[2][0][0]);w(20,e[2][0][1]);w(30,0);w(11,e[2][1][0]);w(21,e[2][1][1]);w(31,0)}
-  else if(e[0]==='POLY'){w(0,'POLYLINE');w(8,e[1]);w(66,1);w(10,0);w(20,0);w(30,0);w(70,e[3]?1:0);for(const q of e[2]){w(0,'VERTEX');w(8,e[1]);w(10,q[0]);w(20,q[1]);w(30,0)}w(0,'SEQEND');w(8,e[1])}
-  else if(e[0]==='TEXT'){const [,L,x,y,h,rot,s,al]=e;w(0,'TEXT');w(8,L);w(10,x);w(20,y);w(30,0);w(40,Math.max(1e-4,h));w(1,s.replace(/[\r\n]+/g,' '));w(7,'ARIAL NARROW');if(rot)w(50,rot);if(al){w(72,1);w(11,x);w(21,y);w(31,0)}}
+ for(const e of ENT){if(e[0]==='LINE'){w(0,'LINE');w(8,e[1]);if(e[3])w(62,e[3]);w(10,e[2][0][0]);w(20,e[2][0][1]);w(30,0);w(11,e[2][1][0]);w(21,e[2][1][1]);w(31,0)}
+  else if(e[0]==='POLY'){w(0,'POLYLINE');w(8,e[1]);if(e[4])w(62,e[4]);w(66,1);w(10,0);w(20,0);w(30,0);w(70,e[3]?1:0);if(e[5]){w(40,e[5]);w(41,e[5])}for(const q of e[2]){w(0,'VERTEX');w(8,e[1]);w(10,q[0]);w(20,q[1]);w(30,0)}w(0,'SEQEND');w(8,e[1])}
+  else if(e[0]==='SOLID'){const [,L,q,c]=e;w(0,'SOLID');w(8,L);if(c)w(62,c);q.forEach((p,i)=>{w(10+i,p[0]);w(20+i,p[1]);w(30+i,0)})}
+  else if(e[0]==='TEXT'){const [,L,x,y,h,rot,s,al,tc]=e;w(0,'TEXT');w(8,L);if(tc)w(62,tc);w(10,x);w(20,y);w(30,0);w(40,Math.max(1e-4,h));w(1,s.replace(/[\r\n]+/g,' '));w(7,'ARIAL NARROW');if(rot)w(50,rot);if(al){w(72,1);w(11,x);w(21,y);w(31,0)}}
   else if(e[0]==='DOT'){const [,L,x,y,r]=e;w(0,'POLYLINE');w(8,L);w(66,1);w(10,0);w(20,0);w(30,0);w(70,1);w(40,r);w(41,r);for(const sx of [-1,1]){w(0,'VERTEX');w(8,L);w(10,x+sx*r/2);w(20,y);w(30,0);w(42,1)}w(0,'SEQEND');w(8,L)}
   else if(e[0]==='INSERT'){const [,L,b,x,y,sc,rot]=e;w(0,'INSERT');w(8,L);w(2,b);w(10,x);w(20,y);w(30,0);w(41,sc);w(42,sc);w(43,sc);if(rot)w(50,rot)}}
  w(0,'ENDSEC');w(0,'EOF');
  return {data:dxfBytes(lines.join('\r\n')+'\r\n'),n:ENT.length,layers:LAY.size}}
-/* ---- Tavola impianto (DWG/DXF in millimetri, scala e formato scelti per far stare il disegno) ----
-   Mandata e ritorno sempre disegnate (in linea unica: due linee parallele, M a sinistra del verso di flusso),
-   tee con pallino, colonne, etichette dei tratti (ID | DN | materiale | fluido + portata, velocità, lunghezza),
-   etichette dei terminali e delle macchine, DN sopra le valvole, entrata-uscita sulle riduzioni.
+/* ---- Tavola impianto (DWG/DXF in millimetri, scala e formato scelti per riempire il foglio) ----
+   Mandata e ritorno sempre disegnate con lo spessore reale del tubo in scala (in linea unica: due linee parallele,
+   mandata a sinistra del verso di flusso), tee, colonne, valvole e riduzioni dimensionate sul tubo e orientate a 45°,
+   etichette con bordo blu, testo nero e fondo grigio chiaro trasparente, architettonico grigio chiaro.
    Cornice ISO 5457 da A3 ad A0 (margine 20 mm a sinistra, 10 mm sugli altri lati), cartiglio largo 180 mm. */
-const TFMT={A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]},TSC=[20,25,50,100,200];
+const TFMT={A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]},TSC=[20,25,30,40,50,75,100,125,150,200];
+const TCOL={box:5,txt:7,fill:254,arch:254};
 function shortDN(mk,si){const m=MAT[mk],z=m&&m.sz&&m.sz[si];if(!z)return '';const s=String(z[0]);if(/^DN/.test(s))return s.split(' ')[0];return s.replace(/×/g,'x')}
-function tavPick(gw,gh,colW,T0){const F=T0.formato&&TFMT[T0.formato]?[T0.formato]:Object.keys(TFMT),S=T0.scala!=='auto'&&+T0.scala>0?[+T0.scala]:TSC,M=14;
- const area=f=>{const [pw,ph]=TFMT[f];return [pw-30-colW-6,ph-20]};
- const fits=(f,sc)=>{const [aw,ah]=area(f);return gw/sc+2*M<=aw&&gh/sc+2*M<=ah};
- // la combinazione formato/scala in cui il disegno riempie di più l'area utile (a parità, il formato più piccolo e la scala più grande)
- let best=null;for(const f of F){const [aw,ah]=area(f);for(const sc of S){if(!fits(f,sc))continue;const fill=Math.max((gw/sc+2*M)/aw,(gh/sc+2*M)/ah);if(!best||fill>best.fill+.02)best={f,sc,fill,fit:true}}}
- if(best)return best;
- return {f:F[F.length-1],sc:S[S.length-1],fit:false}}
+const snap45=a=>Math.round(a/(Math.PI/4))*(Math.PI/4);
+// candidati formato/scala/area, dal più pieno al meno pieno; l'area utile è a sinistra del blocco cartiglio+legenda oppure sopra
+function tavCands(gw,gh,blk,T0){const F=T0.formato&&TFMT[T0.formato]?[T0.formato]:Object.keys(TFMT),S=T0.scala!=='auto'&&+T0.scala>0?[+T0.scala]:TSC,M=8,out=[];
+ for(const f of F){const [pw,ph]=TFMT[f];// tutto il foglio (il disegno gira attorno al blocco, che viene controllato dopo), a sinistra del blocco, sopra il blocco
+  const areas=[[20,10,pw-30,ph-20,1],[20,10,pw-30-blk.w-6,ph-20,0],[20,10+blk.h+6,pw-30,ph-20-blk.h-6,0]];
+  for(const sc of S)for(const [ax,ay,aw,ah,full] of areas){if(aw<40||ah<40)continue;const w=gw/sc+2*M,h=gh/sc+2*M;if(w>aw||h>ah)continue;
+   const base={f,sc,ax,ay,aw,ah,fill:Math.max(w/aw,h/ah),fit:true,full};
+   if(full)for(const [hx,hy] of [[.5,.5],[0,1],[0,.5],[.5,1],[0,0]])out.push({...base,hx,hy,w,h});else out.push({...base,hx:.5,hy:.5,w,h})}}
+ out.sort((a,b)=>(b.fill-a.fill)||(TFMT[a.f][0]-TFMT[b.f][0])||(a.sc-b.sc));
+ if(!out.length){const f=F[F.length-1],[pw,ph]=TFMT[f];out.push({f,sc:S[S.length-1],ax:20,ay:10,aw:pw-30-blk.w-6,ah:ph-20,fill:0,fit:false})}
+ return out}
 function tavExport(opt){const U=1000;// millimetri
  const LAY=new Map(),lay=(n,c,lt)=>{n=String(n).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,60)||'0';if(!LAY.has(n))LAY.set(n,{c:c||7,lt:lt||'CONTINUOUS'});return n};
- const ENT=[],BLK=new Map();let ex=[1e18,1e18,-1e18,-1e18];const ext=(x,y)=>{ex=[Math.min(ex[0],x),Math.min(ex[1],y),Math.max(ex[2],x),Math.max(ex[3],y)]};
- const pl=(L,pts,closed)=>{if(pts.length<2)return;if(pts.length===2&&!closed)ENT.push(['LINE',L,pts]);else ENT.push(['POLY',L,pts,closed]);pts.forEach(q=>ext(q[0],q[1]))};
- const tx=(L,x,y,h,rot,s,al)=>{s=String(s);if(!s.trim())return;ENT.push(['TEXT',L,x,y,h,rot,s,al||0]);ext(x,y)};
+ let ENT=[];const BLK=new Map();let ex=[1e18,1e18,-1e18,-1e18];const ext=(x,y)=>{ex=[Math.min(ex[0],x),Math.min(ex[1],y),Math.max(ex[2],x),Math.max(ex[3],y)]};
+ // o: {c: colore ACI, w: spessore costante}
+ const pl=(L,pts,closed,o)=>{if(pts.length<2)return;if(pts.length===2&&!closed&&!(o&&o.w))ENT.push(['LINE',L,pts,o&&o.c]);else ENT.push(['POLY',L,pts,closed,o&&o.c,o&&o.w]);pts.forEach(q=>ext(q[0],q[1]))};
+ const tx=(L,x,y,h,rot,s,al,c)=>{s=String(s);if(!s.trim())return;ENT.push(['TEXT',L,x,y,h,rot,s,al||0,c]);ext(x,y)};
  const ins=(L,b,x,y,sc,rot)=>{ENT.push(['INSERT',L,b,x,y,sc,rot]);ext(x,y)};
  const dot=(L,x,y,r)=>{ENT.push(['DOT',L,x,y,r]);ext(x,y)};
+ const solid=(L,q,c)=>{ENT.push(['SOLID',L,q,c]);q.forEach(p=>ext(p[0],p[1]))};
  const T0=TAV(),m=modeNow(),MR=R&&R.m[m],sheets=(opt.all?P.sheets:[SM.get(opt.sid)]).filter(Boolean),info=[];let ox=0;
  const LG=legendItems(sheets.map(s=>s.id)),single=!DUAL();
+ const ODof=p=>{const rp=R&&R.pipe[p.id],mt=rp&&MAT[rp.mat],z=mt&&mt.sz[rp.si];return z?z[1]:20};
  for(const s of sheets){const k=s.ppm,F0=(x,y)=>[x/k*U,-y/k*U];
   const sNodes=P.nodes.filter(n=>n.s===s.id),sPipes=P.pipes.filter(p=>{const a=NM.get(p.a),b=NM.get(p.b);return a&&b&&a.s===s.id&&b.s===s.id});
-  // ingombro della rete (e dell'architettonico) in mm reali
   let gb=[1e18,1e18,-1e18,-1e18];const gx=(x,y)=>{gb=[Math.min(gb[0],x),Math.min(gb[1],y),Math.max(gb[2],x),Math.max(gb[3],y)]};
   for(const n of sNodes){const [x,y]=F0(n.x,n.y);gx(x,y);if(n.t==='pannello'){const pp=panPoly(n);if(pp)pp.forEach(q=>gx(...F0(q[0],q[1])))}}
   const V0=VECS[s.id];if(V0&&opt.arch)for(const o of V0.p)for(let i=2;i<o.length;i+=2)gx(...F0(...img2w(s,o[i],o[i+1])));
   if(gb[0]>1e17)continue;
-  // legenda: righe e colonne necessarie
-  const lgRows=2+LG.lines.length+LG.keys.length+2+LG.mats.length,rowH=6.5;
-  const pk0=(()=>{for(let nc=1;nc<=3;nc++){const colW=180*nc+(nc-1)*4;const p=tavPick(gb[2]-gb[0],gb[3]-gb[1],colW,T0);const [pw,ph]=TFMT[p.f];const avail=ph-20-112-8;if(Math.ceil(lgRows/nc)*rowH<=avail||nc===3)return {...p,nc,colW}}})();
-  const {f,sc,nc,colW}=pk0,[pw,ph]=TFMT[f],pm=sc;// 1 mm di carta = sc mm reali
-  const aw=pw-30-colW-6,ah=ph-20,acx=20+aw/2,acy=10+ah/2,gcx=(gb[0]+gb[2])/2,gcy=(gb[1]+gb[3])/2;
-  const X0=ox,Y0=0,dx=X0+acx*pm-gcx,dy=Y0+acy*pm-gcy,F=(x,y)=>{const [a,b]=F0(x,y);return [a+dx,b+dy]},Pp=(x,y)=>[X0+x*pm,Y0+y*pm];
-  info.push({sheet:s.name,f,sc,fit:pk0.fit});
+  // blocco cartiglio + legenda in basso a destra
+  const CW=180,CH=112,rowH=5.6,showLg=P.settings.legend!==false,lgN=2+LG.lines.length+(single&&LG.lines.some(l=>l[0]==='T')?1:0)+1+LG.keys.length+4+LG.mats.length;
+  const lgH=showLg?lgN*rowH+10:0,blk={w:CW,h:CH+(showLg?lgH+4:0)};
+  const cands=tavCands(gb[2]-gb[0],gb[3]-gb[1],blk,T0);
   const pre=opt.all?`${s.name}-`:'',XL=kk=>lay(pre+DXL[kk][0],DXL[kk][1],DXL[kk][2]);
-  const TH=2.5*pm,TL=2*pm,TS=1.8*pm,SYM=.5*pm,HO=1.25*pm;// testi, simboli (mm carta -> mm reali), semidistanza mandata/ritorno
-  // ostacoli per le etichette (rettangoli allineati agli assi, in mm reali) e segmenti dei tubi
-  const OB=[],SEG=[];const hitR=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-  const segHit=(r,A,B)=>{if(Math.max(A[0],B[0])<r[0]||Math.min(A[0],B[0])>r[2]||Math.max(A[1],B[1])<r[1]||Math.min(A[1],B[1])>r[3])return false;// clip di Liang-Barsky
-   let t0=0,t1=1;const ddx=B[0]-A[0],ddy=B[1]-A[1];for(const [p,q] of [[-ddx,A[0]-r[0]],[ddx,r[2]-A[0]],[-ddy,A[1]-r[1]],[ddy,r[3]-A[1]]]){if(p===0){if(q<0)return false}else{const t=q/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}}return true};
-  const free=(r,skipSeg)=>!OB.some(o=>hitR(r,o))&&(skipSeg||!SEG.some(([A,B])=>segHit(r,A,B)));
-  const rotBox=(cx,cy,w,h,an)=>{const c=Math.abs(Math.cos(an)),si=Math.abs(Math.sin(an)),hw=(w*c+h*si)/2,hh=(w*si+h*c)/2;return [cx-hw,cy-hh,cx+hw,cy+hh]};
-  // architettonico
-  if(V0&&opt.arch){const L=lay(pre+'Planimetria',253);for(const o of V0.p){const pts=[];for(let i=2;i<o.length;i+=2)pts.push(F(...img2w(s,o[i],o[i+1])));pl(L,pts,!!o[1])}
-   for(const t of V0.t){const [x,y]=F(...img2w(s,t[1],t[2])),[x2,y2]=F(...img2w(s,t[1]+Math.cos(t[4]*Math.PI/180),t[2]+Math.sin(t[4]*Math.PI/180))),h=t[3]*bgT(s).k/k*U;tx(L,x,y,h,Math.atan2(y2-y,x2-x)*180/Math.PI,t[5])}}
-  if(opt.rooms)for(const rm of sheetRooms(s.id)){const p=roomPoly(rm);pl(XL('NP'),p.map(q=>F(q[0],q[1])),true)}
-  // ---- componenti (blocchi) e loro ingombro
-  const SYMS=[],SYMN=new Map();
-  for(const n of sNodes){if(n.t==='nodo')continue;const c=CAT[n.t];if(!c)continue;const r=role(n),a0=(r==='in'||n.t==='pompa')?nodeAng(n):0,bn=('TS_'+symKey(n)).toUpperCase();
-   if(!BLK.has(bn))BLK.set(bn,iconPaths(symKey(n),0));const ic=BLK.get(bn);let bx=[1e9,1e9,-1e9,-1e9];for(const q of ic.p)for(const v of q){bx=[Math.min(bx[0],v[0]),Math.min(bx[1],v[1]),Math.max(bx[2],v[0]),Math.max(bx[3],v[1])]}
-   const [X,Y]=F(n.x,n.y);ins(XL(compLayer(n)),bn,X,Y,SYM,-a0*180/Math.PI);const rr=Math.max(Math.abs(bx[0]),Math.abs(bx[2]),Math.abs(bx[1]),Math.abs(bx[3]),4)*SYM;OB.push([X-rr,Y-rr,X+rr,Y+rr]);const sy={n,X,Y,rr,r,a0,bx:bx.map(v=>v*SYM)};SYMS.push(sy);SYMN.set(n.id,sy)}
-  // ---- tubi: verso di flusso, linee di mandata e ritorno, tee
-  const dirOf=p=>{const rp=R&&R.pipe[p.id];if(rp&&rp.par&&rp.child&&(rp.par===p.a||rp.par===p.b))return rp.par===p.a?[p.a,p.b]:[p.b,p.a];return [p.a,p.b]};
-  const P2=new Map();for(const p of sPipes){const [u,v]=dirOf(p),A=F(NM.get(u).x,NM.get(u).y),B=F(NM.get(v).x,NM.get(v).y),L=Math.hypot(B[0]-A[0],B[1]-A[1])||1,d=[(B[0]-A[0])/L,(B[1]-A[1])/L];P2.set(p.id,{p,u,v,A,B,d,nr:[-d[1],d[0]],L})}
-  const inc=new Map();for(const o of P2.values())for(const id of [o.u,o.v]){if(!inc.has(id))inc.set(id,[]);inc.get(id).push(o)}
-  const lnOf=p=>(R&&R.pipe[p.id]&&R.pipe[p.id].line)||p.line||'';
-  const isect=(P1,d1,P2_,d2)=>{const den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)<1e-6)return null;const t=((P2_[0]-P1[0])*d2[1]-(P2_[1]-P1[1])*d2[0])/den;return [P1[0]+d1[0]*t,P1[1]+d1[1]*t]};
-  const endPt=(o,nid,sd)=>{// estremo della linea sfalsata (sd=+1 mandata, -1 ritorno) del tubo o al nodo nid
-   const N=nid===o.u?o.A:o.B,base=[N[0]+sd*HO*o.nr[0],N[1]+sd*HO*o.nr[1]],list=(inc.get(nid)||[]).filter(q=>q!==o);if(!list.length)return {pt:base};
-   const inn=(inc.get(nid)||[]).find(q=>q.v===nid);// tubo in arrivo = riferimento
-   let ref=null;if(inn&&inn!==o)ref=inn;else if(inn===o&&list.length===1)ref=list[0];else if(!inn&&list.length===1)ref=list[0];
-   if(inn===o&&list.length>1){// tee: il tubo in arrivo prosegue dritto sul ramo più allineato
-    return {pt:base}}
-   if(!ref)return {pt:base};
-   const rb=ref.u===nid?ref.A:ref.B,rl=[rb[0]+sd*HO*ref.nr[0],rb[1]+sd*HO*ref.nr[1]],X=isect(base,o.d,rl,ref.d);
-   if(!X||Math.hypot(X[0]-base[0],X[1]-base[1])>HO*6)return {pt:base};return {pt:X,tee:list.length>1&&inn&&inn!==o}};
-  const trim=(pt,o,nid)=>{const sy=SYMN.get(nid);if(!sy||sy.n.t==='link')return pt;const sg=nid===o.u?1:-1,dd=[o.d[0]*sg,o.d[1]*sg],a=sy.a0,c=Math.cos(a),si=Math.sin(a);// direzione nel riferimento del simbolo (y del blocco verso il basso)
-   const lx=dd[0]*c-dd[1]*si,ly=-(dd[0]*si+dd[1]*c),rx=lx>=0?sy.bx[2]:-sy.bx[0],ry=ly>=0?sy.bx[3]:-sy.bx[1];// uscita dal rettangolo del simbolo lungo la linea
-   const q=[pt[0]-sy.X,pt[1]-sy.Y];let t=1e9;if(Math.abs(lx)>1e-6)t=Math.min(t,rx/Math.abs(lx));if(Math.abs(ly)>1e-6)t=Math.min(t,ry/Math.abs(ly));const along=q[0]*dd[0]+q[1]*dd[1];t=Math.max(0,t-along);if(t>o.L*.45)t=o.L*.45;return [pt[0]+dd[0]*t,pt[1]+dd[1]*t]};
-  for(const o of P2.values()){const p=o.p,ln=lnOf(p);SEG.push([o.A,o.B]);
-   if(single&&!ln){for(const sd of [1,-1]){const a=endPt(o,o.u,sd),b=endPt(o,o.v,sd),L=XL(sd>0?'M':'R');pl(L,[trim(a.pt,o,o.u),trim(b.pt,o,o.v)]);if(a.tee)dot(L,a.pt[0],a.pt[1],.9*pm);if(b.tee)dot(L,b.pt[0],b.pt[1],.9*pm)}}
-   else pl(XL(ln==='R'?'R':'M'),[trim(o.A,o,o.u),trim(o.B,o,o.v)])}
-  // tee in doppia linea: pallino sul nodo
-  if(!single)for(const n of sNodes)if(n.t==='nodo'&&(inc.get(n.id)||[]).length>=3){const [X,Y]=F(n.x,n.y),ln=lnOf(inc.get(n.id)[0].p);dot(XL(ln==='R'?'R':'M'),X,Y,.9*pm)}
-  // riduzioni calcolate (trapezio sul nodo)
-  const RDs=[];if(R&&R.rd)for(const n of sNodes){const o=R.rd[n.id];if(!o||n.t!=='nodo')continue;if(o.up.si===o.dn.si&&o.up.mat===o.dn.mat)continue;const ch=NM.get(o.u);if(!ch)continue;const [Xn,Yn]=F(n.x,n.y),[X2,Y2]=F(ch.x,ch.y);let an=Math.atan2(Y2-Yn,X2-Xn);const an0=an,dl=Math.min(5*pm,Math.hypot(X2-Xn,Y2-Yn)*.3),X=Xn+Math.cos(an)*dl,Y=Yn+Math.sin(an)*dl;if(o.dn.D>o.up.D)an+=Math.PI;const c1=Math.cos(an),s1=Math.sin(an),Tt=(u,v)=>[X+(u*c1-v*s1)*SYM,Y+(u*s1+v*c1)*SYM];
-   pl(XL('V'),[Tt(-4,4.5),Tt(4,2.2),Tt(4,-2.2),Tt(-4,-4.5)],true);OB.push([X-3*pm,Y-3*pm,X+3*pm,Y+3*pm]);RDs.push({X,Y,an:an0,txt:`${shortDN(o.up.mat,o.up.si)} > ${shortDN(o.dn.mat,o.dn.si)}`})}
-  // pannelli radianti
-  for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n);if(pp)pl(XL('RA'),pp.map(q=>F(q[0],q[1])),true);const Ly=n.pr.lay;
-   if(Ly)for(const c of Ly.circ){const h=Math.ceil(c.M.length/2),FW=a=>a.map(q=>F(q[0],q[1]));pl(XL('RM'),FW(c.M.slice(0,h)));pl(XL('RR'),FW(c.M.slice(h-1)));pl(XL('RM'),FW(c.aM));pl(XL('RR'),FW(c.aR))}}
-  if(opt.labels){
-   // ---- testo allineato a un segmento, sopra o sotto, senza sovrapposizioni
-   const alongText=(L,X,Y,an,txt,h,dist)=>{if(an>Math.PI/2)an-=Math.PI;if(an<=-Math.PI/2)an+=Math.PI;const w=String(txt).length*h*.68+h*.6,hh=h*1.3;
-    for(const sg of [1,-1])for(const sh of [0,.6,-.6,1.2,-1.2]){const cx=X+(-Math.sin(an))*sg*(dist+hh/2)+Math.cos(an)*sh*w,cy=Y+Math.cos(an)*sg*(dist+hh/2)+Math.sin(an)*sh*w,b=rotBox(cx,cy,w,hh,an);
-     if(free(b)){OB.push(b);tx(L,cx-(-Math.sin(an))*0+Math.sin(an)*h*.5,cy-Math.cos(an)*h*.5,h,an*180/Math.PI,txt,1);return true}}
-    return false};
-   // DN sopra le valvole (e Kv per le valvole di taratura), entrata-uscita sulle riduzioni
-   for(const o of SYMS){const n=o.n;if(o.r!=='in'&&n.t!=='riduzione')continue;const ps=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).filter(Boolean);if(!ps.length)continue;
-    let an=o.a0;{const p0=pipesOf(n.id).find(p=>P2.has(p.id));if(p0){const q=P2.get(p0.id);an=Math.atan2(q.d[1],q.d[0])}}
-    let t;if(n.t==='riduzione'){const up=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].child===n.id)||{}).id],dn=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].par===n.id)||{}).id];t=up&&dn?`${shortDN(up.mat,up.si)} > ${shortDN(dn.mat,dn.si)}`:shortDN(ps[0].mat,ps[0].si)}
-    else{const big=ps.reduce((a,b)=>b.D>a.D?b:a);t=shortDN(big.mat,big.si);const nr=MR&&MR.n[n.id];if(n.t==='bilanciamento'&&nr&&nr.kvReq)t+=` Kv ${nf(nr.kvReq,2)}`}
-    alongText(XL('VT'),o.X,o.Y,an,t,TL,o.rr+.6*pm)}
-   for(const o of RDs)alongText(XL('VT'),o.X,o.Y,o.an,o.txt,TL,3*pm);
-   // ---- etichette dei tratti: ID | DN | materiale | fluido, sotto portata, velocità e lunghezza del tratto
-   const runs=new Map();for(const o of P2.values()){const rp=R&&R.pipe[o.p.id];if(!rp||rp.si==null)continue;const key=R.run[o.p.id]??o.p.id;if(!runs.has(key))runs.set(key,[]);runs.get(key).push(o)}
-   const ids=pipeIds();
-   for(const [key,list] of runs){const rp=R.pipe[list[0].p.id],ln=lnOf(list[0].p),res=MR&&MR.p[list[0].p.id];const Ltot=list.reduce((a,o)=>a+(R.pipe[o.p.id].L||0),0);
-    const cells=[...(P.settings.ids!==false&&ids[list[0].p.id]?[ids[list[0].p.id]]:[]),dnTag(rp.mat,rp.si),MATC[rp.mat]||String(rp.mat).toUpperCase(),fluidTag()+(single&&!ln?' M+R':ln?' '+ln:'')],
-     th=TL,hb=th*1.9,ws=cells.map(v=>(Math.max(1.6,String(v).length*.74)+1.4)*th),tw=ws.reduce((a,b)=>a+b,0),sub=res?`${nf(res.G)} l/h · ${nf(res.v,2)} m/s · L ${nf(Ltot,1)} m`:`L ${nf(Ltot,1)} m`,sw=sub.length*TS*.6,W=Math.max(tw,sw),Hh=hb+TS*1.6;
-    const segs=list.slice().sort((a,b)=>b.L-a.L);let done=false;
-    for(const o of segs){if(done)break;let an=Math.atan2(o.d[1],o.d[0]);if(an>Math.PI/2)an-=Math.PI;if(an<=-Math.PI/2)an+=Math.PI;const ca=Math.cos(an),sa=Math.sin(an),mx=(o.A[0]+o.B[0])/2,my=(o.A[1]+o.B[1])/2;
-     for(const sh of [0,-.25,.25,-.4,.4]){if(done)break;if(o.L<W*.6&&sh)continue;for(const sg of [1,-1]){const off=(single&&!ln?HO:0)+1.2*pm+Hh/2,cx=mx+ca*sh*o.L-sa*sg*off,cy=my+sa*sh*o.L+ca*sg*off,b=rotBox(cx,cy,W,Hh,an);if(!free(b))continue;OB.push(b);
-      const Q=(u,v)=>[cx+u*ca-v*sa,cy+u*sa+v*ca],LT=XL('TT'),vb=sg>0?-Hh/2:Hh/2-hb,vt=vb+hb;// la casella sta dal lato del tubo, la riga di dati all'esterno
-      pl(LT,[Q(-tw/2,vb),Q(tw/2,vb),Q(tw/2,vt),Q(-tw/2,vt)],true);let u0=-tw/2;cells.forEach((v,i)=>{if(i)pl(LT,[Q(u0,vb),Q(u0,vt)]);const [X,Y]=Q(u0+ws[i]/2,vb+(hb-th)/2);tx(LT,X,Y,th,an*180/Math.PI,v,1);u0+=ws[i]});
-      const [X,Y]=Q(0,sg>0?vt+TS*.35:vb-TS*1.25);tx(LT,X,Y,TS,an*180/Math.PI,sub,1);done=true;break}}}}
-   // ---- etichette di terminali, circolatori, generatori, sottocentrali e colonne: riquadro con linea di richiamo
-   const boxLabel=(o,lines,L)=>{const h=TL,lh=h*1.45,w=Math.max(...lines.map(t=>String(t).length))*h*.68+h*1.4,H2=lines.length*lh+h*.5,d=o.rr+3*pm;
-    const cand=[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]];
-    for(const mult of [1,2,3.2])for(const [sx,sy] of cand){const cx=o.X+sx*(d*mult+w/2*(sx?1:0)),cy=o.Y+sy*(d*mult+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(!free(b))continue;OB.push(b);
-     pl(L,[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]],true);lines.forEach((t,i)=>tx(L,b[0]+h*.6,b[3]-lh*(i+1)+h*.25,i?h*.9:h,0,t,0));
-     const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(L,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]])}return true}
-    return false};
-   for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id],L=XL('TXT');let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
-    if(r==='term'){const pw=termP(n,m==='heat');lines=[`${n.pr.name||c.l}${ce?' · '+(ce.marca?ce.marca+' ':'')+(ce.modello||ce.nome||''):''}`,[pw?`${nf(pw)} W`:'',nr&&nr.G?`${nf(nr.G)} l/h`:''].filter(Boolean).join(' · '),nr&&nr.cum?`Dp ${nf(nr.cum/1000,1)} kPa${nr.res?` · bil. ${nf(nr.res/1000,1)} kPa`:''}`:''].filter(Boolean)}
-    else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];lines=[n.pr.name||'Circolatore'];if(ci&&ci.H&&ci.H[m]!=null){lines.push(`Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
-    else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[n.pr.name||c.l];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];lines.push(`${Pt?nf(Pt/1000,1)+' kW · ':''}Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
-    else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[`${n.pr.name||'Colonna'} · colonna montante${single?' M+R':''}`,[rp?dnTag(rp.mat,rp.si)+' '+(MATC[rp.mat]||''):'',lk.length?'verso '+lk.map(q=>SM.get(q.s)?.name).join(', '):''].filter(Boolean).join(' · ')].filter(Boolean)}
-    else if(n.t==='collettore'||n.t==='radiante'){lines=[n.pr.name||c.l];if(nr&&nr.G)lines.push(`${nf(nr.G)} l/h${nr.cum?` · Dp ${nf(nr.cum/1000,1)} kPa`:''}`)}
-    if(lines&&lines.length)boxLabel(o,lines,L)}
-   // pannelli radianti: dati al centro
-   for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n),Ly=n.pr.lay;if(!pp)continue;let cx=0,cy=0;pp.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/pp.length,cy/pp.length);
-    tx(XL('RA'),X,Y,TL,0,`${n.pr.name||'Pannello'} · ${nf(panArea(n),1)} m2${Ly?' · '+Ly.circ.length+' circ.':''} · passo ${nf(num(n.pr.passo,15))} cm · ${n.pr.tubo||'17x2'}`,1)}
-  }
-  // ---- cornice, cartiglio e legenda (in mm di carta moltiplicati per la scala)
+  const LF=lay(pre+'IM-ETICHETTE FONDO',TCOL.fill);
+  let used=null;const tries=cands.slice(0,40);
+  for(const cd of tries){const mark=ENT.length,ex0=ex.slice(),pm=cd.sc;
+   const acx=cd.ax+cd.w/2+(cd.aw-cd.w)*cd.hx,acy=cd.ay+cd.h/2+(cd.ah-cd.h)*cd.hy,gcx=(gb[0]+gb[2])/2,gcy=(gb[1]+gb[3])/2,dx=ox+acx*pm-gcx,dy=acy*pm-gcy,F=(x,y)=>{const [a,b]=F0(x,y);return [a+dx,b+dy]};
+   drawNet(s,F,pm,sNodes,sPipes,V0,XL,LF,pre);
+   // il disegno, etichette comprese, deve stare nell'area utile: se esce, prova la combinazione successiva
+   let bb=[1e18,1e18,-1e18,-1e18];const bx=(x,y)=>{bb=[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)]};
+   for(let i=mark;i<ENT.length;i++){const e=ENT[i];if(e[0]==='LINE'||e[0]==='POLY'||e[0]==='SOLID')e[2].forEach(q=>bx(q[0],q[1]));else if(e[0]==='INSERT')bx(e[3],e[4]);else if(e[0]==='DOT')bx(e[2],e[3]);
+    else if(e[0]==='TEXT'){const w=e[6].length*e[4]*.6,r=(e[5]||0)*Math.PI/180,c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r)),hw=w*c+e[4]*sn,hh=w*sn+e[4]*c;bx(e[2]-(e[7]?hw/2:0),e[3]-(e[7]?hh/2:0));bx(e[2]+(e[7]?hw/2:hw),e[3]+(e[7]?hh/2:hh))}}
+   const A0=[ox+cd.ax*pm,cd.ay*pm,ox+(cd.ax+cd.aw)*pm,(cd.ay+cd.ah)*pm];
+   let ok=bb[0]>=A0[0]&&bb[1]>=A0[1]&&bb[2]<=A0[2]&&bb[3]<=A0[3];
+   if(ok&&cd.full){// nulla deve entrare nel blocco di cartiglio e legenda
+    const [pw0]=TFMT[cd.f],B=[ox+(pw0-10-blk.w-4)*pm,6*pm,ox+(pw0-6)*pm,(10+blk.h+4)*pm],inB=(x,y)=>x>B[0]&&x<B[2]&&y>B[1]&&y<B[3],segB=(A,C)=>{if(inB(A[0],A[1])||inB(C[0],C[1]))return true;for(let t=.1;t<1;t+=.1)if(inB(A[0]+(C[0]-A[0])*t,A[1]+(C[1]-A[1])*t))return true;return false};
+    for(let i=mark;i<ENT.length&&ok;i++){const e=ENT[i];if(e[0]==='LINE'||e[0]==='POLY'||e[0]==='SOLID'){const q=e[2];for(let j=0;j<q.length&&ok;j++)if(segB(q[j],q[(j+1)%q.length]))ok=false}
+     else if(e[0]==='TEXT'){const w=e[6].length*e[4]*.6;if(segB([e[2]-(e[7]?w/2:0),e[3]],[e[2]+(e[7]?w/2:w),e[3]+e[4]]))ok=false}else if(e[0]==='INSERT'||e[0]==='DOT'){if(inB(e[e[0]==='INSERT'?3:2],e[e[0]==='INSERT'?4:3]))ok=false}}}
+   if(ok||cd===tries[tries.length-1]){used=cd;break}
+   ENT.length=mark;ex=ex0}
+  const {f,sc}=used,[pw,ph]=TFMT[f],pm=sc,Pp=(x,y)=>[ox+x*pm,y*pm];
+  info.push({sheet:s.name,f,sc,fit:used.fit});
+  // ---- cornice, cartiglio e legenda
   const SQ=lay(DXL.SQ[0],DXL.SQ[1]),CR=lay(DXL.CRT[0],DXL.CRT[1]),TX=lay(DXL.TXT[0],DXL.TXT[1]);
-  const rect=(L,x,y,w,h)=>pl(L,[Pp(x,y),Pp(x+w,y),Pp(x+w,y+h),Pp(x,y+h)],true),line=(L,x1,y1,x2,y2)=>pl(L,[Pp(x1,y1),Pp(x2,y2)]),t=(L,x,y,h,str,al)=>{const [X,Y]=Pp(x,y);tx(L,X,Y,h*pm,0,str,al)};
+  const rect=(L,x,y,w,h,o)=>pl(L,[Pp(x,y),Pp(x+w,y),Pp(x+w,y+h),Pp(x,y+h)],true,o),line=(L,x1,y1,x2,y2,o)=>pl(L,[Pp(x1,y1),Pp(x2,y2)],false,o),t=(L,x,y,h,str,al,c)=>{const [X,Y]=Pp(x,y);tx(L,X,Y,h*pm,0,str,al,c)};
   rect(SQ,0,0,pw,ph);rect(SQ,20,10,pw-30,ph-20);
-  // tacche di centratura
   line(SQ,pw/2,0,pw/2,10);line(SQ,pw/2,ph-10,pw/2,ph);line(SQ,0,ph/2,20,ph/2);line(SQ,pw-10,ph/2,pw,ph/2);
-  const CW=180,x0=pw-10-CW;let y=10;
+  const x0=pw-10-CW;let y=10;
   const row=(h,cells)=>{rect(CR,x0,y,CW,h);let x=x0;for(const c of cells){const w=c.w*CW;if(x>x0)line(CR,x,y,x,y+h);if(c.l)t(CR,x+1.5,y+h-2.8,1.8,c.l);if(c.v){const v=String(c.v),hv=Math.min(c.h||2.8,(w-3)/(Math.max(1,v.length)*.55));t(CR,x+1.5,y+2,hv,v)}else if(c.box)t(CR,x+w/2,y+h/2-1,2.5,'LOGO',1);x+=w}y+=h};
-  const tit=`${T0.titolo||''}${sheets.length?' · '+s.name:''}`;
+  const tit=`${T0.titolo||''} · ${s.name}`;
   row(14,[{w:.7,l:'tavola n.',v:T0.numero,h:4.5},{w:.3,l:'rev.',v:T0.rev,h:4.5}]);
   row(11,[{w:.5,l:'disegnato',v:T0.disegnato},{w:.5,l:'controllato',v:T0.controllato}]);
   row(11,[{w:.22,l:'scala',v:'1:'+sc},{w:.22,l:'formato',v:f+' (mm '+pw+'x'+ph+')'},{w:.56,l:'fase',v:T0.fase}]);
@@ -2306,21 +2241,116 @@ function tavExport(opt){const U=1000;// millimetri
   row(16,[{w:1,l:'progetto',v:[T0.progetto,T0.indirizzo].filter(Boolean).join(' · '),h:3.4}]);
   row(11,[{w:.62,l:'committente',v:T0.committente},{w:.38,l:'edificio',v:T0.edificio}]);
   row(22,[{w:.62,l:'società / progettista',v:T0.societa,h:3.4},{w:.38,l:'',box:1}]);
-  // legenda in una o più colonne sopra il cartiglio (e a sinistra se serve)
-  if(P.settings.legend!==false){const top=y+6,LGx=c=>pw-10-CW-c*(CW+4);let col=0,ly=ph-10-8;const lgTop=ph-10-2;
-   const frameCol=c=>rect(TX,LGx(c),top-2,CW,lgTop-top+2);frameCol(0);t(TX,LGx(0)+2,ly,3.5,'LEGENDA');ly-=9;
-   const next=()=>{if(ly<top+1){col++;if(col>=nc)return null;frameCol(col);ly=ph-10-8}const v=ly;ly-=rowH;return v};
-   for(const [kk,s2] of LG.lines){if(single&&kk==='T'){for(const [k3,s3] of [['M','Tubazione di mandata'],['R','Tubazione di ritorno']]){const yy=next();if(yy==null)break;const x=LGx(col);line(lay(DXL[k3][0],DXL[k3][1],DXL[k3][2]),x+3,yy+1,x+17,yy+1);t(TX,x+22,yy,2.5,s3)}continue}
-    const yy=next();if(yy==null)break;const x=LGx(col);line(lay(DXL[kk][0],DXL[kk][1],DXL[kk][2]),x+3,yy+1,x+17,yy+1);t(TX,x+22,yy,2.5,s2)}
-   {const yy=next();if(yy!=null){const x=LGx(col);const L=lay(DXL.M[0],DXL.M[1]);line(L,x+3,yy+1,x+17,yy+1);const [X,Y]=Pp(x+10,yy+1);dot(L,X,Y,.9*pm);t(TX,x+22,yy,2.5,'Tee (stacco)')}}
-   for(const kk of LG.keys){const yy=next();if(yy==null)break;const x=LGx(col),bn=('TS_'+kk).toUpperCase();if(!BLK.has(bn))BLK.set(bn,iconPaths(kk,0));const [X,Y]=Pp(x+10,yy+1);ins(lay(DXL.SIM[0],DXL.SIM[1]),bn,X,Y,.42*pm,0);t(TX,x+22,yy,2.5,SYMDESC[kk]||kk)}
-   {const yy=next();if(yy!=null){const x=LGx(col),LB=P.settings.ids!==false?['ID','DN','MAT','FLUIDO']:['DN','MAT','FLUIDO'],ws=LB.map(v=>v.length*2+4),tw0=ws.reduce((a,b)=>a+b,0);let xx=x+3;const LT=lay(DXL.TT[0],DXL.TT[1]);rect(LT,xx,yy-1,tw0,4.5);for(let i=0;i<LB.length;i++){if(i)line(LT,xx,yy-1,xx,yy+3.5);t(LT,xx+ws[i]/2,yy,2,LB[i],1);xx+=ws[i]}t(TX,x+tw0+7,yy,2.3,'Tratto: '+(LB.length>3?'ID · ':'')+'diametro · materiale · fluido')}}
-   {const yy=next();if(yy!=null)t(TX,LGx(col)+3,yy,2.3,'sotto: portata l/h · velocita m/s · lunghezza del tratto m')}
-   {const yy=next();if(yy!=null)t(TX,LGx(col)+3,yy,2.3,'Valvole: DN sopra il simbolo · Riduzioni: DN entrata > uscita')}
-   for(const mm of LG.mats){const yy=next();if(yy==null)break;t(TX,LGx(col)+3,yy,2.4,`${MATC[mm]||mm}`);t(TX,LGx(col)+22,yy,2.4,MAT[mm].l)}}
+  if(showLg){const top=y+4,x=x0;rect(TX,x,top,CW,lgH);let ly=top+lgH-7;t(TX,x+3,ly,3.2,'LEGENDA',0,TCOL.txt);ly-=7;const next=()=>{const v=ly;ly-=rowH;return v};
+   const lineRow=(k3,s3)=>{const yy=next(),L=lay(pre+DXL[k3][0],DXL[k3][1],DXL[k3][2]);line(L,x+3,yy+1,x+17,yy+1,{w:.5*pm});t(TX,x+22,yy,2.3,s3,0,TCOL.txt)};
+   for(const [kk,s2] of LG.lines){if(kk==='T'){if(single){lineRow('M','Tubazione di mandata (spessore = diametro esterno in scala)');lineRow('R','Tubazione di ritorno')}else lineRow('M',s2);continue}lineRow(kk,s2)}
+   {const yy=next(),L=lay(pre+DXL.M[0],DXL.M[1]);line(L,x+3,yy+1,x+17,yy+1,{w:.5*pm});line(L,x+10,yy+1,x+10,yy+4,{w:.5*pm});const [X,Y]=Pp(x+10,yy+1);dot(L,X,Y,.9*pm);t(TX,x+22,yy,2.3,'Tee (stacco)',0,TCOL.txt)}
+   for(const kk of LG.keys){const yy=next(),bn=('TS_'+kk).toUpperCase();if(!BLK.has(bn))BLK.set(bn,iconPaths(kk,0));const [X,Y]=Pp(x+10,yy+1);ins(lay(DXL.SIM[0],DXL.SIM[1]),bn,X,Y,.3*pm,0);t(TX,x+22,yy,2.3,SYMDESC[kk]||kk,0,TCOL.txt)}
+   {const yy=next()-.5,LB=P.settings.ids!==false?['ID','DN','MAT','FLUIDO']:['DN','MAT','FLUIDO'],ws=LB.map(v=>v.length*1.8+3.5),tw0=ws.reduce((a,b)=>a+b,0);let xx=x+3;const LT=lay(pre+DXL.TT[0],DXL.TT[1]);
+    solid(LF,[Pp(xx,yy-1),Pp(xx+tw0,yy-1),Pp(xx,yy+3.5),Pp(xx+tw0,yy+3.5)],TCOL.fill);rect(LT,xx,yy-1,tw0,4.5,{c:TCOL.box});for(let i=0;i<LB.length;i++){if(i)line(LT,xx,yy-1,xx,yy+3.5,{c:TCOL.box});t(LT,xx+ws[i]/2,yy,1.9,LB[i],1,TCOL.txt);xx+=ws[i]}t(TX,x+tw0+7,yy,2.2,'Tratto: '+(LB.length>3?'ID · ':'')+'diametro · materiale · fluido',0,TCOL.txt)}
+   {const yy=next();t(TX,x+3,yy,2.1,'Sotto: portata l/h · velocità m/s · lunghezza del tratto m',0,TCOL.txt)}
+   {const yy=next();t(TX,x+3,yy,2.1,'Valvole: DN sopra il simbolo · Riduzioni: DN entrata > uscita',0,TCOL.txt)}
+   next();for(const mm of LG.mats){const yy=next();t(TX,x+3,yy,2.2,`${MATC[mm]||mm}`,0,TCOL.txt);t(TX,x+22,yy,2.2,MAT[mm].l,0,TCOL.txt)}}
   ox+=pw*pm+50*pm}
  if(ex[0]>1e17)throw new Error('Il piano non contiene tubi o componenti da disegnare.');
- return {...dxfWrite(ENT,BLK,LAY,ex,5*Math.max(...info.map(i=>i.sc),1)),info}}
+ // i fondi delle etichette vanno sotto a tutto il resto
+ ENT=[...ENT.filter(e=>e[0]==='SOLID'),...ENT.filter(e=>e[0]!=='SOLID')];
+ return {...dxfWrite(ENT,BLK,LAY,ex,Math.max(...info.map(i=>i.sc),1)*5),info};
+
+ function drawNet(s,F,pm,sNodes,sPipes,V0,XL,LF,pre){const k=s.ppm;
+  const TL=2*pm,TS=1.7*pm,MINW=.15*pm;
+  const OB=[],SEG=[];const hitR=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+  const segHit=(r,A,B)=>{if(Math.max(A[0],B[0])<r[0]||Math.min(A[0],B[0])>r[2]||Math.max(A[1],B[1])<r[1]||Math.min(A[1],B[1])>r[3])return false;
+   let t0=0,t1=1;const ddx=B[0]-A[0],ddy=B[1]-A[1];for(const [p,q] of [[-ddx,A[0]-r[0]],[ddx,r[2]-A[0]],[-ddy,A[1]-r[1]],[ddy,r[3]-A[1]]]){if(p===0){if(q<0)return false}else{const t=q/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}}return true};
+  const free=r=>!OB.some(o=>hitR(r,o))&&!SEG.some(([A,B])=>segHit(r,A,B));
+  const rotBox=(cx,cy,w,h,an)=>{const c=Math.abs(Math.cos(an)),si=Math.abs(Math.sin(an)),hw=(w*c+h*si)/2,hh=(w*si+h*c)/2;return [cx-hw,cy-hh,cx+hw,cy+hh]};
+  const lnOf=p=>(R&&R.pipe[p.id]&&R.pipe[p.id].line)||p.line||'';
+  // architettonico in grigio chiaro
+  if(V0&&opt.arch){const L=lay(pre+'Planimetria',TCOL.arch);for(const o of V0.p){const pts=[];for(let i=2;i<o.length;i+=2)pts.push(F(...img2w(s,o[i],o[i+1])));pl(L,pts,!!o[1])}
+   for(const t of V0.t){const [x,y]=F(...img2w(s,t[1],t[2])),[x2,y2]=F(...img2w(s,t[1]+Math.cos(t[4]*Math.PI/180),t[2]+Math.sin(t[4]*Math.PI/180))),h=t[3]*bgT(s).k/k*U;tx(L,x,y,h,Math.atan2(y2-y,x2-x)*180/Math.PI,t[5])}}
+  if(opt.rooms)for(const rm of sheetRooms(s.id)){const p=roomPoly(rm);pl(XL('NP'),p.map(q=>F(q[0],q[1])),true)}
+  // tubi: verso di flusso e diametro esterno
+  const dirOf=p=>{const rp=R&&R.pipe[p.id];if(rp&&rp.par&&rp.child&&(rp.par===p.a||rp.par===p.b))return rp.par===p.a?[p.a,p.b]:[p.b,p.a];return [p.a,p.b]};
+  const P2=new Map();for(const p of sPipes){const [u,v]=dirOf(p),A=F(NM.get(u).x,NM.get(u).y),B=F(NM.get(v).x,NM.get(v).y),L=Math.hypot(B[0]-A[0],B[1]-A[1])||1,d=[(B[0]-A[0])/L,(B[1]-A[1])/L],od=ODof(p),W=Math.max(od,MINW);
+   P2.set(p.id,{p,u,v,A,B,d,nr:[-d[1],d[0]],L,od,W,HO:W/2+Math.max(.5*pm,W*.45)})}
+  const inc=new Map();for(const o of P2.values())for(const id of [o.u,o.v]){if(!inc.has(id))inc.set(id,[]);inc.get(id).push(o)}
+  const odAt=id=>Math.max(20,...(inc.get(id)||[]).map(o=>o.W));
+  // componenti: orientati a 0/45/90°, valvole e circolatori in proporzione al tubo
+  const SYMS=[],SYMN=new Map();
+  for(const n of sNodes){if(n.t==='nodo')continue;const c=CAT[n.t];if(!c)continue;const r=role(n),inl=r==='in'||n.t==='pompa'||n.t==='riduzione',a0=inl?snap45(nodeAng(n)):0,bn=('TS_'+symKey(n)).toUpperCase();
+   if(!BLK.has(bn))BLK.set(bn,iconPaths(symKey(n),0));const ic=BLK.get(bn);let bx=[1e9,1e9,-1e9,-1e9];for(const q of ic.p)for(const v of q){bx=[Math.min(bx[0],v[0]),Math.min(bx[1],v[1]),Math.max(bx[2],v[0]),Math.max(bx[3],v[1])]}
+   const span=Math.max(bx[2]-bx[0],bx[3]-bx[1],1),od=odAt(n.id);
+   // valvole lunghe circa 4 diametri (almeno 2,5 mm sulla carta), circolatori 5 diametri; terminali 5 mm, colonne 3 mm, macchine 7 mm sulla carta
+   const SYM=inl?Math.max((n.t==='pompa'?5:4)*od,2.5*pm)/span:(r==='term'?5*pm:n.t==='link'?3*pm:7*pm)/span;
+   const [X,Y]=F(n.x,n.y);ins(XL(compLayer(n)),bn,X,Y,SYM,-a0*180/Math.PI);const rr=Math.max(Math.abs(bx[0]),Math.abs(bx[2]),Math.abs(bx[1]),Math.abs(bx[3]),2)*SYM;OB.push([X-rr,Y-rr,X+rr,Y+rr]);const sy={n,X,Y,rr,r,a0,inl,bx:bx.map(v=>v*SYM)};SYMS.push(sy);SYMN.set(n.id,sy)}
+  const isect=(P1,d1,Q,d2)=>{const den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)<1e-6)return null;const t=((Q[0]-P1[0])*d2[1]-(Q[1]-P1[1])*d2[0])/den;return [P1[0]+d1[0]*t,P1[1]+d1[1]*t]};
+  const endPt=(o,nid,sd)=>{const N=nid===o.u?o.A:o.B,base=[N[0]+sd*o.HO*o.nr[0],N[1]+sd*o.HO*o.nr[1]],list=(inc.get(nid)||[]).filter(q=>q!==o);if(!list.length)return {pt:base};
+   const inn=(inc.get(nid)||[]).find(q=>q.v===nid);let ref=null;if(inn&&inn!==o)ref=inn;else if(inn===o&&list.length===1)ref=list[0];else if(!inn&&list.length===1)ref=list[0];
+   if(inn===o&&list.length>1)return {pt:base};if(!ref)return {pt:base};
+   const rb=ref.u===nid?ref.A:ref.B,rl=[rb[0]+sd*ref.HO*ref.nr[0],rb[1]+sd*ref.HO*ref.nr[1]],X=isect(base,o.d,rl,ref.d);
+   if(!X||Math.hypot(X[0]-base[0],X[1]-base[1])>Math.max(o.HO,ref.HO)*6)return {pt:base};return {pt:X,tee:list.length>1&&inn&&inn!==o,W:ref.W}};
+  const trim=(pt,o,nid)=>{const sy=SYMN.get(nid);if(!sy||sy.n.t==='link')return pt;const sg=nid===o.u?1:-1,dd=[o.d[0]*sg,o.d[1]*sg],a=sy.a0,c=Math.cos(a),si=Math.sin(a);
+   const lx=dd[0]*c-dd[1]*si,ly=-(dd[0]*si+dd[1]*c),rx=lx>=0?sy.bx[2]:-sy.bx[0],ry=ly>=0?sy.bx[3]:-sy.bx[1];
+   const q=[pt[0]-sy.X,pt[1]-sy.Y];let t=1e9;if(Math.abs(lx)>1e-6)t=Math.min(t,rx/Math.abs(lx));if(Math.abs(ly)>1e-6)t=Math.min(t,ry/Math.abs(ly));const along=q[0]*dd[0]+q[1]*dd[1];t=Math.max(0,t-along);if(t>o.L*.45)t=o.L*.45;return [pt[0]+dd[0]*t,pt[1]+dd[1]*t]};
+  for(const o of P2.values()){const p=o.p,ln=lnOf(p);SEG.push([o.A,o.B]);
+   if(single&&!ln){for(const sd of [1,-1]){const a=endPt(o,o.u,sd),b=endPt(o,o.v,sd),L=XL(sd>0?'M':'R');pl(L,[trim(a.pt,o,o.u),trim(b.pt,o,o.v)],false,{w:o.W});
+     for(const e of [a,b])if(e.tee)dot(L,e.pt[0],e.pt[1],Math.max(e.W||o.W,o.W)*1.5)}}
+   else pl(XL(ln==='R'?'R':'M'),[trim(o.A,o,o.u),trim(o.B,o,o.v)],false,{w:o.W})}
+  if(!single)for(const n of sNodes)if(n.t==='nodo'&&(inc.get(n.id)||[]).length>=3){const [X,Y]=F(n.x,n.y),ln=lnOf(inc.get(n.id)[0].p);dot(XL(ln==='R'?'R':'M'),X,Y,odAt(n.id)*1.5)}
+  // riduzioni calcolate: trapezio lungo circa 2 diametri, a valle del nodo, orientato a 45°
+  const RDs=[];if(R&&R.rd)for(const n of sNodes){const o=R.rd[n.id];if(!o||n.t!=='nodo')continue;if(o.up.si===o.dn.si&&o.up.mat===o.dn.mat)continue;const ch=NM.get(o.u);if(!ch)continue;
+   const [Xn,Yn]=F(n.x,n.y),[X2,Y2]=F(ch.x,ch.y);const an0=snap45(Math.atan2(Y2-Yn,X2-Xn));const zu=MAT[o.up.mat].sz[o.up.si],zd=MAT[o.dn.mat].sz[o.dn.si],D1=Math.max(zu[1],MINW),D2=Math.max(zd[1],MINW),Ln=Math.max(2.2*Math.max(D1,D2),1.6*pm);
+   const sep=single?(Math.max(D1,D2)/2+Math.max(.5*pm,Math.max(D1,D2)*.45)):0;const dl=Math.min(Ln*1.2+D1,Math.hypot(X2-Xn,Y2-Yn)*.35),c1=Math.cos(an0),s1=Math.sin(an0),Cx=Xn+c1*dl,Cy=Yn+s1*dl;
+   for(const sd of (single?[1,-1]:[0])){const ox2=-s1*sd*sep,oy2=c1*sd*sep,Tt=(u,v)=>[Cx+ox2+u*c1-v*s1,Cy+oy2+u*s1+v*c1];
+    pl(XL('V'),[Tt(-Ln/2,D1*.8),Tt(Ln/2,D2*.8),Tt(Ln/2,-D2*.8),Tt(-Ln/2,-D1*.8)],true)}
+   const rb=Math.max(Ln,sep*2+D1)*.6+.4*pm;OB.push([Cx-rb,Cy-rb,Cx+rb,Cy+rb]);RDs.push({X:Cx,Y:Cy,an:an0,r:rb,txt:`${shortDN(o.up.mat,o.up.si)} > ${shortDN(o.dn.mat,o.dn.si)}`})}
+  // pannelli radianti
+  for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n);if(pp)pl(XL('RA'),pp.map(q=>F(q[0],q[1])),true);const Ly=n.pr.lay;
+   if(Ly)for(const c of Ly.circ){const h=Math.ceil(c.M.length/2),FW=a=>a.map(q=>F(q[0],q[1]));pl(XL('RM'),FW(c.M.slice(0,h)));pl(XL('RR'),FW(c.M.slice(h-1)));pl(XL('RM'),FW(c.aM));pl(XL('RR'),FW(c.aR))}}
+  if(!opt.labels)return;
+  const LT=XL('TT'),LV=XL('VT'),LX=XL('TXT');
+  // riquadro d'etichetta: fondo grigio chiaro trasparente, bordo blu
+  const boxFill=q=>{solid(LF,[q[0],q[1],q[3],q[2]],TCOL.fill);pl(LT,q,true,{c:TCOL.box})};
+  // testo allineato al tubo (DN delle valvole, riduzioni), senza sovrapposizioni
+  const alongText=(L,X,Y,an,txt,h,dist)=>{an=snap45(an);if(an>Math.PI/2+1e-6)an-=Math.PI;if(an<=-Math.PI/2+1e-6)an+=Math.PI;const w=String(txt).length*h*.66+h*.6,hh=h*1.3;
+   for(const sg of [1,-1])for(const sh of [0,.6,-.6,1.2,-1.2]){const cx=X-Math.sin(an)*sg*(dist+hh/2)+Math.cos(an)*sh*w,cy=Y+Math.cos(an)*sg*(dist+hh/2)+Math.sin(an)*sh*w,b=rotBox(cx,cy,w,hh,an);
+    if(free(b)){OB.push(b);tx(L,cx+Math.sin(an)*h*.5,cy-Math.cos(an)*h*.5,h,an*180/Math.PI,txt,1,TCOL.txt);return true}}
+   return false};
+  for(const o of SYMS){const n=o.n;if(!o.inl||n.t==='pompa')continue;const ps=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).filter(Boolean);if(!ps.length)continue;
+   let t;if(n.t==='riduzione'){const up=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].child===n.id)||{}).id],dn=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].par===n.id)||{}).id];t=up&&dn?`${shortDN(up.mat,up.si)} > ${shortDN(dn.mat,dn.si)}`:shortDN(ps[0].mat,ps[0].si)}
+   else{const big=ps.reduce((a,b)=>b.D>a.D?b:a);t=shortDN(big.mat,big.si);const nr=MR&&MR.n[n.id];if(n.t==='bilanciamento'&&nr&&nr.kvReq)t+=` Kv ${nf(nr.kvReq,2)}`}
+   alongText(LV,o.X,o.Y,o.a0,t,TL,o.rr+.5*pm)}
+  for(const o of RDs)alongText(LV,o.X,o.Y,o.an,o.txt,TL,o.r);
+  // etichette dei tratti: riga ID | DN | materiale | fluido e riga con portata, velocità e lunghezza, nello stesso riquadro
+  const runs=new Map();for(const o of P2.values()){const rp=R&&R.pipe[o.p.id];if(!rp||rp.si==null)continue;const key=R.run[o.p.id]??o.p.id;if(!runs.has(key))runs.set(key,[]);runs.get(key).push(o)}
+  const ids=pipeIds();
+  for(const [key,list] of runs){const rp=R.pipe[list[0].p.id],ln=lnOf(list[0].p),res=MR&&MR.p[list[0].p.id];const Ltot=list.reduce((a,o)=>a+(R.pipe[o.p.id].L||0),0);
+   const cells=[...(P.settings.ids!==false&&ids[list[0].p.id]?[ids[list[0].p.id]]:[]),dnTag(rp.mat,rp.si),MATC[rp.mat]||String(rp.mat).toUpperCase(),fluidTag()+(single&&!ln?' M+R':ln?' '+ln:'')],
+    th=TL,hb=th*1.8,ws=cells.map(v=>(Math.max(1.6,String(v).length*.72)+1.2)*th),tw=ws.reduce((a,b)=>a+b,0),sub=res?`${nf(res.G)} l/h · ${nf(res.v,2)} m/s · L ${nf(Ltot,1)} m`:`L ${nf(Ltot,1)} m`,sw=sub.length*TS*.62+TS,W=Math.max(tw,sw),h2=TS*1.6,Hh=hb+h2;
+   const segs=list.slice().sort((a,b)=>b.L-a.L);let done=false;
+   for(const o of segs){if(done)break;let an=Math.atan2(o.d[1],o.d[0]);if(an>Math.PI/2+1e-6)an-=Math.PI;if(an<=-Math.PI/2+1e-6)an+=Math.PI;const ca=Math.cos(an),sa=Math.sin(an),mx=(o.A[0]+o.B[0])/2,my=(o.A[1]+o.B[1])/2;
+    for(const sh of [0,-.25,.25,-.4,.4]){if(done)break;if(o.L<W*.6&&sh)continue;for(const sg of [1,-1]){const off=(single&&!ln?o.HO+o.W/2:o.W/2)+1.2*pm+Hh/2,cx=mx+ca*sh*o.L-sa*sg*off,cy=my+sa*sh*o.L+ca*sg*off,b=rotBox(cx,cy,W,Hh,an);if(!free(b))continue;OB.push(b);
+     const Q=(u,v)=>[cx+u*ca-v*sa,cy+u*sa+v*ca],v0=-Hh/2,v1=v0+h2,v2=Hh/2;// riga bassa: dati; riga alta: caselle
+     boxFill([Q(-W/2,v0),Q(W/2,v0),Q(W/2,v2),Q(-W/2,v2)]);pl(LT,[Q(-W/2,v1),Q(W/2,v1)],false,{c:TCOL.box});
+     let u0=-W/2;cells.forEach((v,i)=>{const wi=ws[i]*W/tw;if(i)pl(LT,[Q(u0,v1),Q(u0,v2)],false,{c:TCOL.box});const [X,Y]=Q(u0+wi/2,v1+(hb-th)/2);tx(LT,X,Y,th,an*180/Math.PI,v,1,TCOL.txt);u0+=wi});
+     const [X,Y]=Q(0,v0+(h2-TS)/2);tx(LT,X,Y,TS,an*180/Math.PI,sub,1,TCOL.txt);done=true;break}}}}
+  // etichette di terminali, circolatori, generatori, sottocentrali e colonne: riquadro con linea di richiamo
+  const boxLabel=(o,lines)=>{const h=TL,lh=h*1.45,w=Math.max(...lines.map(t=>String(t).length))*h*.64+h*1.2,H2=lines.length*lh+h*.5,d=o.rr+2.5*pm;
+   const cand=[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]];
+   for(const mult of [1,2,3.2])for(const [sx,sy] of cand){const cx=o.X+sx*(d*mult+w/2*(sx?1:0)),cy=o.Y+sy*(d*mult+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(!free(b))continue;OB.push(b);
+    boxFill([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]);lines.forEach((t,i)=>tx(LX,b[0]+h*.6,b[3]-lh*(i+1)+h*.25,i?h*.9:h,0,t,0,TCOL.txt));
+    const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(LT,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]],false,{c:TCOL.box})}return true}
+   return false};
+  for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id];let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
+   if(r==='term'){const pw=termP(n,m==='heat');lines=[`${n.pr.name||c.l}${ce?' · '+(ce.marca?ce.marca+' ':'')+(ce.modello||ce.nome||''):''}`,[pw?`${nf(pw)} W`:'',nr&&nr.G?`${nf(nr.G)} l/h`:''].filter(Boolean).join(' · '),nr&&nr.cum?`Dp ${nf(nr.cum/1000,1)} kPa${nr.res?` · bil. ${nf(nr.res/1000,1)} kPa`:''}`:''].filter(Boolean)}
+   else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];lines=[n.pr.name||'Circolatore'];if(ci&&ci.H&&ci.H[m]!=null){lines.push(`Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
+   else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[n.pr.name||c.l];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];lines.push(`${Pt?nf(Pt/1000,1)+' kW · ':''}Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
+   else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[`${n.pr.name||'Colonna'} · colonna montante${single?' M+R':''}`,[rp?dnTag(rp.mat,rp.si)+' '+(MATC[rp.mat]||''):'',lk.length?'verso '+lk.map(q=>SM.get(q.s)?.name).join(', '):''].filter(Boolean).join(' · ')].filter(Boolean)}
+   else if(n.t==='collettore'||n.t==='radiante'){lines=[n.pr.name||c.l];if(nr&&nr.G)lines.push(`${nf(nr.G)} l/h${nr.cum?` · Dp ${nf(nr.cum/1000,1)} kPa`:''}`)}
+   if(lines&&lines.length)boxLabel(o,lines)}
+  for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n),Ly=n.pr.lay;if(!pp)continue;let cx=0,cy=0;pp.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/pp.length,cy/pp.length);
+   tx(XL('RA'),X,Y,TL,0,`${n.pr.name||'Pannello'} · ${nf(panArea(n),1)} m2${Ly?' · '+Ly.circ.length+' circ.':''} · passo ${nf(num(n.pr.passo,15))} cm · ${n.pr.tubo||'17x2'}`,1,TCOL.txt)}
+ }}
 
 let DWGLIB=null;
 function dwgLib(){if(DWGLIB)return DWGLIB;DWGLIB=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='lib/dwg.js';sc.onload=async()=>{try{await wasm_bindgen({module_or_path:'lib/dwg.wasm'});ok(wasm_bindgen)}catch(e){DWGLIB=null;ko(e)}};sc.onerror=()=>{DWGLIB=null;ko(new Error('Convertitore DWG non raggiungibile'))};document.head.appendChild(sc)});return DWGLIB}
