@@ -184,7 +184,8 @@ td button{min-height:0;padding:2px 8px;font-size:12px}
 #dlg.show{display:flex}
 #dlg .box.wide{width:min(1280px,96vw);display:grid;grid-template-columns:minmax(300px,360px) 1fr;column-gap:18px;align-content:start}#dlg .box.wide>*{grid-column:1}#dlg .box.wide>#dxPvW{grid-column:2;grid-row:1/span 30;margin-top:0;display:flex;flex-direction:column}@media(max-width:760px){#dlg .box.wide{display:block}#dxPv{height:50vh}}
 #dxPvW{margin-top:12px}#dxPvW .pvh{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:6px}#dxPvI{opacity:.8}
-#dxPv{height:min(74vh,720px);border-radius:10px;overflow:hidden;background:#fff;cursor:grab;touch-action:none}#dxPv:active{cursor:grabbing}
+#dxPvW .pvb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#dxPvW .pvb button{padding:4px 10px;font-size:12px}#dxPvW .pvb button:disabled{opacity:.4}#dxPvW .seg{display:inline-flex;gap:2px}#dxPv.mv{cursor:move}
+#dxPv{height:min(70vh,680px);border-radius:10px;overflow:hidden;background:#fff;cursor:grab;touch-action:none}#dxPv:active{cursor:grabbing}
 #dlg .box{background:rgba(40,28,34,.92);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;width:min(440px,92vw);max-height:86vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:pop .22s var(--spring)}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
 #dlg h2{font-size:15px;font-weight:700;margin-bottom:12px}
@@ -1336,6 +1337,8 @@ function render(){
   const L=Math.hypot(q[0]-a.x,q[1]-a.y)/s.ppm;g.font='700 12px -apple-system,"SF Pro Text",Inter,sans-serif';g.fillStyle='#140B0F';g.fillText(`${nf(L,2)} m`,bx+10,by+8)}}
  drawLegend(g,s,W,H);drawAlign(g);
  if(cur.tool==='cal'&&draw.cal){const [ax,ay]=w2s(...draw.cal);g.strokeStyle='#256652';g.lineWidth=2;g.beginPath();g.arc(ax,ay,5,0,7);g.stroke();if(mouse){const [bx,by]=w2s(...mouse.w);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}}
+ {const tw=drag&&drag.k==='twin'?[Math.min(drag.w0[0],drag.w1[0]),Math.min(drag.w0[1],drag.w1[1]),Math.max(drag.w0[0],drag.w1[0]),Math.max(drag.w0[1],drag.w1[1])]:(P.tav&&P.tav.win&&P.tav.win[s.id]);
+  if(tw){const [x1,y1]=w2s(tw[0],tw[1]),[x2,y2]=w2s(tw[2],tw[3]);g.save();g.strokeStyle='#ff9f1a';g.lineWidth=1.5;g.setLineDash([8,5]);if(drag&&drag.k==='twin'){g.fillStyle='rgba(255,159,26,.08)';g.fillRect(x1,y1,x2-x1,y2-y1)}g.strokeRect(x1,y1,x2-x1,y2-y1);g.setLineDash([]);g.fillStyle='#ff9f1a';g.font='600 11px system-ui,sans-serif';g.fillText('Finestra della tavola',x1+4,y1-6);g.restore()}}
  if(drag&&drag.k==='box'){g.fillStyle='rgba(59,254,186,.12)';g.strokeStyle='#256652';g.lineWidth=1;g.setLineDash([5,4]);const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.setLineDash([])}
  if(mouse&&(cur.tool==='comp')){g.globalAlpha=.55;icon(g,cur.comp,mouse.x,mouse.y,zs,0);g.globalAlpha=1}
 }
@@ -1343,7 +1346,7 @@ function orthoPt(a,w,shift){if(!P.settings.ortho||shift)return w;const dx=w[0]-a
 function loop(){if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 
 /* ================= Interazione canvas ================= */
-const HINTS={align:'Allinea la piantina: clicca un angolo sulla piantina (aggancio alle linee del DWG/PDF), poi lo stesso angolo sui locali IFC (aggancio ai vertici). Ripeti con un secondo angolo lontano. Esc annulla.',area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
+const HINTS={twin:'Finestra della tavola: trascina un rettangolo sulla pianta attorno alla parte da mettere in tavola. Esc per annullare.',align:'Allinea la piantina: clicca un angolo sulla piantina (aggancio alle linee del DWG/PDF), poi lo stesso angolo sui locali IFC (aggancio ai vertici). Ripeti con un secondo angolo lontano. Esc annulla.',area:'Area di posa del pannello: clic su ogni vertice; chiudi cliccando sul primo punto o con Invio. Esc annulla. Maiusc disattiva l’ortogonale.',select:'Seleziona: clic su tubi e componenti, trascina per spostare. Maiusc/Ctrl + clic o Maiusc + riquadro per selezionarne più insieme. Trascina un nodo su un altro per unirli. Canc elimina.',pipe:'Tubo: clic per ogni vertice. Vicino a un tubo o a un angolo il punto si aggancia (cerchio menta) e crea la T. Clic sull\'ultimo punto o tasto destro / Esc per finire. Maiusc disattiva l\'ortogonale.',comp:'Componente: clic su un tubo per inserirlo in linea, su un nodo per trasformarlo, nel vuoto per posarlo.',cal:'Scala: clic su due punti di una quota nota (es. una parete), poi inserisci la lunghezza reale.',pan:'Mano: trascina per spostarti, rotella per lo zoom.'};
 function setTool(t,comp){cur.tool=t;if(t==='pipe'&&P){cur.sel=null;cur.multi=null;cur.ptab='prop';setSide('r',false);setTimeout(()=>{renderTabs();renderPanel()},0)}if(comp){cur.comp=comp;if(!cur.sel&&P){cur.ptab='prop';setTimeout(()=>{renderTabs();renderPanel()},0)}}draw.last=null;draw.cal=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t&&(t!=='comp'||b.dataset.c===cur.comp)));$('#hint').textContent=(HINTS[t]+(t==='pipe'&&P&&AUTOR()?' Ritorno automatico: traccia la mandata (bordo rosso), il ritorno tratteggiato (bordo blu) si disegna da solo e puoi spostarlo o modificarlo.':''));cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';dirty=true}
 const evp=e=>{const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,w:s2w(x,y),shift:e.shiftKey}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1351,6 +1354,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const {x,y}=evp(e),v=V(),f=Ma
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=evp(e),v=V();
  if(e.button===1||e.button===2||space||cur.tool==='pan'){drag={k:'pan',x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,btn:e.button,moved:false};return}
  if(e.button!==0)return;
+ if(cur.tool==='twin'){drag={k:'twin',w0:m.w,w1:m.w};return}
  if(cur.tool==='select'){const n=hitNode(m.x,m.y);
   const mod=e.shiftKey||e.ctrlKey||e.metaKey,h=n?null:hitPipe(m.x,m.y);
   if(mod){if(n)toggleSel('n',n.id);else if(h)toggleSel('p',h.p.id);else drag={k:'box',x0:m.x,y0:m.y,x1:m.x,y1:m.y,add:true}}
@@ -1369,6 +1373,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const m=
 cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.tool==='pipe'?hitPin(m.x,m.y):null;draw.snap=cur.tool==='pipe'&&P?snapAt(m):null;
  if(drag&&drag.k==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const v=V();v.ox=drag.ox+dx;v.oy=drag.oy+dy}
  if(drag&&drag.k==='box'){drag.x1=m.x;drag.y1=m.y}
+ if(drag&&drag.k==='twin')drag.w1=m.w;
  if(drag&&drag.k==='multi'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;const dx=m.w[0]-drag.w0[0],dy=m.w[1]-drag.w0[1];drag.ids.forEach((id,i)=>{const o=NM.get(id);if(o){o.x=drag.org[i][0]+dx;o.y=drag.org[i][1]+dy}});
   if(AUTOR()){const S=new Set(drag.ids);drag.ids.forEach(id=>{const o=NM.get(id);if(o&&o.rof&&!S.has(o.rof))o.rman=1});retwin(drag.ids.filter(id=>!NM.get(id)?.rof))}}
  if(drag&&drag.k==='node'){if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;drag.moved=true;drag.n.x=m.w[0];drag.n.y=m.w[1];if(AUTOR()){if(drag.n.rof)drag.n.rman=1;else retwin([drag.n.id])}
@@ -1376,6 +1381,7 @@ cv.addEventListener('pointermove',e=>{const m=evp(e);mouse=m;draw.hoverPin=cur.t
  const w=m.w,s=sheet();$('#scl').textContent=`x ${nf(w[0]/s.ppm,2)} m · y ${nf(w[1]/s.ppm,2)} m · scala ${nf(s.ppm,1)} px/m`;dirty=true});
 cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='pan'&&d.btn===2&&!d.moved&&cur.tool==='pipe'){draw.last=null;dirty=true}
+ if(d.k==='twin'){const a=d.w0,b=d.w1,sid0=sheet().id;if(Math.abs(b[0]-a[0])>5&&Math.abs(b[1]-a[1])>5)commit(()=>{P.tav=P.tav||{};P.tav.win=Object.assign({},P.tav.win,{[sid0]:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]})});setTool('select');dirty=true;setTimeout(()=>dxfDialog(sid0),30);return}
  if(d.k==='box'){if(Math.abs(d.x1-d.x0)+Math.abs(d.y1-d.y0)>4)boxSelect(d.x0,d.y0,d.x1,d.y1,d.add);renderPanel();dirty=true}
  if(d.k==='multi'&&d.moved){undo.push(d.pre);redo=[];changed()}
  if(d.k==='pan'&&!d.moved&&d.btn===0&&cur.tool==='select'&&d.pan){cur.sel={k:'n',id:d.pan};cur.ptab='prop';renderTabs();renderPanel();dirty=true}
@@ -2184,6 +2190,17 @@ function tavCands(gw,gh,T0){const F=T0.formato&&TFMT[T0.formato]?[T0.formato]:Ob
  const fi=f=>Object.keys(TFMT).indexOf(f),sco=o=>o.fill-.1*fi(o.f);out.sort((a,b)=>(sco(b)-sco(a))||(a.sc-b.sc));
  if(!out.length){const f=F[F.length-1],[pw,ph]=TFMT[f];out.push({f,sc:S[S.length-1],ax:20,ay:10,aw:pw-30-TCW[f]-4,ah:ph-20,w:0,h:0,hx:.5,hy:.5,fill:0,fit:false})}
  return out}
+// taglio di un segmento su un rettangolo [x1,y1,x2,y2] (Liang-Barsky)
+function clipSeg(a,b,r){let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];for(const [p,q] of [[-dx,a[0]-r[0]],[dx,r[2]-a[0]],[-dy,a[1]-r[1]],[dy,r[3]-a[1]]]){if(p===0){if(q<0)return null}else{const t=q/p;if(p<0){if(t>t1)return null;if(t>t0)t0=t}else{if(t<t0)return null;if(t<t1)t1=t}}}
+ return [[a[0]+t0*dx,a[1]+t0*dy],[a[0]+t1*dx,a[1]+t1*dy]]}
+function moveEnt(e,dx,dy){if(e[0]==='LINE'||e[0]==='POLY'||e[0]==='SOLID')e[2]=e[2].map(q=>[q[0]+dx,q[1]+dy]);else if(e[0]==='INSERT'){e[3]+=dx;e[4]+=dy}else{e[2]+=dx;e[3]+=dy}}
+// finestra: linee e tubi tagliati sul bordo, simboli e testi fuori finestra tolti; le etichette restano intere
+function clipEnts(ENT,from,r,pm){const keep=ENT.slice(0,from),tol=2*pm,inR=(x,y)=>x>=r[0]-tol&&x<=r[2]+tol&&y>=r[1]-tol&&y<=r[3]+tol,lab=L=>/TEST|ETICH|FONDO/i.test(L);
+ for(const e of ENT.slice(from)){if(lab(e[1])){keep.push(e);continue}
+  if(e[0]==='LINE'||(e[0]==='POLY'&&(!e[3]||/Planimetria/i.test(e[1])))){const pts=e[0]==='POLY'&&e[3]?[...e[2],e[2][0]]:e[2];let run=[];const flush=()=>{if(run.length>1)keep.push(run.length===2&&e[0]==='LINE'?['LINE',e[1],run,e[3]]:['POLY',e[1],run,false,e[0]==='POLY'?e[4]:e[3],e[0]==='POLY'?e[5]:undefined]);run=[]};
+   for(let i=0;i+1<pts.length;i++){const c=clipSeg(pts[i],pts[i+1],r);if(!c){flush();continue}const last=run[run.length-1];if(!last||Math.hypot(last[0]-c[0][0],last[1]-c[0][1])>1e-6){flush();run.push(c[0])}run.push(c[1]);if(c[1][0]!==pts[i+1][0]||c[1][1]!==pts[i+1][1])flush()}flush();continue}
+  const q=e[0]==='POLY'||e[0]==='SOLID'?e[2]:e[0]==='INSERT'?[[e[3],e[4]]]:[[e[2],e[3]]];if(q.some(p=>inR(p[0],p[1])))keep.push(e)}
+ ENT.length=0;ENT.push(...keep)}
 function tavExport(opt){const U=1000;// millimetri
  const LAY=new Map(),lay=(n,c,lt)=>{n=String(n).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,60)||'0';if(!LAY.has(n))LAY.set(n,{c:c||7,lt:lt||'CONTINUOUS'});return n};
  let ENT=[];const BLK=new Map();let ex=[1e18,1e18,-1e18,-1e18];const ext=(x,y)=>{ex=[Math.min(ex[0],x),Math.min(ex[1],y),Math.max(ex[2],x),Math.max(ex[3],y)]};
@@ -2197,10 +2214,15 @@ function tavExport(opt){const U=1000;// millimetri
  const LG=legendItems(sheets.map(s=>s.id)),single=!DUAL();
  const ODof=p=>{const rp=R&&R.pipe[p.id],mt=rp&&MAT[rp.mat],z=mt&&mt.sz[rp.si];return z?z[1]:20};
  for(const s of sheets){const k=s.ppm,F0=(x,y)=>[x/k*U,-y/k*U];
-  const sNodes=P.nodes.filter(n=>n.s===s.id),sPipes=P.pipes.filter(p=>{const a=NM.get(p.a),b=NM.get(p.b);return a&&b&&a.s===s.id&&b.s===s.id});
+  let sNodes=P.nodes.filter(n=>n.s===s.id),sPipes=P.pipes.filter(p=>{const a=NM.get(p.a),b=NM.get(p.b);return a&&b&&a.s===s.id&&b.s===s.id});
+  // finestra scelta sulla pianta: solo ciò che cade dentro (i tubi che la attraversano vengono tagliati sul bordo)
+  const win=T0.win&&T0.win[s.id];if(win){const inW=(x,y)=>x>=win[0]&&x<=win[2]&&y>=win[1]&&y<=win[3];
+   sNodes=sNodes.filter(n=>inW(n.x,n.y));sPipes=sPipes.filter(p=>{const a=NM.get(p.a),b=NM.get(p.b);return !!clipSeg([a.x,a.y],[b.x,b.y],win)})}
   let gb=[1e18,1e18,-1e18,-1e18];const gx=(x,y)=>{gb=[Math.min(gb[0],x),Math.min(gb[1],y),Math.max(gb[2],x),Math.max(gb[3],y)]};
   for(const n of sNodes){const [x,y]=F0(n.x,n.y);gx(x,y);if(n.t==='pannello'){const pp=panPoly(n);if(pp)pp.forEach(q=>gx(...F0(q[0],q[1])))}}
   const V0=VECS[s.id];if(V0&&opt.arch)for(const o of V0.p)for(let i=2;i<o.length;i+=2)gx(...F0(...img2w(s,o[i],o[i+1])));
+  if(win){const a=F0(win[0],win[1]),b=F0(win[2],win[3]),wb=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+   gb=gb[0]>1e17?wb:[Math.max(gb[0],wb[0]),Math.max(gb[1],wb[1]),Math.min(gb[2],wb[2]),Math.min(gb[3],wb[3])];if(gb[0]>=gb[2]||gb[1]>=gb[3])gb=wb}
   if(gb[0]>1e17)continue;
   const cands=tavCands(gb[2]-gb[0],gb[3]-gb[1],T0),showLg=P.settings.legend!==false;
   const pre=opt.all?`${s.name}-`:'',XL=kk=>lay(pre+DXL[kk][0],DXL[kk][1],DXL[kk][2]);
@@ -2209,16 +2231,20 @@ function tavExport(opt){const U=1000;// millimetri
   for(const cd of tries){const mark=ENT.length,ex0=ex.slice(),pm=cd.sc;
    const acx=cd.ax+cd.w/2+(cd.aw-cd.w)*cd.hx,acy=cd.ay+cd.h/2+(cd.ah-cd.h)*cd.hy,gcx=(gb[0]+gb[2])/2,gcy=(gb[1]+gb[3])/2,dx=ox+acx*pm-gcx,dy=acy*pm-gcy,F=(x,y)=>{const [a,b]=F0(x,y);return [a+dx,b+dy]};
    drawNet(s,F,pm,sNodes,sPipes,V0,XL,LF,pre);
+   if(win){const a=F(win[0],win[1]),b=F(win[2],win[3]);clipEnts(ENT,mark,[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],pm)}
    // il disegno, etichette comprese, deve stare nell'area utile: se esce, prova la combinazione successiva
    let bb=[1e18,1e18,-1e18,-1e18];const bx=(x,y)=>{bb=[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)]};
    for(let i=mark;i<ENT.length;i++){const e=ENT[i];if(e[0]==='LINE'||e[0]==='POLY'||e[0]==='SOLID')e[2].forEach(q=>bx(q[0],q[1]));else if(e[0]==='INSERT')bx(e[3],e[4]);else if(e[0]==='DOT')bx(e[2],e[3]);
     else if(e[0]==='TEXT'){const w=e[6].length*e[4]*.6,r=(e[5]||0)*Math.PI/180,c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r)),hw=w*c+e[4]*sn,hh=w*sn+e[4]*c;bx(e[2]-(e[7]?hw/2:0),e[3]-(e[7]?hh/2:0));bx(e[2]+(e[7]?hw/2:hw),e[3]+(e[7]?hh/2:hh))}}
    const A0=[ox+cd.ax*pm,cd.ay*pm,ox+(cd.ax+cd.aw)*pm,(cd.ay+cd.ah)*pm];
-   let ok=bb[0]>=A0[0]&&bb[1]>=A0[1]&&bb[2]<=A0[2]&&bb[3]<=A0[3];
-   if(ok||cd===tries[tries.length-1]){used=cd;break}
+   // centratura automatica: il disegno con le etichette va al centro dell'area utile, poi lo spostamento scelto a mano
+   let ok=bb[0]<1e17&&bb[2]-bb[0]<=A0[2]-A0[0]&&bb[3]-bb[1]<=A0[3]-A0[1];
+   if(ok||cd===tries[tries.length-1]){const of=(T0.offs&&T0.offs[s.id])||[0,0],sx=(A0[0]+A0[2])/2-(bb[0]+bb[2])/2+of[0]*pm,sy=(A0[1]+A0[3])/2-(bb[1]+bb[3])/2+of[1]*pm;
+    if(bb[0]<1e17){for(let i=mark;i<ENT.length;i++)moveEnt(ENT[i],sx,sy);ex=[Math.min(ex0[0],bb[0]+sx),Math.min(ex0[1],bb[1]+sy),Math.max(ex0[2],bb[2]+sx),Math.max(ex0[3],bb[3]+sy)]}
+    used=cd;used.dr=[mark,ENT.length];break}
    ENT.length=mark;ex=ex0}
   const {f,sc}=used,[pw,ph]=TFMT[f],pm=sc,Pp=(x,y)=>[ox+x*pm,y*pm];
-  info.push({sheet:s.name,f,sc,fit:used.fit});
+  info.push({sheet:s.name,sid:s.id,f,sc,fit:used.fit,dr:used.dr,win:!!win,off:(T0.offs&&T0.offs[s.id])||null});
   // ---- cornice, colonna a destra con legenda e cartiglio (impaginazione della tavola di riferimento)
   const SQ=lay(DXL.SQ[0],DXL.SQ[1]),CR=lay(DXL.CRT[0],DXL.CRT[1]),TX=lay(DXL.TXT[0],DXL.TXT[1]);
   const rect=(L,x,y,w,h,o)=>pl(L,[Pp(x,y),Pp(x+w,y),Pp(x+w,y+h),Pp(x,y+h)],true,o),line=(L,x1,y1,x2,y2,o)=>pl(L,[Pp(x1,y1),Pp(x2,y2)],false,o),t=(L,x,y,h,str,al,c)=>{const [X,Y]=Pp(x,y);tx(L,X,Y,h*pm,0,str,al,c)};
@@ -2365,12 +2391,17 @@ function tavExport(opt){const U=1000;// millimetri
   // etichette di terminali, circolatori, generatori, sottocentrali e colonne: riquadro con linea di richiamo
   const boxLabel=(o,lines)=>{const h=TL,lh=h*1.55,w=Math.max(...lines.map((t,k)=>String(t).length*(k?h:h*1.25)*.7))+h*1.6,H2=h*1.25*1.2+(lines.length-1)*lh+h*.9,d=o.rr+2.5*pm;
    const cand=[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]];
-   for(const mult of [1,2,3.2])for(const [sx,sy] of cand){const cx=o.X+sx*(d*mult+w/2*(sx?1:0)),cy=o.Y+sy*(d*mult+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(!free(b))continue;OB.push(b);
+   for(const mult of [1,2,3.2,5,8,12,-1])for(const [sx,sy] of cand){if(mult<0&&(sx!==1||sy!==1))continue;const mu=mult<0?1:mult,cx=o.X+sx*(d*mu+w/2*(sx?1:0)),cy=o.Y+sy*(d*mu+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(mult>0&&!free(b))continue;OB.push(b);
     lblBox(b,lines,h,lh,LX);
     const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(LT,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]],false,{c:TCOL.box})}return true}
    return false};
   for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id];let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
-   if(r==='term'){const pw=termP(n,m==='heat');lines=[`${n.pr.name||c.l}${ce?' · '+(ce.marca?ce.marca+' ':'')+(ce.modello||ce.nome||''):''}`,[pw?`${nf(pw)} W`:'',nr&&nr.G?`${nf(nr.G)} l/h`:''].filter(Boolean).join(' · '),nr&&nr.cum?`Dp ${nf(nr.cum/1000,1)} kPa${nr.res?` · bil. ${nf(nr.res/1000,1)} kPa`:''}`:''].filter(Boolean)}
+   if(r==='term'&&n.t==='fancoil'){const sp=ce&&ce.tipo==='fancoil'?fcVel(ce,n):null;lines=[`${n.pr.name||c.l} - ventilconvettore`];
+    if(ce){if(ce.marca)lines.push(`marca: ${ce.marca}`);lines.push(`modello: ${[ce.serie,ce.modello||ce.nome].filter(Boolean).join(' ')}`);if(sp)lines.push(`velocità ventilatore: ${sp.v}${sp.aria?` (${nf(sp.aria)} m³/h)`:''}`)}
+    for(const mo of (R?R.modes:[m])){const h=mo==='heat',q=R&&R.m[mo]&&R.m[mo].n[n.id],P2=termP(n,h),G=q&&q.G,o=ce?catOut(n,h):null,dT=G&&P2?P2/(G*1.163):ctOf(n,h).dt,dp=G?(catDp(n,G,h)??num(n.pr.dp,0)*1000):null,w=h?'riscaldamento':'raffrescamento';
+     if(P2)lines.push(`potenza ${w}: ${nf(P2)} W${!h&&o&&o.Ps?` (sensibile ${nf(o.Ps)} W)`:''}`);if(G)lines.push(`portata acqua ${h?'risc.':'raffr.'}: ${nf(G)} l/h · ΔT ${nf(dT,1)} K`);if(dp)lines.push(`Δp ventilconvettore ${h?'risc.':'raffr.'}: ${nf(dp/1000,1)} kPa`)}
+    if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa${nr.res?` · bilanciamento ${nf(nr.res/1000,1)} kPa`:''}`)}
+   else if(r==='term'){const pw=termP(n,m==='heat');lines=[`${n.pr.name||c.l}${ce?' · '+(ce.marca?ce.marca+' ':'')+(ce.modello||ce.nome||''):''}`,[pw?`${nf(pw)} W`:'',nr&&nr.G?`${nf(nr.G)} l/h`:''].filter(Boolean).join(' · '),nr&&nr.cum?`Dp ${nf(nr.cum/1000,1)} kPa${nr.res?` · bil. ${nf(nr.res/1000,1)} kPa`:''}`:''].filter(Boolean)}
    else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];lines=[n.pr.name||'Circolatore'];if(ci&&ci.H&&ci.H[m]!=null){lines.push(`Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
    else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[n.pr.name||c.l];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];lines.push(`${Pt?nf(Pt/1000,1)+' kW · ':''}Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
    else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[`${n.pr.name||'Colonna'} · colonna montante${single?' M+R':''}`,[rp?dnTag(rp.mat,rp.si)+' '+(MATC[rp.mat]||''):'',lk.length?'verso '+lk.map(q=>SM.get(q.s)?.name).join(', '):''].filter(Boolean).join(' · ')].filter(Boolean)}
@@ -2387,8 +2418,8 @@ const aciRgb=c=>{if(ACI[c])return ACI[c];if(c>=10&&c<250){const h=Math.floor((c-
 const ACI={1:'#e53935',2:'#d4b100',3:'#2e9d3a',4:'#00a3b4',5:'#1e5bff',6:'#c2185b',7:'#111',8:'#7a7a7a',9:'#b5b5b5',250:'#333',251:'#555',252:'#777',253:'#999',254:'#c4c4c4',255:'#e6e6e6'};
 function tavSvg(o){const {ENT,BLK,LAY,ex}=o;if(!(ex[0]<1e17))return '';const f=v=>+(+v).toFixed(2),Y=y=>f(-y),p=[],col=(e,c)=>aciRgb(c||(LAY.get(e)||{}).c||7),
  op=L=>/FONDO$/.test(L)?' opacity=".5"':'',dsc=Math.max(...(o.info||[]).map(i=>i.sc),1),da=L=>((LAY.get(L)||{}).lt==='DASHED'?` stroke-dasharray="${3*dsc} ${1.5*dsc}"`:''),pts=q=>q.map(v=>f(v[0])+','+Y(v[1])).join(' '),es=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
- const sorted=[...ENT.filter(e=>e[0]==='SOLID'),...ENT.filter(e=>e[0]!=='SOLID')];
- for(const e of sorted){const L=e[1];
+ const dr=o.info&&o.info.length===1&&o.info[0].dr,inD=i=>dr&&i>=dr[0]&&i<dr[1],pd=[],pf=[];const idx=ENT.map((e,i)=>i),sorted=[...idx.filter(i=>ENT[i][0]==='SOLID'),...idx.filter(i=>ENT[i][0]!=='SOLID')];
+ for(const i of sorted){const e=ENT[i],L=e[1],p=inD(i)?pd:pf;
   if(e[0]==='LINE')p.push(`<polyline points="${pts(e[2])}" stroke="${col(L,e[3])}" class="h"${da(L)}/>`);
   else if(e[0]==='POLY'){const w=e[5];p.push(`<poly${e[3]?'gon':'line'} points="${pts(e[2])}" stroke="${col(L,e[4])}" fill="none"${w?` stroke-width="${f(w)}" stroke-linejoin="miter"`:' class="h"'}${da(L)}/>`)}
   else if(e[0]==='SOLID'){const q=e[2];p.push(`<polygon points="${pts([q[0],q[1],q[3],q[2]])}" fill="${col(L,e[3])}" stroke="none"${op(L)}/>`)}
@@ -2397,27 +2428,34 @@ function tavSvg(o){const {ENT,BLK,LAY,ex}=o;if(!(ex[0]<1e17))return '';const f=v
   else if(e[0]==='INSERT'){const [,,b,x,y,sc,rot]=e,ic=BLK.get(b);if(!ic)continue;const c=col(L);
    p.push(`<g transform="translate(${f(x)} ${Y(y)}) rotate(${f(-(rot||0))}) scale(${+sc.toPrecision(4)})" stroke="${c}" fill="none">${ic.p.map(q=>`<poly${q.closed?'gon':'line'} points="${q.map(v=>f(v[0])+','+f(v[1])).join(' ')}" class="h"/>`).join('')}${(ic.t||[]).map(t=>`<text x="${f(t[0])}" y="${f(t[1])}" font-size="${f(t[2]*.75)}" text-anchor="middle" dominant-baseline="middle" fill="${c}" stroke="none">${es(t[3])}</text>`).join('')}</g>`)}}
  const W=ex[2]-ex[0],H=ex[3]-ex[1],m=Math.max(W,H)*.01;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(ex[0]-m)} ${f(-ex[3]-m)} ${f(W+2*m)} ${f(H+2*m)}" style="width:100%;height:100%;background:#fff;font-family:'Arial Narrow',Arial,sans-serif"><style>.h{stroke-width:.7px;vector-effect:non-scaling-stroke}</style>${p.join('')}</svg>`}
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(ex[0]-m)} ${f(-ex[3]-m)} ${f(W+2*m)} ${f(H+2*m)}" style="width:100%;height:100%;background:#fff;font-family:'Arial Narrow',Arial,sans-serif"><style>.h{stroke-width:.7px;vector-effect:non-scaling-stroke}</style>${pf.join('')}<g id="tavDw">${pd.join('')}</g></svg>`}
 async function toDwg(bytes,ver,units){const L=await dwgLib();return L.dxf2dwg(bytes,ver,units)}
-function dxfDialog(){const s=sheet();if(!s)return;const dw=VECS[s.id]?.dw;const anyV=P.sheets.some(x=>VECS[x.id]),raster=P.sheets.filter(x=>IMGS[x.id]&&!VECS[x.id]);const T0=TAV();
+function dxfDialog(sid0){const s=sheet();if(!s)return;const dw=VECS[s.id]?.dw;const anyV=P.sheets.some(x=>VECS[x.id]),raster=P.sheets.filter(x=>IMGS[x.id]&&!VECS[x.id]);const T0=TAV();
  dialog(`<h2>Esporta la tavola (DWG o DXF)</h2><p class="note">La tavola impaginata è in millimetri: mandata e ritorno, tee, colonne, etichette dei tratti, dei terminali e dei circolatori, DN sulle valvole e sulle riduzioni, cornice ISO da A3 ad A0 con cartiglio e legenda. Formato e scala (da 1:20 a 1:200) si scelgono da soli perché il disegno stia nel foglio; puoi fissarli qui sotto. Layer e colori seguono il DWG di riferimento.</p>
- <div class="f">${fld('dxF','File','dwg2018',{opts:[['dwg2018','DWG (AutoCAD 2018 e successivi)'],['dwg2013','DWG (AutoCAD 2013)'],['dwg2010','DWG (AutoCAD 2010)'],['dxf','DXF']]})}${fld('dxS','Piano',s.id,{opts:[...P.sheets.map(x=>[x.id,x.name]),...(P.sheets.length>1?[['__all','Tutti i piani, una tavola per piano']]:[])]})}${fld('dxT','Impaginazione',1,{opts:[[1,'Tavola con cornice, cartiglio e legenda'],[0,'Solo disegno, coordinate libere']]})}
+ <div class="f">${fld('dxF','File','dwg2018',{opts:[['dwg2018','DWG (AutoCAD 2018 e successivi)'],['dwg2013','DWG (AutoCAD 2013)'],['dwg2010','DWG (AutoCAD 2010)'],['dxf','DXF']]})}${fld('dxS','Piano',sid0&&SM.get(sid0)?sid0:s.id,{opts:[...P.sheets.map(x=>[x.id,x.name]),...(P.sheets.length>1?[['__all','Tutti i piani, una tavola per piano']]:[])]})}${fld('dxT','Impaginazione',1,{opts:[[1,'Tavola con cornice, cartiglio e legenda'],[0,'Solo disegno, coordinate libere']]})}
  <div id="dxTav" style="display:contents">${fld('dxFm','Formato',T0.formato||'auto',{opts:[['auto','Automatico (A3–A0)'],['A3','A3'],['A2','A2'],['A1','A1'],['A0','A0']]})}${fld('dxSc','Scala',T0.scala||'auto',{opts:[['auto','Automatica (1:20–1:200)'],...TSC.map(v=>[String(v),'1:'+v])]})}</div>
  <div id="dxFree" style="display:none">${fld('dxU','Unità',dw?'orig':'m',{opts:[...(dw?[['orig',`Come il DWG originale (${dw.uname}), stesse coordinate`]]:[]),['m','Metri'],['cm','Centimetri'],['mm','Millimetri']]})}${fld('dxH','Altezza testi (cm reali)',12)}${fld('dxY','Dimensione simboli (cm reali)',40)}</div>
  ${fld('dxA','Architettonico',anyV?1:0,{opts:[[1,'Sì'],[0,'No']]})}${fld('dxE','Etichette',1,{opts:[[1,'Sì'],[0,'No']]})}</div>
- <div id="dxPvW"><div class="pvh"><b>Anteprima</b><span id="dxPvI"></span></div><div id="dxPv"></div><p class="note" style="margin:6px 0 0">Rotellina per ingrandire, trascina per spostare, doppio clic per rivedere tutto il foglio.</p></div>
+ <div id="dxPvW"><div class="pvh"><b>Anteprima</b><span id="dxPvI"></span></div><div class="pvb"><span class="seg"><button id="dxMv0" class="on" title="Trascina per spostare la vista">Vista</button><button id="dxMv1" title="Trascina per spostare il disegno rispetto a foglio e cartiglio">Sposta disegno</button></span><button id="dxCen" title="Torna alla centratura automatica">Centra</button><button id="dxWin" title="Traccia sulla pianta il rettangolo da mettere in tavola">Finestra sulla pianta</button><button id="dxWin0" title="Metti in tavola tutto il piano">Tutto il piano</button></div><div id="dxPv"></div><p class="note" style="margin:6px 0 0">Rotellina per ingrandire, doppio clic per rivedere tutto il foglio. Con «Vista» trascini la vista; con «Sposta disegno» trascini il disegno rispetto a foglio e cartiglio (vale anche nel DWG).</p></div>
  ${raster.length?`<p class="note">${esc(raster.map(x=>x.name).join(', '))}: la piantina è un’immagine senza linee (scansione o foto), quindi nel file non c’è. Scarico anche il PNG con le istruzioni per inserirlo in AutoCAD alla scala giusta.</p>`:''}
- <div class="row"><button id="dxGo" class="on">Esporta</button><button data-x>Annulla</button></div>`,b=>{b.classList.add('wide');const pv=b.querySelector('#dxPv'),pvI=b.querySelector('#dxPvI');let vb=null,vb0=null,pvT=0;
+ <div class="row"><button id="dxGo" class="on">Esporta</button><button data-x>Annulla</button></div>`,b=>{b.classList.add('wide');const pv=b.querySelector('#dxPv'),pvI=b.querySelector('#dxPvI');let vb=null,vb0=null,pvT=0,mvD=false,last=null;
   const setVb=()=>{const sv=pv.querySelector('svg');if(sv&&vb)sv.setAttribute('viewBox',vb.map(v=>+v.toFixed(2)).join(' '))};
   const draw=()=>{const g=id=>b.querySelector('#'+id).value;if(g('dxT')!=='1'){b.querySelector('#dxPvW').style.display='none';return}b.querySelector('#dxPvW').style.display='';
    const sid=g('dxS'),all=sid==='__all';try{const o=tavExport({sid:all?s.id:sid,all,unit:'mm',arch:g('dxA')==='1',labels:g('dxE')==='1',tav:false,rooms:true,minL:.8,preview:true,tv:{formato:g('dxFm'),scala:g('dxSc')}});
-    pv.innerHTML=tavSvg(o);vb0=(pv.querySelector('svg')?.getAttribute('viewBox')||'0 0 1 1').split(' ').map(Number);vb=[...vb0];
-    pvI.textContent=o.info.map(i=>`${all?i.sheet+' · ':''}${i.f} · 1:${i.sc}${i.fit?'':' · non ci sta del tutto'}`).join('  |  ')}catch(e){pv.innerHTML='';pvI.textContent='Anteprima non disponibile: '+(e.message||e)}};
+    last=o;pv.innerHTML=tavSvg(o);const one=o.info.length===1?o.info[0]:null;['dxMv1','dxCen','dxWin','dxWin0'].forEach(id=>b.querySelector('#'+id).disabled=!one);if(one){b.querySelector('#dxCen').disabled=!one.off;b.querySelector('#dxWin0').disabled=!one.win}if(!one)setMv(false);vb0=(pv.querySelector('svg')?.getAttribute('viewBox')||'0 0 1 1').split(' ').map(Number);vb=[...vb0];
+    pvI.textContent=o.info.map(i=>`${all?i.sheet+' · ':''}${i.f} · 1:${i.sc}${i.fit?'':' · non ci sta del tutto'}${i.win?' · finestra':''}${i.off?' · spostato':''}`).join('  |  ')}catch(e){pv.innerHTML='';pvI.textContent='Anteprima non disponibile: '+(e.message||e)}};
   const redraw=()=>{clearTimeout(pvT);pvI.textContent='Aggiorno…';pvT=setTimeout(draw,30)};
   pv.addEventListener('wheel',e=>{if(!vb)return;e.preventDefault();const r=pv.getBoundingClientRect(),k=e.deltaY>0?1.2:1/1.2,sv=pv.querySelector('svg').getBoundingClientRect(),s0=Math.max(vb[2]/sv.width,vb[3]/sv.height),ox=vb[0]+(vb[2]-sv.width*s0)/2,oy=vb[1]+(vb[3]-sv.height*s0)/2,mx=ox+(e.clientX-sv.left)*s0,my=oy+(e.clientY-sv.top)*s0;vb=[mx-(mx-vb[0])*k,my-(my-vb[1])*k,vb[2]*k,vb[3]*k];setVb()},{passive:false});
-  let drag=null;pv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,[...vb]];pv.setPointerCapture(e.pointerId)});
-  pv.addEventListener('pointermove',e=>{if(!drag||!vb)return;const sv=pv.querySelector('svg').getBoundingClientRect(),s0=Math.max(drag[2][2]/sv.width,drag[2][3]/sv.height);vb=[drag[2][0]-(e.clientX-drag[0])*s0,drag[2][1]-(e.clientY-drag[1])*s0,vb[2],vb[3]];setVb()});
-  pv.addEventListener('pointerup',()=>drag=null);pv.addEventListener('dblclick',()=>{vb=[...vb0];setVb()});
+  const setMv=v=>{mvD=v;b.querySelector('#dxMv0').classList.toggle('on',!v);b.querySelector('#dxMv1').classList.toggle('on',v);pv.classList.toggle('mv',v)};
+  b.querySelector('#dxMv0').onclick=()=>setMv(false);b.querySelector('#dxMv1').onclick=()=>setMv(true);
+  const sidNow=()=>last&&last.info.length===1?last.info[0].sid:null,setTav=(k,v)=>{const id=sidNow();if(!id)return;commit(()=>{P.tav=P.tav||{};const o=Object.assign({},P.tav[k]);if(v==null)delete o[id];else o[id]=v;P.tav[k]=o})};
+  b.querySelector('#dxCen').onclick=()=>{setTav('offs',null);redraw()};b.querySelector('#dxWin0').onclick=()=>{setTav('win',null);redraw()};
+  b.querySelector('#dxWin').onclick=()=>{const id=sidNow();if(!id)return;$('#dlg').classList.remove('show');if(sheet().id!==id){const sel=$('#sheetSel');if(sel){sel.value=id;sel.onchange({target:sel})}}setTool('twin')};
+  let drag=null;pv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,[...vb],mvD];pv.setPointerCapture(e.pointerId)});
+  pv.addEventListener('pointermove',e=>{if(!drag||!vb)return;const sv=pv.querySelector('svg').getBoundingClientRect(),s0=Math.max(drag[2][2]/sv.width,drag[2][3]/sv.height),dx=(e.clientX-drag[0])*s0,dy=(e.clientY-drag[1])*s0;
+   if(drag[3]){const g2=pv.querySelector('#tavDw');if(g2)g2.setAttribute('transform',`translate(${dx} ${dy})`);drag[4]=[dx,dy];return}
+   vb=[drag[2][0]-dx,drag[2][1]-dy,vb[2],vb[3]];setVb()});
+  pv.addEventListener('pointerup',()=>{const d=drag;drag=null;if(d&&d[3]&&d[4]&&last&&last.info.length===1){const i=last.info[0],o0=i.off||[0,0];setTav('offs',[+(o0[0]+d[4][0]/i.sc).toFixed(1),+(o0[1]-d[4][1]/i.sc).toFixed(1)]);const keep=vb;draw();vb=keep;setVb()}});pv.addEventListener('dblclick',()=>{vb=[...vb0];setVb()});
   const sw=()=>{const tv=b.querySelector('#dxT').value==='1';b.querySelector('#dxTav').style.display=tv?'contents':'none';b.querySelector('#dxFree').style.display=tv?'none':'contents';redraw()};b.querySelector('#dxT').onchange=sw;
   ['dxS','dxFm','dxSc','dxA','dxE'].forEach(id=>b.querySelector('#'+id).addEventListener('change',redraw));sw();
  b.querySelector('#dxGo').onclick=async()=>{const g=id=>b.querySelector('#'+id).value,sid=g('dxS'),all=sid==='__all',tav=g('dxT')==='1',u=tav?'mm':g('dxU'),fmt=g('dxF');
