@@ -2259,9 +2259,12 @@ function tavExport(opt){const U=1000;// millimetri
    {const yy=next(),L=lay(pre+DXL.M[0],DXL.M[1]);line(L,x,yy+th/2,x+14,yy+th/2,{w:.5*pm});line(L,x+7,yy+th/2,x+7,yy+th/2+rowH*.7,{w:.5*pm});const [X,Y]=Pp(x+7,yy+th/2);dot(L,X,Y,.9*pm);t(TX,x+19,yy,th,'Tee (stacco)',0,TCOL.txt)}
    for(const kk of LG.keys){const yy=next(),bn=('TS_'+kk).toUpperCase();if(!BLK.has(bn))BLK.set(bn,iconPaths(kk,0));const [X,Y]=Pp(x+7,yy+th/2);ins(lay(DXL.SIM[0],DXL.SIM[1]),bn,X,Y,.28*pm,0);t(TX,x+19,yy,th,SYMDESC[kk]||kk,0,TCOL.txt)}
    // etichetta del tratto, come nella tavola di riferimento: tabella con circuito, diametro, materiale, lunghezza
-   next();{const LT=lay(pre+DXL.TT[0],DXL.TT[1]),hh=Math.min(3.6,rowH*.75),rws=[...(P.settings.ids!==false?[['T01']]:[]),[fluidTag()+(single?' M+R':''),'DN','MAT'],['len','L m','Or/Ve'],['G l/h','v m/s','']],nts=[...(P.settings.ids!==false?['ID del tratto']:[]),'circuito · diametro · materiale','lunghezza del tratto · orizzontale/verticale','portata · velocità'],ws=[16,10,10],tw0=36;
-    const yTop=ly+rowH*.6;rws.forEach((r,i)=>{const yy=yTop-(i+1)*hh;solid(LF,[Pp(x,yy),Pp(x+tw0,yy),Pp(x,yy+hh),Pp(x+tw0,yy+hh)],TCOL.fill);rect(LT,x,yy,tw0,hh,{c:TCOL.box});let xx=x;if(r.length===1)t(LT,x+tw0/2,yy+hh*.22,hh*.58,r[0],1,TCOL.txt);else r.forEach((v,j)=>{if(j)line(LT,xx,yy,xx,yy+hh,{c:TCOL.box});t(LT,xx+ws[j]/2,yy+hh*.22,hh*.55,v,1,TCOL.txt);xx+=ws[j]});
-     line(TX,x+tw0,yy+hh/2,x+tw0+4,yy+hh/2,{c:TCOL.box});t(TX,x+tw0+5,yy+hh*.25,th*.95,nts[i],0,TCOL.txt)});ly=yTop-rws.length*hh-rowH*.8}
+   // etichetta del tratto: esempio del formato (titolo e una riga per dato)
+   next();{const LT=lay(pre+DXL.TT[0],DXL.TT[1]),h=th*.9,lh=h*1.55,ex=[`${P.settings.ids!==false?'T01 - ':''}tubo in materiale`,'circuito: mandata e ritorno','lunghezza: L m','installazione: tipo di posa','quota installazione: +q m','dimensione: De x s','portata di progetto: G l/h','velocità di progetto: v m/s'],
+     bw=Math.max(...ex.map((q,k)=>q.length*(k?h:h*1.25)*.7))+h*1.6,bh=h*1.5+(ex.length-1)*lh+h*.9,yTop=ly+rowH*.6,yb=yTop-bh;
+    solid(LF,[Pp(x,yb),Pp(x+bw,yb),Pp(x,yTop),Pp(x+bw,yTop)],TCOL.fill);rect(LT,x,yb,bw,bh,{c:TCOL.box});let yy=yTop-h*.45-h*1.25;t(LT,x+h*.7,yy,h*1.25,ex[0],0,TCOL.txt);yy-=h*.35;
+    ex.slice(1).forEach(q=>{yy-=lh;t(LT,x+h*.7,yy+h*.35,h,q,0,TCOL.txt)});t(TX,x+bw+4,yTop-h*1.6,th*.95,'Etichetta dei tratti di tubazione',0,TCOL.txt);
+    t(TX,x+bw+4,yTop-h*1.6-th*1.6,th*.85,'(installazione e quota se indicate nel tubo)',0,TCOL.txt);ly=yb-rowH*.8}
    {const yy=next();t(TX,x,yy,th*.95,'Valvole: DN sopra il simbolo · Riduzioni: DN entrata > uscita',0,TCOL.txt)}
    for(const mm of LG.mats){const yy=next();t(TX,x,yy,th,`${MATC[mm]||mm}`,0,TCOL.txt);t(TX,x+19,yy,th,MAT[mm].l,0,TCOL.txt)}}
   ox+=pw*pm+50*pm}
@@ -2336,11 +2339,20 @@ function tavExport(opt){const U=1000;// millimetri
   for(const o of RDs)alongText(LV,o.X,o.Y,o.an,o.txt,TL,o.r);
   // etichette dei tratti, come nella tavola di riferimento: tabella orizzontale con linea di richiamo
   // righe: ID | circuito, diametro, materiale | len, lunghezza, Or/Ve | portata, velocità
+  // etichetta come l'esempio di Giulio: titolo "ID - tipo di tubo" e una riga per dato, testo allineato a sinistra
+  const lblBox=(b,lines,th,lh,Lt,Lb)=>{boxFill([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]);const x0=b[0]+th*.7;let y=b[3]-th*.45-th*1.25;
+   tx(Lt,x0,y,th*1.25,0,lines[0],0,TCOL.txt);y-=th*.35;lines.slice(1).forEach(t=>{y-=lh;tx(Lt,x0,y+th*.35,th,0,t,0,TCOL.txt)})};
+  const pipeLbl=(list,rp,res,Ltot,vert,id,ln,single)=>{const m=MAT[rp.mat],z=m&&m.sz&&m.sz[rp.si],p0=list[0].p,ty=m?m.l.charAt(0).toLowerCase()+m.l.slice(1):String(rp.mat);
+   const uq=a=>{const v=[...new Set(a.filter(x=>x!=null&&x!==''))];return v.length===1?v[0]:v.length?'*':null},posa=uq(list.map(o=>o.p.posa)),q=uq(list.map(o=>o.p.q));
+   const dim=z?(/^DN/.test(z[0])?`${z[0].split(' ')[0]} (${nf(z[1],1)}x${nf((z[1]-z[2])/2,1)})`:`${nf(z[1],1)}x${nf((z[1]-z[2])/2,1)}`):'';
+   return [`${id?id+' - ':''}tubo in ${ty}`,`circuito: ${fluidTag()}${single&&!ln?' mandata e ritorno':ln?' '+(ln==='M'?'mandata':ln==='R'?'ritorno':ln):''}`,`lunghezza: ${nf(Ltot,2)} m${vert?' (con tratti verticali)':''}`,
+    ...(posa?[`installazione: ${posa==='*'?'varia lungo il tratto':(POSAL[posa]||posa).toLowerCase()}`]:[]),...(q!=null?[`quota installazione: ${q==='*'?'varia lungo il tratto':(q>=0?'+':'')+nf(+q,2)+' m'}`]:[]),
+    ...(dim?[`dimensione: ${dim}`]:[]),...(res?[`portata di progetto: ${nf(res.G)} l/h`,`velocità di progetto: ${nf(res.v,2)} m/s`]:[])]};
   const runs=new Map();for(const o of P2.values()){const rp=R&&R.pipe[o.p.id];if(!rp||rp.si==null)continue;const key=R.run[o.p.id]??o.p.id;if(!runs.has(key))runs.set(key,[]);runs.get(key).push(o)}
   const ids=pipeIds();
   for(const [key,list] of runs){const rp=R.pipe[list[0].p.id],ln=lnOf(list[0].p),res=MR&&MR.p[list[0].p.id];const Ltot=list.reduce((a,o)=>a+(R.pipe[o.p.id].L||0),0),vert=list.some(o=>(R.pipe[o.p.id].Lv||0)>0);
-   const rows=[...(P.settings.ids!==false&&ids[list[0].p.id]?[[ids[list[0].p.id]]]:[]),[fluidTag()+(single&&!ln?' M+R':ln?' '+ln:''),dnTag(rp.mat,rp.si),MATC[rp.mat]||String(rp.mat).toUpperCase()],['len',`${nf(Ltot,1)} m`,vert?'Or/Ve':'Or'],...(res?[[`${nf(res.G)} l/h`,`${nf(res.v,2)} m/s`,'']]:[])];
-   const th=TS,rh=th*1.75,cw=[0,1,2].map(j=>Math.max(1,...rows.filter(r=>r.length>1).map(r=>String(r[j]).length))*th*.78+th*1.2),W=Math.max(cw[0]+cw[1]+cw[2],...rows.filter(r=>r.length===1).map(r=>String(r[0]).length*th*.66+th*1.2)),Hh=rows.length*rh;
+   const lines=pipeLbl(list,rp,res,Ltot,vert,ids[list[0].p.id],ln,single);
+   const th=TL,lh=th*1.55,W=Math.max(...lines.map((t,k)=>String(t).length*(k?th:th*1.25)*.7))+th*1.6,Hh=th*1.25*1.2+(lines.length-1)*lh+th*.9;
    const segs=list.slice().sort((a,b)=>b.L-a.L);let done=false;
    for(const dist of [2.5*pm,6*pm,11*pm,17*pm]){if(done)break;for(const o of segs){if(done)break;const n2=o.nr;
     for(const sh of [0,-.22,.22,-.38,.38]){if(done)break;if(o.L<4*pm&&sh)continue;for(const sg of [1,-1]){
@@ -2348,14 +2360,13 @@ function tavExport(opt){const U=1000;// millimetri
      const cx=fx+nx*(edge+dist+ext),cy=fy+ny*(edge+dist+ext),b=[cx-W/2,cy-Hh/2,cx+W/2,cy+Hh/2];if(!free(b))continue;OB.push(b);
      // richiamo: dal bordo del tubo al bordo dell'etichetta
      const k2=Math.min((W/2)/Math.max(Math.abs(nx),1e-6),(Hh/2)/Math.max(Math.abs(ny),1e-6));pl(LT,[[fx+nx*edge,fy+ny*edge],[cx-nx*k2,cy-ny*k2]],false,{c:TCOL.box});SEG.push([[fx+nx*edge,fy+ny*edge],[cx-nx*k2,cy-ny*k2]]);
-     rows.forEach((r,i)=>{const y0=b[3]-(i+1)*rh;boxFill([[b[0],y0],[b[2],y0],[b[2],y0+rh],[b[0],y0+rh]]);
-      if(r.length===1){tx(LT,cx,y0+rh*.25,th,0,r[0],1,TCOL.txt);return}let xx=b[0];const sc2=W/(cw[0]+cw[1]+cw[2]);r.forEach((v,j)=>{const wj=cw[j]*sc2;if(j)pl(LT,[[xx,y0],[xx,y0+rh]],false,{c:TCOL.box});tx(LT,xx+wj/2,y0+rh*.25,th,0,v,1,TCOL.txt);xx+=wj})});
+     lblBox(b,lines,th,lh,LT,LT);
      done=true;break}}}}}
   // etichette di terminali, circolatori, generatori, sottocentrali e colonne: riquadro con linea di richiamo
-  const boxLabel=(o,lines)=>{const h=TL,lh=h*1.45,w=Math.max(...lines.map(t=>String(t).length))*h*.64+h*1.2,H2=lines.length*lh+h*.5,d=o.rr+2.5*pm;
+  const boxLabel=(o,lines)=>{const h=TL,lh=h*1.55,w=Math.max(...lines.map((t,k)=>String(t).length*(k?h:h*1.25)*.7))+h*1.6,H2=h*1.25*1.2+(lines.length-1)*lh+h*.9,d=o.rr+2.5*pm;
    const cand=[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]];
    for(const mult of [1,2,3.2])for(const [sx,sy] of cand){const cx=o.X+sx*(d*mult+w/2*(sx?1:0)),cy=o.Y+sy*(d*mult+H2/2*(sy?1:0)),b=[cx-w/2,cy-H2/2,cx+w/2,cy+H2/2];if(!free(b))continue;OB.push(b);
-    boxFill([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]);lines.forEach((t,i)=>tx(LX,b[0]+h*.6,b[3]-lh*(i+1)+h*.25,i?h*.9:h,0,t,0,TCOL.txt));
+    lblBox(b,lines,h,lh,LX);
     const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(LT,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]],false,{c:TCOL.box})}return true}
    return false};
   for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id];let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
