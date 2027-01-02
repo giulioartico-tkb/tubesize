@@ -2201,6 +2201,8 @@ function clipEnts(ENT,from,r,pm){const keep=ENT.slice(0,from),tol=2*pm,inR=(x,y)
    for(let i=0;i+1<pts.length;i++){const c=clipSeg(pts[i],pts[i+1],r);if(!c){flush();continue}const last=run[run.length-1];if(!last||Math.hypot(last[0]-c[0][0],last[1]-c[0][1])>1e-6){flush();run.push(c[0])}run.push(c[1]);if(c[1][0]!==pts[i+1][0]||c[1][1]!==pts[i+1][1])flush()}flush();continue}
   const q=e[0]==='POLY'||e[0]==='SOLID'?e[2]:e[0]==='INSERT'?[[e[3],e[4]]]:[[e[2],e[3]]];if(q.some(p=>inR(p[0],p[1])))keep.push(e)}
  ENT.length=0;ENT.push(...keep)}
+function lblType(n,c,ce){if(n.t==='fancoil'){const f=String(ce&&ce.forma||n.pr.forma||'');const k=/cassetta/i.test(f)?'a cassetta':/canaliz/i.test(f)?'canalizzabile':/pavimento/i.test(f)?'a pavimento':/soffitto/i.test(f)?'a soffitto':/parete/i.test(f)?'a parete':'';if(k)return 'Ventilconvettore '+k}
+ const d=typeof SYMDESC!=='undefined'&&SYMDESC[symKey(n)];return d||c.l}
 function tavExport(opt){const U=1000;// millimetri
  const LAY=new Map(),lay=(n,c,lt)=>{n=String(n).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,60)||'0';if(!LAY.has(n))LAY.set(n,{c:c||7,lt:lt||'CONTINUOUS'});return n};
  let ENT=[];const BLK=new Map();let ex=[1e18,1e18,-1e18,-1e18];const ext=(x,y)=>{ex=[Math.min(ex[0],x),Math.min(ex[1],y),Math.max(ex[2],x),Math.max(ex[3],y)]};
@@ -2246,7 +2248,7 @@ function tavExport(opt){const U=1000;// millimetri
   const {f,sc}=used,[pw,ph]=TFMT[f],pm=sc,Pp=(x,y)=>[ox+x*pm,y*pm];
   info.push({sheet:s.name,sid:s.id,f,sc,fit:used.fit,dr:used.dr,win:!!win,off:(T0.offs&&T0.offs[s.id])||null});
   // ---- cornice, colonna a destra con legenda e cartiglio (impaginazione della tavola di riferimento)
-  const SQ=lay(DXL.SQ[0],DXL.SQ[1]),CR=lay(DXL.CRT[0],DXL.CRT[1]),TX=lay(DXL.TXT[0],DXL.TXT[1]);
+  const SQ=lay(DXL.SQ[0],DXL.SQ[1]),CR=lay(DXL.CRT[0],TCOL.box),TX=lay(DXL.TXT[0],DXL.TXT[1]);
   const rect=(L,x,y,w,h,o)=>pl(L,[Pp(x,y),Pp(x+w,y),Pp(x+w,y+h),Pp(x,y+h)],true,o),line=(L,x1,y1,x2,y2,o)=>pl(L,[Pp(x1,y1),Pp(x2,y2)],false,o),t=(L,x,y,h,str,al,c)=>{const [X,Y]=Pp(x,y);tx(L,X,Y,h*pm,0,str,al,c)};
   const wrap=(str,wmm,h)=>{const out=[];let cur='';for(const w of String(str||'').split(/\s+/).filter(Boolean)){const nx=cur?cur+' '+w:w;if(nx.length*h*.74>wmm&&cur){out.push(cur);cur=w}else cur=nx}if(cur)out.push(cur);return out};
   rect(SQ,0,0,pw,ph);rect(SQ,20,10,pw-30,ph-20);
@@ -2310,7 +2312,7 @@ function tavExport(opt){const U=1000;// millimetri
   // architettonico in grigio chiaro
   if(V0&&opt.arch){const L=lay(pre+'Planimetria',TCOL.arch);for(const o of V0.p){const pts=[];for(let i=2;i<o.length;i+=2)pts.push(F(...img2w(s,o[i],o[i+1])));pl(L,pts,!!o[1])}
    for(const t of V0.t){const [x,y]=F(...img2w(s,t[1],t[2])),[x2,y2]=F(...img2w(s,t[1]+Math.cos(t[4]*Math.PI/180),t[2]+Math.sin(t[4]*Math.PI/180))),h=t[3]*bgT(s).k/k*U;tx(L,x,y,h,Math.atan2(y2-y,x2-x)*180/Math.PI,t[5])}}
-  if(opt.rooms)for(const rm of sheetRooms(s.id)){const p=roomPoly(rm);pl(XL('NP'),p.map(q=>F(q[0],q[1])),true)}
+  // i locali importati dall'IFC restano nell'app ma non vanno in tavola
   // tubi: verso di flusso e diametro esterno
   const dirOf=p=>{const rp=R&&R.pipe[p.id];if(rp&&rp.par&&rp.child&&(rp.par===p.a||rp.par===p.b))return rp.par===p.a?[p.a,p.b]:[p.b,p.a];return [p.a,p.b]};
   const P2=new Map();for(const p of sPipes){const [u,v]=dirOf(p),A=F(NM.get(u).x,NM.get(u).y),B=F(NM.get(v).x,NM.get(v).y),L=Math.hypot(B[0]-A[0],B[1]-A[1])||1,d=[(B[0]-A[0])/L,(B[1]-A[1])/L],od=ODof(p),W=Math.max(od,MINW);
@@ -2396,16 +2398,18 @@ function tavExport(opt){const U=1000;// millimetri
     const ex2=Math.max(b[0],Math.min(o.X,b[2])),ey=Math.max(b[1],Math.min(o.Y,b[3])),dd=Math.hypot(ex2-o.X,ey-o.Y);if(dd>o.rr*1.2){const k2=o.rr/dd;pl(LT,[[o.X+(ex2-o.X)*k2,o.Y+(ey-o.Y)*k2],[ex2,ey]],false,{c:TCOL.box})}return true}
    return false};
   for(const o of SYMS){const n=o.n,c=CAT[n.t],r=o.r,nr=MR&&MR.n[n.id];let lines=null;const ce=n.pr.cat&&catGet(n.pr.cat);
-   if(r==='term'&&n.t==='fancoil'){const sp=ce&&ce.tipo==='fancoil'?fcVel(ce,n):null;lines=[`${n.pr.name||c.l} - ventilconvettore`];
+   // sistemi di emissione e componenti: stesso formato dei tubi, titolo "ID - tipo" e una riga "dato: valore"
+   const ttl=`${n.pr.name||c.pre||''} - ${lblType(n,c,ce)}`;
+   if(r==='term'){const sp=ce&&ce.tipo==='fancoil'?fcVel(ce,n):null;lines=[ttl];
     if(ce){if(ce.marca)lines.push(`marca: ${ce.marca}`);lines.push(`modello: ${[ce.serie,ce.modello||ce.nome].filter(Boolean).join(' ')}`);if(sp)lines.push(`velocità ventilatore: ${sp.v}${sp.aria?` (${nf(sp.aria)} m³/h)`:''}`)}
-    for(const mo of (R?R.modes:[m])){const h=mo==='heat',q=R&&R.m[mo]&&R.m[mo].n[n.id],P2=termP(n,h),G=q&&q.G,o=ce?catOut(n,h):null,dT=G&&P2?P2/(G*1.163):ctOf(n,h).dt,dp=G?(catDp(n,G,h)??num(n.pr.dp,0)*1000):null,w=h?'riscaldamento':'raffrescamento';
-     if(P2)lines.push(`potenza ${w}: ${nf(P2)} W${!h&&o&&o.Ps?` (sensibile ${nf(o.Ps)} W)`:''}`);if(G)lines.push(`portata acqua ${h?'risc.':'raffr.'}: ${nf(G)} l/h · ΔT ${nf(dT,1)} K`);if(dp)lines.push(`Δp ventilconvettore ${h?'risc.':'raffr.'}: ${nf(dp/1000,1)} kPa`)}
-    if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa${nr.res?` · bilanciamento ${nf(nr.res/1000,1)} kPa`:''}`)}
-   else if(r==='term'){const pw=termP(n,m==='heat');lines=[`${n.pr.name||c.l}${ce?' · '+(ce.marca?ce.marca+' ':'')+(ce.modello||ce.nome||''):''}`,[pw?`${nf(pw)} W`:'',nr&&nr.G?`${nf(nr.G)} l/h`:''].filter(Boolean).join(' · '),nr&&nr.cum?`Dp ${nf(nr.cum/1000,1)} kPa${nr.res?` · bil. ${nf(nr.res/1000,1)} kPa`:''}`:''].filter(Boolean)}
-   else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];lines=[n.pr.name||'Circolatore'];if(ci&&ci.H&&ci.H[m]!=null){lines.push(`Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
-   else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[n.pr.name||c.l];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];lines.push(`${Pt?nf(Pt/1000,1)+' kW · ':''}Q ${nf(ci.G[m][ci.root])} l/h`);lines.push(`H ${nf(ci.H[m]/1000,1)} kPa · ${nf(ci.H[m]/9806.65,2)} m c.a.`)}}
-   else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[`${n.pr.name||'Colonna'} · colonna montante${single?' M+R':''}`,[rp?dnTag(rp.mat,rp.si)+' '+(MATC[rp.mat]||''):'',lk.length?'verso '+lk.map(q=>SM.get(q.s)?.name).join(', '):''].filter(Boolean).join(' · ')].filter(Boolean)}
-   else if(n.t==='collettore'||n.t==='radiante'){lines=[n.pr.name||c.l];if(nr&&nr.G)lines.push(`${nf(nr.G)} l/h${nr.cum?` · Dp ${nf(nr.cum/1000,1)} kPa`:''}`)}
+    if(ce&&ce.tipo==='radiatore'){const o2=catOut(n,true);if(o2&&o2.nel)lines.push(`elementi: ${o2.nel}`)}
+    for(const mo of (R?R.modes:[m])){const h=mo==='heat',q=R&&R.m[mo]&&R.m[mo].n[n.id],P2=termP(n,h),G=q&&q.G,o2=ce?catOut(n,h):null;if(!P2&&!G)continue;const dT=G&&P2?P2/(G*1.163):ctOf(n,h).dt,dp=G?(catDp(n,G,h)??(q&&q.dpT!=null?q.dpT:num(n.pr.dp,0)*1000)):null,w=h?'riscaldamento':'raffrescamento',ws=h?'risc.':'raffr.';
+     if(P2)lines.push(`potenza ${w}: ${nf(P2)} W${!h&&o2&&o2.Ps?` (sensibile ${nf(o2.Ps)} W)`:''}`);if(G){lines.push(`portata di progetto ${ws}: ${nf(G)} l/h`);lines.push(`ΔT ${ws}: ${nf(dT,1)} K`)}if(dp)lines.push(`Δp terminale ${ws}: ${nf(dp/1000,1)} kPa`)}
+    if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa`);if(nr&&nr.res)lines.push(`bilanciamento: ${nf(nr.res/1000,1)} kPa`)}
+   else if(n.t==='pompa'&&R){const ci=R.circ[R.nodeCirc[n.id]];lines=[ttl];if(ci&&ci.H&&ci.H[m]!=null){lines.push(`portata di progetto: ${nf(ci.G[m][ci.root])} l/h`);lines.push(`prevalenza di progetto: ${nf(ci.H[m]/1000,1)} kPa (${nf(ci.H[m]/9806.65,2)} m c.a.)`)}}
+   else if((r==='src'||r==='dec')&&R){const ci=R.circ.find(cc=>cc.root===n.id);lines=[ttl];if(ci&&ci.H&&ci.H[m]!=null){const Pt=ci.Ptot&&ci.Ptot[m];if(Pt)lines.push(`potenza: ${nf(Pt/1000,1)} kW`);lines.push(`portata di progetto: ${nf(ci.G[m][ci.root])} l/h`);lines.push(`prevalenza richiesta: ${nf(ci.H[m]/1000,1)} kPa (${nf(ci.H[m]/9806.65,2)} m c.a.)`)}}
+   else if(n.t==='link'){const lk=pipesOf(n.id).map(p=>NM.get(p.a===n.id?p.b:p.a)).filter(q=>q&&q.s!==n.s);const rp=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).find(x=>x&&x.si!=null);lines=[ttl,`circuito: ${fluidTag()}${single?' mandata e ritorno':''}`];if(rp)lines.push(`dimensione: ${dnTag(rp.mat,rp.si)} ${MATC[rp.mat]||''}`.trim());if(lk.length)lines.push(`verso: ${lk.map(q=>SM.get(q.s)?.name).join(', ')}`)}
+   else if(n.t==='collettore'){lines=[ttl];if(nr&&nr.G)lines.push(`portata di progetto: ${nf(nr.G)} l/h`);if(nr&&nr.cum)lines.push(`Δp circuito: ${nf(nr.cum/1000,1)} kPa`)}
    if(lines&&lines.length)boxLabel(o,lines)}
   for(const n of sNodes){if(n.t!=='pannello')continue;const pp=panPoly(n),Ly=n.pr.lay;if(!pp)continue;let cx=0,cy=0;pp.forEach(q=>{cx+=q[0];cy+=q[1]});const [X,Y]=F(cx/pp.length,cy/pp.length);
    tx(XL('RA'),X,Y,TL,0,`${n.pr.name||'Pannello'} · ${nf(panArea(n),1)} m2${Ly?' · '+Ly.circ.length+' circ.':''} · passo ${nf(num(n.pr.passo,15))} cm · ${n.pr.tubo||'17x2'}`,1,TCOL.txt)}
