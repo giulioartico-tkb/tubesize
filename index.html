@@ -2297,7 +2297,6 @@ function tavExport(opt){const U=1000;// millimetri
     solid(LF,[Pp(x,yb),Pp(x+bw,yb),Pp(x,yTop),Pp(x+bw,yTop)],TCOL.fill);rect(LT,x,yb,bw,bh,{c:TCOL.box});let yy=yTop-h*.45-h*1.25;t(LT,x+h*.7,yy,h*1.25,ex[0],0,TCOL.txt);yy-=h*.35;
     ex.slice(1).forEach(q=>{yy-=lh;t(LT,x+h*.7,yy+h*.35,h,q,0,TCOL.txt)});t(TX,x+bw+4,yTop-h*1.6,th*.95,'Etichetta dei tratti di tubazione',0,TCOL.txt);
     t(TX,x+bw+4,yTop-h*1.6-th*1.6,th*.85,'(installazione e quota se indicate nel tubo)',0,TCOL.txt);ly=yb-rowH*.8}
-   {const yy=next();t(TX,x,yy,th*.95,'Valvole: DN sopra il simbolo · Riduzioni: DN entrata > uscita',0,TCOL.txt)}
    for(const mm of LG.mats){const yy=next();t(TX,x,yy,th,`${MATC[mm]||mm}`,0,TCOL.txt);t(TX,x+19,yy,th,MAT[mm].l,0,TCOL.txt)}}
   ox+=pw*pm+50*pm}
  if(ex[0]>1e17)throw new Error('Il piano non contiene tubi o componenti da disegnare.');
@@ -2365,11 +2364,7 @@ function tavExport(opt){const U=1000;// millimetri
    for(const pass of [0,1])for(const dk of [1,1.7,2.6])for(const sh of [0,.6,-.6,1.2,-1.2,1.9,-1.9,2.7,-2.7])for(const sg of [1,-1]){const dd=dist*dk,cx=X-Math.sin(an)*sg*(dd+hh/2)+Math.cos(an)*sh*w,cy=Y+Math.cos(an)*sg*(dd+hh/2)+Math.sin(an)*sh*w,b=rotBox(cx,cy,w,hh,an);
     if(pass?!OB.some(o=>hitR(b,o)):free(b)){OB.push(b);tx(L,cx+Math.sin(an)*h*.5,cy-Math.cos(an)*h*.5,h,an*180/Math.PI,txt,1,TCOL.txt);return true}}
    return false};
-  for(const o of SYMS){const n=o.n;if(!o.inl||n.t==='pompa')continue;const ps=pipesOf(n.id).map(p=>R&&R.pipe[p.id]).filter(Boolean);if(!ps.length)continue;
-   let t;if(n.t==='riduzione'){const up=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].child===n.id)||{}).id],dn=R.pipe[(pipesOf(n.id).find(p=>R.pipe[p.id]&&R.pipe[p.id].par===n.id)||{}).id];t=up&&dn?`${shortDN(up.mat,up.si)} > ${shortDN(dn.mat,dn.si)}`:shortDN(ps[0].mat,ps[0].si)}
-   else{const big=ps.reduce((a,b)=>b.D>a.D?b:a);t=shortDN(big.mat,big.si);const nr=MR&&MR.n[n.id];if(n.t==='bilanciamento'&&nr&&nr.kvReq)t+=` Kv ${nf(nr.kvReq,2)}`}
-   const pe=[...P2.values()].find(q=>q.u===n.id||q.v===n.id);alongText(LV,o.X,o.Y,pe?Math.atan2(pe.d[1],pe.d[0]):o.a0,t,TL,o.rr+.5*pm)}
-  for(const o of RDs)alongText(LV,o.X,o.Y,o.an,o.txt,TL,o.r);
+  // niente scritte accanto a valvole e riduzioni (richiesta di Giulio): i dati sono nelle etichette dei tratti
   // etichette dei tratti, come nella tavola di riferimento: tabella orizzontale con linea di richiamo
   // righe: ID | circuito, diametro, materiale | len, lunghezza, Or/Ve | portata, velocità
   // etichetta come l'esempio di Giulio: titolo "ID - tipo di tubo" e una riga per dato, testo allineato a sinistra
