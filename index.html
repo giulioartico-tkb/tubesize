@@ -2516,7 +2516,7 @@ function pipeRows(m){const MR=R.m[m],out=[];for(const c of (R.trees||R.circ))for
 /* ---- Distinta ---- */
 function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,rows=[],acc={};
  const add=(cat,desc,dim,um,q,ex)=>{ex=!!ex;const key=cat+'|'+desc+'|'+dim+'|'+um+'|'+ex;if(!acc[key]){acc[key]={cat,desc,dim,um,q:0,pg:BOMPG[cat]||1,ex};rows.push(acc[key])}acc[key].q+=q};
- for(const p of P.pipes){const rp=R&&R.pipe[p.id];if(!rp||rp.loop||rp.si==null)continue;const m=MAT[rp.mat];add('Tubazioni',m.l+(p.posa?` · ${POSAL[p.posa]}`:''),m.sz[rp.si][0],'m',rp.L*k2*(p.ex?1:w),p.ex)}
+ for(const p of P.pipes){const rp=R&&R.pipe[p.id];if(!rp||rp.loop||rp.si==null)continue;const m=MAT[rp.mat];add('Tubazioni',m.l,m.sz[rp.si][0],'m',rp.L*k2*(p.ex?1:w),p.ex)}
  for(const f of (R?R.fit:[])){const m=MAT[f.mat];
   if(f.k==='curva')add('Raccordi',`${m.s} curva ${f.a}°`,m.sz[f.si][0],'pz',f.n,f.ex);
   if(f.k==='tee')add('Raccordi',`${m.s} T${f.si!==f.sb||f.mat!==f.smat?' ridotto':''}`,f.mat===f.smat&&f.si!==f.sb?`${m.sz[f.si][0]} × ${m.sz[f.sb][0]}`:m.sz[f.si][0],'pz',f.n,f.ex);
@@ -2524,7 +2524,7 @@ function bom(){const k2=!DUAL()&&P.settings.bitubo?2:1,w=1+P.settings.waste/100,
  const dimOf=n=>{let best=null;for(const p of pipesOf(n.id)){const rp=R&&R.pipe[p.id];if(rp&&rp.si!=null&&(!best||rp.D>best.D))best=rp}return best?MAT[best.mat].sz[best.si][0]:'—'};
  for(const n of P.nodes){const c=CAT[n.t],r=c.role,X=!!n.pr.ex,addN=(c1,d1,dm,um,q)=>add(c1,d1,dm,um,q,X);
   const ps=posOf(n),pl=ps?` · ${POSN[ps]}`:'';
-  if(r==='in')addN('Valvolame e accessori',c.l+pl,dimOf(n),'pz',qtyOf(n));
+  if(r==='in')addN('Valvolame e accessori',c.l,dimOf(n),'pz',qtyOf(n));// solo tipo e dimensione, non la posizione
   if(r==='col'||r==='acc')addN(r==='col'?'Collettori':'Valvolame e accessori',`${c.l}${n.pr.name?' '+n.pr.name:''}`,dimOf(n),'pz',1);
   if(['src','dec','pump'].includes(r))addN(r==='pump'?'Circolatori':'Centrale e sottocentrali',`${c.l}${n.pr.name?' '+n.pr.name:''}${r==='pump'?pl:''}`,dimOf(n),'pz',1);
   if(r==='term'&&n.t==='pannello'){const fl=fluid(P.settings.heat.t),G=flow(termP(n,true),P.settings.heat.dt,fl),pc=panelCalc(n,G,fl);
